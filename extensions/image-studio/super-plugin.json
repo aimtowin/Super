@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "com.super.image-studio",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "name": "图片素材生成",
   "description": "同风格的图片素材生成工作台：文生图、尺寸与数量选择、生成历史与下载。使用扩展时需要输入访问密码。",
   "author": "Super",
@@ -42,6 +42,14 @@
       {
         "id": "cleanup-download",
         "title": "图片素材生成：清理下载分块"
+      },
+      {
+        "id": "save-image",
+        "title": "图片素材生成：保存图片到下载目录"
+      },
+      {
+        "id": "cleanup-save",
+        "title": "图片素材生成：清理保存结果"
       }
     ],
     "menus": {},

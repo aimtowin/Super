@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -13,7 +13,7 @@ test.describe.configure({ timeout: 180_000 });
 
 const PNG_DATA_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nXQAAAAASUVORK5CYII=';
 
-type ExtensionVersion = '1.1.0' | '1.2.0';
+type ExtensionVersion = '1.2.0' | '1.2.1';
 
 async function startMockServices(): Promise<{
   catalog: Server;
@@ -23,19 +23,19 @@ async function startMockServices(): Promise<{
   setCatalogVersion(version: ExtensionVersion): void;
 }> {
   const zips: Record<ExtensionVersion, { bytes: Buffer; sha256: string }> = {
-    '1.1.0': {
-      bytes: readFileSync(path.join(process.cwd(), 'extensions/dist/com.super.image-studio-1.1.0-win32-x64.zip')),
-      sha256: '',
-    },
     '1.2.0': {
       bytes: readFileSync(path.join(process.cwd(), 'extensions/dist/com.super.image-studio-1.2.0-win32-x64.zip')),
+      sha256: '',
+    },
+    '1.2.1': {
+      bytes: readFileSync(path.join(process.cwd(), 'extensions/dist/com.super.image-studio-1.2.1-win32-x64.zip')),
       sha256: '',
     },
   };
   for (const version of Object.keys(zips) as ExtensionVersion[]) {
     zips[version].sha256 = createHash('sha256').update(zips[version].bytes).digest('hex');
   }
-  let activeVersion: ExtensionVersion = '1.1.0';
+  let activeVersion: ExtensionVersion = '1.2.0';
   const imageBytes = Buffer.from(PNG_DATA_URL.split(',')[1] ?? '', 'base64');
   let proxyPort = 0;
   const proxyRecords: Array<{
@@ -130,7 +130,7 @@ async function startMockServices(): Promise<{
       response.end(JSON.stringify(catalog));
       return;
     }
-    const match = /^\/com\.super\.image-studio-(1\.[12]\.0)-win32-x64\.zip$/u.exec(request.url ?? '');
+    const match = /^\/com\.super\.image-studio-(1\.[12]\.[0-9])-win32-x64\.zip$/u.exec(request.url ?? '');
     if (match) {
       response.writeHead(200, { 'content-type': 'application/octet-stream' });
       response.end(zips[match[1] as ExtensionVersion].bytes);
@@ -161,7 +161,7 @@ async function startMockServices(): Promise<{
   };
 }
 
-test('image studio installs 1.1.0, auto-updates to 1.2.0, unlocks and generates', async () => {
+test('image studio installs 1.2.0, auto-updates to 1.2.1, unlocks and generates', async () => {
   const root = mkdtempSync(path.join(tmpdir(), 'super-image-studio-e2e-'));
   const services = await startMockServices();
   let application: Awaited<ReturnType<typeof electron.launch>> | undefined;
@@ -177,6 +177,7 @@ test('image studio installs 1.1.0, auto-updates to 1.2.0, unlocks and generates'
         SUPER_E2E_CREATE_PARENT_PATH: root,
         SUPER_PLUGIN_CATALOG_URL: services.catalogUrl,
         IMAGE_STUDIO_PROXY_URL: services.proxyUrl,
+        IMAGE_STUDIO_DOWNLOAD_DIR: path.join(root, 'downloads'),
         SUPER_DISABLE_AUTOMATIC_UPDATES: '1',
       },
     });
@@ -228,9 +229,9 @@ test('image studio installs 1.1.0, auto-updates to 1.2.0, unlocks and generates'
       if (!resolved.ok) throw new Error('Resolve failed');
       return pkg.version;
     }, libraryId);
-    expect(installedVersion).toBe('1.1.0');
+    expect(installedVersion).toBe('1.2.0');
 
-    services.setCatalogVersion('1.2.0');
+    services.setCatalogVersion('1.2.1');
     const expandSidebar = window.getByRole('button', { name: '展开导航', exact: true });
     if (await expandSidebar.isVisible()) await expandSidebar.click();
 
@@ -244,7 +245,7 @@ test('image studio installs 1.1.0, auto-updates to 1.2.0, unlocks and generates'
       const response = await plugins.request({ type: 'plugin-manager.list', libraryId });
       if (!response.ok || !('packages' in response)) return null;
       return response.packages.find((entry) => entry.pluginId === 'com.super.image-studio')?.version ?? null;
-    }, libraryId)).toBe('1.2.0');
+    }, libraryId)).toBe('1.2.1');
     await window.keyboard.press('Escape');
     await expect(settings).toBeHidden();
 
@@ -268,6 +269,10 @@ test('image studio installs 1.1.0, auto-updates to 1.2.0, unlocks and generates'
     await expect(frame.locator('.stage-card img')).toBeVisible({ timeout: 15_000 });
     await expect(frame.getByText('下载完成')).toBeVisible();
     await expect(frame.locator('.stage-card')).toContainText('超分');
+    await frame.getByRole('button', { name: '保存到下载' }).first().click();
+    await expect(frame.getByText(/已保存到/)).toBeVisible({ timeout: 15_000 });
+    expect(existsSync(path.join(root, 'downloads'))).toBe(true);
+    expect(readdirSync(path.join(root, 'downloads')).length).toBeGreaterThan(0);
     await expect(frame.locator('.history-card')).toHaveCount(1);
   } finally {
     services.catalog.close();

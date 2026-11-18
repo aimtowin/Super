@@ -328,6 +328,49 @@ async function downloadImageBlob(image, onProgress) {
   return downloadImageViaRuntime(image, onProgress);
 }
 
+async function saveImageToDownloads(image, filename) {
+  const id = requestId();
+  await storageSet(`igs.sreq.${id}`, { url: image.url, filename });
+  invokeCommand('save-image', id);
+  const started = Date.now();
+  try {
+    for (;;) {
+      if (Date.now() - started > RESULT_TIMEOUT_MS) throw new Error('保存超时，请稍后重试。');
+      const result = await storageGet(`igs.sres.${id}`);
+      if (result !== null && typeof result === 'object') {
+        if (result.ok !== true) throw new Error(result?.error?.message || '保存失败。');
+        showToast(`已保存到${result.folder || '下载'}文件夹：${result.filename || filename}`);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  } finally {
+    invokeCommand('cleanup-save', id);
+  }
+}
+
+function createSaveButton(image, filename) {
+  const button = document.createElement('button');
+  button.className = 'download-button';
+  button.type = 'button';
+  button.textContent = '保存到下载';
+  button.addEventListener('click', () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = '保存中…';
+    void saveImageToDownloads(image, filename)
+      .then(() => {
+        button.textContent = '已保存';
+      })
+      .catch((error) => {
+        button.disabled = false;
+        button.textContent = '保存到下载';
+        showToast(error instanceof Error ? error.message : '保存失败。', true);
+      });
+  });
+  return button;
+}
+
 function renderStage(record) {
   clearStageBlobs();
   stage.replaceChildren();
@@ -370,11 +413,10 @@ function renderStage(record) {
       card.classList.remove('is-downloading');
       card.classList.add('is-downloaded');
       progress.remove();
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = `super-image-${record.id}-${record.images.indexOf(image) + 1}.png`;
-      link.textContent = '下载原图';
-      meta.append(link);
+      meta.append(createSaveButton(
+        image,
+        `super-image-${record.id}-${record.images.indexOf(image) + 1}.png`,
+      ));
     }).catch(() => {
       // Hosts before the streaming-download capability blocked iframe fetch
       // with `connect-src 'none'`. Fall back to the original image element so
@@ -384,11 +426,10 @@ function renderStage(record) {
       img.hidden = false;
       img.src = image.url;
       card.classList.add('is-downloaded');
-      const link = document.createElement('a');
-      link.href = image.downloadUrl;
-      link.download = '';
-      link.textContent = '下载原图';
-      meta.append(link);
+      meta.append(createSaveButton(
+        image,
+        `super-image-${record.id}-${record.images.indexOf(image) + 1}.png`,
+      ));
     });
     downloads.push(task);
   }
@@ -431,11 +472,10 @@ function renderHistory() {
     meta.className = 'history-meta';
     const stamp = document.createElement('span');
     stamp.textContent = `${formatTime(record.createdAt)} · ${record.channel === 'upscale' ? '超分' : '原生'} · ${record.images.length} 张`;
-    const link = document.createElement('a');
-    link.href = record.images[0]?.downloadUrl || '#';
-    link.download = '';
-    link.textContent = '下载';
-    meta.append(stamp, link);
+    meta.append(stamp);
+    if (record.images[0] !== undefined) {
+      meta.append(createSaveButton(record.images[0], `super-image-${record.id}-1.png`));
+    }
     body.append(copy, meta);
     card.append(thumbs, body);
     history.append(card);
