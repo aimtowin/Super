@@ -198,6 +198,7 @@ export function PluginIframeViewHost({
       scope: view.scope,
       ...(view.scope === 'library' && libraryId !== undefined ? { libraryId } : {}),
       ...(state !== undefined ? { state } : {}),
+      features: ['save-path-picker'],
     });
   }, [libraryId, state, view]);
 
@@ -303,6 +304,28 @@ export function PluginIframeViewHost({
         }).catch(() => {
           postToPluginIframe(frame, {
             type: 'plugin-ui.command-result',
+            requestId: message.requestId,
+            ok: false,
+            errorCode: 'operation-failed',
+          });
+        });
+        return;
+      }
+      if (message.type === 'plugin-ui.pick-save-path') {
+        void pluginApi.request({
+          type: 'plugin-manager.pick-save-path',
+          suggestedName: message.suggestedName,
+        }).then((result) => {
+          const savePath = 'savePath' in result ? result.savePath ?? null : null;
+          postToPluginIframe(frame, {
+            type: 'plugin-ui.pick-save-path.result',
+            requestId: message.requestId,
+            ok: result.ok,
+            ...(result.ok ? { savePath } : { errorCode: result.code }),
+          });
+        }).catch(() => {
+          postToPluginIframe(frame, {
+            type: 'plugin-ui.pick-save-path.result',
             requestId: message.requestId,
             ok: false,
             errorCode: 'operation-failed',

@@ -174,6 +174,10 @@ export const pluginManagerRequestSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('plugin-manager.install-local'), ...scopedRequestFields }),
   z.strictObject({ type: z.literal('plugin-manager.list-server-extensions') }),
   z.strictObject({
+    type: z.literal('plugin-manager.pick-save-path'),
+    suggestedName: z.string().min(1).max(255),
+  }),
+  z.strictObject({
     type: z.literal('plugin-manager.install-server-extension'),
     ...scopedRequestFields,
     pluginId: pluginIdSchema,
@@ -691,6 +695,10 @@ export const pluginManagerResponseSchema = z.union([
   z.strictObject({
     ok: z.literal(true),
     extensions: z.array(extensionCatalogEntrySchema).max(200),
+  }),
+  z.strictObject({
+    ok: z.literal(true),
+    savePath: z.string().min(1).max(4_096).nullable(),
   }),
   z.strictObject({
     ok: z.literal(true),

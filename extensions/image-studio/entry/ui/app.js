@@ -23,6 +23,8 @@ const state = {
   stageBlobUrls: [],
   pending: new Map(),
   commandErrors: new Map(),
+  pickerPending: new Map(),
+  hostFeatures: new Set(),
 };
 
 const $ = (id) => document.getElementById(id);
@@ -328,19 +330,44 @@ async function downloadImageBlob(image, onProgress) {
   return downloadImageViaRuntime(image, onProgress);
 }
 
-async function saveImageToDownloads(image, filename) {
+async function pickSavePath(suggestedName) {
   const id = requestId();
-  await storageSet(`igs.sreq.${id}`, { url: image.url, filename });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      state.pickerPending.delete(id);
+      reject(new Error('当前宿主不支持选择保存位置。'));
+    }, 8_000);
+    state.pickerPending.set(id, { resolve, reject, timer });
+    post({
+      type: 'plugin-ui.pick-save-path',
+      requestId: id,
+      suggestedName,
+    });
+  });
+}
+
+async function saveImageToTarget(image, filename, targetPath, onProgress) {
+  const id = requestId();
+  await storageSet(`igs.sreq.${id}`, {
+    url: image.url,
+    filename,
+    ...(targetPath === undefined ? {} : { path: targetPath }),
+  });
   invokeCommand('save-image', id);
   const started = Date.now();
   try {
     for (;;) {
       if (Date.now() - started > RESULT_TIMEOUT_MS) throw new Error('保存超时，请稍后重试。');
+      const progress = await storageGet(`igs.spreg.${id}`);
+      if (progress !== null && typeof progress === 'object') {
+        onProgress(Number(progress.received) || 0, Number(progress.total) || 0);
+      }
       const result = await storageGet(`igs.sres.${id}`);
       if (result !== null && typeof result === 'object') {
         if (result.ok !== true) throw new Error(result?.error?.message || '保存失败。');
-        showToast(`已保存到${result.folder || '下载'}文件夹：${result.filename || filename}`);
-        return;
+        onProgress(Number(result.bytes) || 0, Number(result.bytes) || 0);
+        showToast(`已保存：${result.path || result.filename || filename}`);
+        return result;
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
@@ -349,26 +376,73 @@ async function saveImageToDownloads(image, filename) {
   }
 }
 
-function createSaveButton(image, filename) {
-  const button = document.createElement('button');
-  button.className = 'download-button';
-  button.type = 'button';
-  button.textContent = '保存到下载';
-  button.addEventListener('click', () => {
-    if (button.disabled) return;
-    button.disabled = true;
-    button.textContent = '保存中…';
-    void saveImageToDownloads(image, filename)
-      .then(() => {
-        button.textContent = '已保存';
+function createSaveControls(image, filename) {
+  const wrap = document.createElement('span');
+  wrap.className = 'save-controls';
+  const saveButton = document.createElement('button');
+  saveButton.className = 'download-button';
+  saveButton.type = 'button';
+  saveButton.textContent = '保存到下载';
+  const saveAsButton = document.createElement('button');
+  saveAsButton.className = 'download-button';
+  saveAsButton.type = 'button';
+  saveAsButton.textContent = '另存为…';
+
+  const setBusy = (busy) => {
+    saveButton.disabled = busy;
+    saveAsButton.disabled = busy;
+  };
+  const showProgress = (received, total) => {
+    const percent = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
+    saveButton.textContent = `保存中 ${percent}%`;
+    saveAsButton.textContent = `保存中 ${percent}%`;
+  };
+  const restore = () => {
+    saveButton.textContent = '已保存';
+    saveAsButton.textContent = '另存为…';
+    setBusy(false);
+  };
+  const runSave = async (targetPath) => {
+    setBusy(true);
+    saveButton.textContent = '保存中…';
+    saveAsButton.textContent = '保存中…';
+    try {
+      await saveImageToTarget(image, filename, targetPath, showProgress);
+      restore();
+    } catch (error) {
+      setBusy(false);
+      saveButton.textContent = '保存到下载';
+      saveAsButton.textContent = '另存为…';
+      showToast(error instanceof Error ? error.message : '保存失败。', true);
+    }
+  };
+
+  saveButton.addEventListener('click', () => {
+    if (saveButton.disabled) return;
+    void runSave(undefined);
+  });
+  saveAsButton.addEventListener('click', () => {
+    if (saveAsButton.disabled) return;
+    setBusy(true);
+    saveAsButton.textContent = '选择位置…';
+    void pickSavePath(filename)
+      .then((savePath) => {
+        if (savePath === null) {
+          setBusy(false);
+          saveAsButton.textContent = '另存为…';
+          return;
+        }
+        return runSave(savePath);
       })
       .catch((error) => {
-        button.disabled = false;
-        button.textContent = '保存到下载';
-        showToast(error instanceof Error ? error.message : '保存失败。', true);
+        setBusy(false);
+        saveAsButton.textContent = '另存为…';
+        showToast(error instanceof Error ? error.message : '无法选择保存位置。', true);
       });
   });
-  return button;
+  wrap.append(saveButton);
+  if (state.hostFeatures.has('save-path-picker')) wrap.append(saveAsButton);
+  return wrap;
 }
 
 function renderStage(record) {
@@ -413,7 +487,7 @@ function renderStage(record) {
       card.classList.remove('is-downloading');
       card.classList.add('is-downloaded');
       progress.remove();
-      meta.append(createSaveButton(
+      meta.append(createSaveControls(
         image,
         `super-image-${record.id}-${record.images.indexOf(image) + 1}.png`,
       ));
@@ -426,7 +500,7 @@ function renderStage(record) {
       img.hidden = false;
       img.src = image.url;
       card.classList.add('is-downloaded');
-      meta.append(createSaveButton(
+      meta.append(createSaveControls(
         image,
         `super-image-${record.id}-${record.images.indexOf(image) + 1}.png`,
       ));
@@ -474,7 +548,7 @@ function renderHistory() {
     stamp.textContent = `${formatTime(record.createdAt)} · ${record.channel === 'upscale' ? '超分' : '原生'} · ${record.images.length} 张`;
     meta.append(stamp);
     if (record.images[0] !== undefined) {
-      meta.append(createSaveButton(record.images[0], `super-image-${record.id}-1.png`));
+      meta.append(createSaveControls(record.images[0], `super-image-${record.id}-1.png`));
     }
     body.append(copy, meta);
     card.append(thumbs, body);
@@ -588,6 +662,15 @@ window.addEventListener('message', (event) => {
   if (event.source !== window.parent) return;
   const message = event.data;
   if (message === null || typeof message !== 'object') return;
+  if (message.type === 'plugin-ui.pick-save-path.result') {
+    const pending = state.pickerPending.get(message.requestId);
+    if (!pending) return;
+    state.pickerPending.delete(message.requestId);
+    clearTimeout(pending.timer);
+    if (message.ok) pending.resolve(message.savePath ?? null);
+    else pending.reject(new Error(message.errorCode || '无法选择保存位置。'));
+    return;
+  }
   if (message.type === 'plugin-ui.storage.result') {
     const pending = state.pending.get(message.requestId);
     if (!pending) return;
@@ -606,6 +689,7 @@ window.addEventListener('message', (event) => {
   }
   if (message.type === 'plugin-ui.view-mounted') {
     state.mounted = true;
+    state.hostFeatures = new Set(Array.isArray(message.features) ? message.features : []);
   }
 });
 

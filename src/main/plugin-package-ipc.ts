@@ -92,6 +92,8 @@ export interface PluginPackageIpcOptions {
   resolveLibraryDirectory(libraryId: string): Promise<string | undefined>;
   /** Main-owned native picker. It must never return a value to Renderer. */
   chooseLocalPackage(): Promise<string | undefined>;
+  /** Main-owned save dialog; only the user-chosen destination leaves Main. */
+  chooseSavePath?(suggestedName: string): Promise<string | undefined>;
   /** Main-only event sink; payloads are already Renderer-safe and path-free. */
   notifyInstallProgress?(event: PluginInstallProgress): void;
   /** Reveal an installed package directory in the OS file manager. Path stays in Main. */
@@ -518,6 +520,11 @@ export function createPluginPackageRequestHandler(options: PluginPackageIpcOptio
       if (request.type === 'plugin-manager.list-server-extensions') {
         const catalog = options.extensionCatalog ?? new ExtensionCatalogClient();
         return { ok: true, extensions: await catalog.list() };
+      }
+      if (request.type === 'plugin-manager.pick-save-path') {
+        if (options.chooseSavePath === undefined) return { ok: false, code: 'operation-failed' };
+        const savePath = await options.chooseSavePath(request.suggestedName);
+        return { ok: true, savePath: savePath ?? null };
       }
       if (request.type === 'plugin-manager.install-server-extension') {
         const catalog = options.extensionCatalog ?? new ExtensionCatalogClient();

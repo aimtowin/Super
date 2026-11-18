@@ -86,6 +86,11 @@ export const pluginUiIframeMessageSchema = z.discriminatedUnion('type', [
     key: storageKeySchema,
     value: pluginUiStorageValueSchema,
   }),
+  z.strictObject({
+    type: z.literal('plugin-ui.pick-save-path'),
+    requestId: requestIdSchema,
+    suggestedName: z.string().min(1).max(255),
+  }),
 ]);
 export type PluginUiIframeMessage = z.infer<typeof pluginUiIframeMessageSchema>;
 
@@ -116,6 +121,8 @@ export const pluginUiHostMessageSchema = z.discriminatedUnion('type', [
     scope: pluginUiViewScopeSchema,
     libraryId: z.string().min(1).max(255).optional(),
     state: pluginUiViewStateSchema.optional(),
+    /** Optional host capabilities (e.g. save-path-picker) for graceful fallback. */
+    features: z.array(z.string().min(1).max(64)).max(32).optional(),
   }),
   /** Host-side view context changed (e.g. active library); no reload needed. */
   z.strictObject({
@@ -149,6 +156,13 @@ export const pluginUiHostMessageSchema = z.discriminatedUnion('type', [
     requestId: requestIdSchema,
     ok: z.boolean(),
     value: pluginUiStorageValueSchema.optional(),
+    errorCode: z.string().min(1).max(128).optional(),
+  }),
+  z.strictObject({
+    type: z.literal('plugin-ui.pick-save-path.result'),
+    requestId: requestIdSchema,
+    ok: z.boolean(),
+    savePath: z.string().min(1).max(4_096).nullable().optional(),
     errorCode: z.string().min(1).max(128).optional(),
   }),
 ]);

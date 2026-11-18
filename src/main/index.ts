@@ -2417,6 +2417,25 @@ async function selectDirectory(
   return selectLibraryDirectory(createNativeDialogHost(), dialogId);
 }
 
+async function selectPluginSavePath(suggestedName: string): Promise<string | undefined> {
+  if (!app.isPackaged && process.env.SUPER_E2E === '1') {
+    const e2ePath = process.env.SUPER_E2E_SAVE_PATH;
+    return e2ePath && path.isAbsolute(e2ePath) ? e2ePath : undefined;
+  }
+  const safeName = path.basename(suggestedName).replace(/[^A-Za-z0-9._-]/gu, '_') || 'super-image.png';
+  const defaultPath = path.join(app.getPath('downloads'), safeName);
+  const options = {
+    title: 'Save Super image',
+    defaultPath,
+    buttonLabel: 'Save',
+    filters: [{ name: 'PNG image', extensions: ['png'] }],
+  };
+  const result = mainWindow
+    ? await dialog.showSaveDialog(mainWindow, options)
+    : await dialog.showSaveDialog(options);
+  return result.canceled ? undefined : result.filePath;
+}
+
 async function selectPluginPackage(): Promise<string | undefined> {
   // Isolated Electron E2E injects a disposable package path. Production and
   // normal development always use the native picker, so Renderer never gains
@@ -8020,6 +8039,7 @@ async function startApplication(): Promise<void> {
         return result.libraries.find((library) => library.libraryId === libraryId)?.libraryPath;
       },
       chooseLocalPackage: selectPluginPackage,
+      chooseSavePath: selectPluginSavePath,
       notifyInstallProgress: (event) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send(PLUGIN_INSTALL_PROGRESS_CHANNEL, event);

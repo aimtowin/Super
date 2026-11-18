@@ -1,6 +1,6 @@
 {
   "catalogVersion": 1,
-  "generatedAt": "2026-11-18T20:40:00+08:00",
+  "generatedAt": "2026-11-18T21:30:00+08:00",
   "extensions": [
     {
       "id": "com.super.infinite-canvas",
@@ -27,15 +27,15 @@
     {
       "id": "com.super.image-studio",
       "name": "图片素材生成",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "description": "同风格的图片素材生成工作台：文生图、尺寸与数量选择、生成历史与下载。使用扩展时需要输入访问密码。",
       "author": "Super",
       "platform": "win32-x64",
       "minAppVersion": "2.4.8",
       "asset": {
-        "path": "image-studio/1.2.1/com.super.image-studio-1.2.1-win32-x64.zip",
-        "size": 19391,
-        "sha256": "c506ae08d808c41a9d59657fd955366bdfa4617c1eac0919abbcaa97ff0ff76a"
+        "path": "image-studio/1.2.2/com.super.image-studio-1.2.2-win32-x64.zip",
+        "size": 20228,
+        "sha256": "3b694403d61c4a4541e876b8344f3fe448e4d1ac2d1293dea9ddd11e0662e813"
       },
       "tutorial": {
         "title": "图片素材生成已就绪",

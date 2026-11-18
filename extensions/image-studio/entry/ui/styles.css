@@ -194,6 +194,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .stage-card img { display: block; height: auto; max-height: 64vh; object-fit: contain; width: 100%; background: #0e1014; }
 .stage-meta { align-items: center; display: flex; gap: 8px; justify-content: space-between; padding: 8px 10px; }
 .stage-meta span { color: var(--tertiary); font-size: 10px; }
+.save-controls { display: inline-flex; gap: 7px; align-items: center; }
 .download-button {
   background: transparent; border: 0; color: var(--accent); cursor: pointer;
   font-size: 10px; padding: 0; white-space: nowrap;

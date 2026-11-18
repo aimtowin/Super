@@ -29,6 +29,25 @@ function saveResultKey(requestId) {
   return `${SAVE_RESULT_PREFIX}${requestId}`;
 }
 
+function saveProgressKey(requestId) {
+  return `igs.spreg.${requestId}`;
+}
+
+async function uniqueSavePath(directory, safeName) {
+  for (let attempt = 1; attempt <= 100; attempt += 1) {
+    const filename = attempt === 1
+      ? safeName
+      : safeName.replace(/(\.[^.]+)?$/u, `-${attempt}$1`);
+    const candidate = path.join(directory, filename);
+    try {
+      await fs.stat(candidate);
+    } catch {
+      return { candidate, filename };
+    }
+  }
+  throw new Error('TOO_MANY_DUPLICATES');
+}
+
 async function runSave(superApi, requestId) {
   const request = await superApi.storage.get(saveRequestKey(requestId)).catch(() => null);
   await superApi.storage.delete(saveRequestKey(requestId)).catch(() => undefined);
@@ -39,44 +58,63 @@ async function runSave(superApi, requestId) {
     }).catch(() => undefined);
     return;
   }
+  let handle;
+  let targetPath;
   try {
     const response = await fetch(request.url, { signal: AbortSignal.timeout(600_000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.byteLength === 0) throw new Error('EMPTY_IMAGE');
     const requested = typeof request.filename === 'string' && request.filename.length > 0
       ? path.basename(request.filename)
       : 'super-image.png';
     const safeName = requested.replace(/[^A-Za-z0-9._-]/gu, '_').slice(0, 120) || 'super-image.png';
-    const directory = process.env.IMAGE_STUDIO_DOWNLOAD_DIR
-      || path.join(os.homedir(), 'Downloads', 'Super');
-    await fs.mkdir(directory, { recursive: true });
-    let filename = safeName;
-    for (let attempt = 1; attempt <= 100; attempt += 1) {
-      const candidate = path.join(directory, filename);
-      try {
-        await fs.stat(candidate);
-        filename = safeName.replace(/(\.[^.]+)?$/u, `-${attempt}$1`);
-      } catch {
-        await fs.writeFile(candidate, bytes, { flag: 'wx' });
-        await superApi.storage.set(saveResultKey(requestId), {
-          ok: true,
-          filename,
-          folder: path.basename(directory),
-          bytes: bytes.byteLength,
-        });
-        return;
+    let filename;
+    if (typeof request.path === 'string' && path.isAbsolute(request.path)) {
+      targetPath = request.path;
+      filename = path.basename(targetPath);
+      await fs.mkdir(path.dirname(targetPath), { recursive: true });
+    } else {
+      const directory = process.env.IMAGE_STUDIO_DOWNLOAD_DIR
+        || path.join(os.homedir(), 'Downloads', 'Super');
+      await fs.mkdir(directory, { recursive: true });
+      const target = await uniqueSavePath(directory, safeName);
+      targetPath = target.candidate;
+      filename = target.filename;
+    }
+    const total = Number(response.headers.get('content-length') || request.bytes || 0);
+    let received = 0;
+    handle = await fs.open(targetPath, 'w');
+    if (response.body !== null) {
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value === undefined) continue;
+        await handle.write(Buffer.from(value));
+        received += value.byteLength;
+        await superApi.storage.set(saveProgressKey(requestId), { received, total })
+          .catch(() => undefined);
       }
     }
-    throw new Error('TOO_MANY_DUPLICATES');
+    await handle.close();
+    handle = undefined;
+    if (received === 0) throw new Error('EMPTY_IMAGE');
+    await superApi.storage.set(saveResultKey(requestId), {
+      ok: true,
+      filename,
+      folder: path.basename(path.dirname(targetPath)),
+      path: targetPath,
+      bytes: received,
+    });
   } catch (error) {
+    if (handle !== undefined) await handle.close().catch(() => undefined);
+    if (targetPath !== undefined) await fs.unlink(targetPath).catch(() => undefined);
     await superApi.storage.set(saveResultKey(requestId), {
       ok: false,
       error: {
         code: 'SAVE_FAILED',
         message: error instanceof Error && /timeout|aborted/iu.test(error.message)
           ? '保存超时，请稍后重试。'
-          : '保存失败，请检查下载目录权限。',
+          : '保存失败，请检查保存目录权限。',
       },
     }).catch(() => undefined);
   }
@@ -284,6 +322,7 @@ exports.setup = async function setup(superApi) {
       await Promise.all([
         superApi.storage.delete(saveRequestKey(requestId)).catch(() => undefined),
         superApi.storage.delete(saveResultKey(requestId)).catch(() => undefined),
+        superApi.storage.delete(saveProgressKey(requestId)).catch(() => undefined),
       ]);
     }
   });
