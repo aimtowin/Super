@@ -42,7 +42,7 @@ Super Lib 是一款完全免费的本地素材管理应用。把图片、视频�
 - **可读的筛选与图标**：颜色、标签、形状等筛选支持包含/排除和条件摘要；文件夹、链接目录、合集和智能合集可设置 Emoji 图标。
 - **自动化与扩展**：支持插件、受控自动化脚本和 MCP 本机连接；所有写入能力受权限、执行计划与风险确认约束。
 - **AI 分析与查找**：为受支持媒体生成描述和标签，并用自然语言查找已分析素材、创建临时智能合集。AI 是可选功能，需自行配置服务。
-- **自定义外观**：深浅主题、自定义背景、主题色和 1–4 档应用字体大小。
+- **自定义外观**：深浅主题、自定义背景、主题色和 1–6 档应用字体大小（默认第 4 档）。
 - **外部资源库**：可打开符合支持条件的外部资源库。
 
 ## 安装与使用
@@ -86,7 +86,7 @@ npm run make:inno
 
 ## 文档
 
-2.4.2 的启动、布局与查看器按需加载改进见[2.4.2 更新说明](docs/releases/v2.4.2.md)与[验收记录](docs/releases/v2.4.2-validation.md)；自动更新验证与 2.3.21 性能改进见[2.4.1 更新公告](docs/releases/v2.4.1-announcement.md)与[验收记录](docs/releases/v2.4.1-validation.md)；[2.4.0 换源说明](docs/releases/v2.4.0.md)及[2.3.21 画布优先修复](docs/releases/v2.3.21.md)保留历史记录。此前[2.3.20 侧栏修复](docs/releases/v2.3.20.md)及[2.3.19 查看器升级](docs/releases/v2.3.19.md)保留历史记录。前轮[软件本体补齐结果](docs/reference/completion-results-2026-10-10.md)及首批结果保留历史语境。
+2.5.0 的启动更新自恢复、图片素材生成双渠道与流式下载进度及 2.4.x 性能/拓展演进见[2.5.0 更新说明](docs/releases/v2.5.0.md)与[验收记录](docs/releases/v2.5.0-validation.md)；2.4.2 的启动、布局与查看器按需加载改进见[2.4.2 更新说明](docs/releases/v2.4.2.md)与[验收记录](docs/releases/v2.4.2-validation.md)；自动更新验证与 2.3.21 性能改进见[2.4.1 更新公告](docs/releases/v2.4.1-announcement.md)与[验收记录](docs/releases/v2.4.1-validation.md)；[2.4.0 换源说明](docs/releases/v2.4.0.md)及[2.3.21 画布优先修复](docs/releases/v2.3.21.md)保留历史记录。此前[2.3.20 侧栏修复](docs/releases/v2.3.20.md)及[2.3.19 查看器升级](docs/releases/v2.3.19.md)保留历史记录。前轮[软件本体补齐结果](docs/reference/completion-results-2026-10-10.md)及首批结果保留历史语境。
 
 | 文档 | 内容 |
 | --- | --- |

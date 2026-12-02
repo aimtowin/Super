@@ -42,7 +42,7 @@ Super Lib itself is free. Optional third-party AI services may charge according 
 - **Readable filters and custom icons**: include/exclude modes with condition summaries, plus Emoji icons for folders, linked folders, collections and smart collections.
 - **Automation and extensibility**: plugins, controlled automation scripts, and local MCP connections are supported. Writes are bounded by permissions, execution plans, and risk confirmation.
 - **AI analysis and search**: generate descriptions and tags for supported media, then use natural language to find analyzed assets and create temporary smart collections. AI is optional and requires your own provider configuration.
-- **Appearance**: light and dark themes, custom backgrounds, theme colors, and four application text-size levels.
+- **Appearance**: light and dark themes, custom backgrounds, theme colors, and six application text-size levels (default level 4).
 - **External libraries**: supported external libraries can be opened directly.
 
 ## Install and use
@@ -88,7 +88,7 @@ On Windows, `npm run make:inno` creates `out/make/inno/SuperSetup.exe`. Reposito
 
 ## Documentation
 
-See the [2.4.2 notes](docs/releases/v2.4.2.md) and [validation record](docs/releases/v2.4.2-validation.md) for current delivery; the earlier [2.4.1 validation record](docs/releases/v2.4.1-validation.md) retains that release's evidence. The [October 10 completion report](docs/reference/completion-results-2026-10-10.md), earlier batch reports and pre-fix snapshots retain their historical context.
+See the [2.5.0 notes](docs/releases/v2.5.0.md) and [validation record](docs/releases/v2.5.0-validation.md) for current delivery; the earlier [2.4.2 notes](docs/releases/v2.4.2.md), [2.4.2 validation record](docs/releases/v2.4.2-validation.md), and [2.4.1 validation record](docs/releases/v2.4.1-validation.md) retain those releases' evidence. The [October 10 completion report](docs/reference/completion-results-2026-10-10.md), earlier batch reports and pre-fix snapshots retain their historical context.
 
 | Document | Content |
 | --- | --- |

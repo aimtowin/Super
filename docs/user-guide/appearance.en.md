@@ -1,6 +1,6 @@
 # Appearance
 
-> Documentation reviewed for Super Lib v2.3.21 on 2026-10-13 against current source and existing [packaged acceptance evidence](../releases/v2.3.21-validation.md). This review did not rerun the application or external integrations; screenshots retain their actual capture versions.
+> Documentation reviewed for Super Lib v2.5.0 on 2026-12-02 against current source and existing [packaged acceptance evidence](../releases/v2.5.0-validation.md). This review did not rerun external integrations; screenshots retain their actual capture versions.
 
 [简体中文](appearance.md) · [User guide](README.en.md)
 
@@ -22,7 +22,7 @@ Expand the application-background section to preview the image and access image 
 
 ## Text size and depth
 
-- Text-size levels `1`–`4` affect Super Lib text only, not Windows or other applications.
+- Text-size levels `1`–`6` (default level `4` = 1.2×, max level `6` = 1.4×, expanded in v2.4.5) affect Super Lib text only, not Windows or other applications.
 - Elevation controls adjust shadows between panels.
 - Scroll down for context-menu acrylic settings, which control menu transparency and blur.
 
