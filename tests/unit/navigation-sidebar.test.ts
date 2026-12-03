@@ -30,11 +30,6 @@ function createNavigationProps(
     activeTagId: null,
     activeCollectionId: null,
     activeSmartCollectionId: null,
-    showIgnoredItems: false,
-    onToggleShowIgnoredItems: noop,
-    allAssetCount: 7,
-    rootAssetCount: 2,
-    trashedAssetCount: 0,
     folders: [],
     collections: [],
     collectionTree: new Map(),
@@ -46,9 +41,6 @@ function createNavigationProps(
     inlineCollectionRename: null,
     draggedCollectionId: null,
     onSetDraggedCollectionId: noop,
-    onChooseAllAssets: noop,
-    onEnterTrash: noop,
-    onEnterTagManagement: noop,
     onChooseFolder: noop,
     onResetFolderCreateParent: noop,
     onChooseCollection: noop,
@@ -58,10 +50,7 @@ function createNavigationProps(
     onAssetsDroppedOnFolder: noop,
     onFoldersDroppedOnFolder: noop,
     selectedFolderIds: [],
-    onAssetsDroppedOnTrash: noop,
-    onFoldersDroppedOnTrash: noop,
     onAssetsDroppedOnCollection: noop,
-    onImportFolderAsLinked: noop,
     onRelinkFolder: noop,
     onConvertLinkedDialog: noop,
     onAddCollection: noop,
@@ -72,7 +61,6 @@ function createNavigationProps(
     onInlineCollectionRenameChange: noop,
     onInlineCollectionRenameCommit: noop,
     onInlineCollectionRenameCancel: noop,
-    onAddFolder: noop,
     onAddSmartCollection: noop,
     inlineFolderEdit: null,
     onInlineFolderEditChange: noop,
@@ -213,29 +201,20 @@ describe("NavigationSidebar virtual library root", () => {
     expect(document.activeElement).toBe(focusTarget);
     expect(onResetFolderCreateParent).toHaveBeenCalledOnce();
     expect(onChooseFolder).not.toHaveBeenCalled();
-    expect(props.onChooseAllAssets).not.toHaveBeenCalled();
   });
 
-  it("marks the root creation target and isolates neighboring icon actions", async () => {
-    const onResetFolderCreateParent = vi.fn();
-    const onAddFolder = vi.fn();
-    const onImportFolderAsLinked = vi.fn();
-    const onToggleShowIgnoredItems = vi.fn();
+  it("no longer renders the folder heading action buttons in the sidebar", async () => {
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    await act(async () => root?.render(createElement(LocaleProvider, null, createElement(NavigationSidebar, createNavigationProps({
-      onResetFolderCreateParent, onAddFolder, onImportFolderAsLinked, onToggleShowIgnoredItems,
-    })))));
-    const button = container.querySelector<HTMLButtonElement>(".nav-section-title-action");
-    expect(button?.getAttribute("aria-pressed")).toBe("true");
-    const icons = button?.closest(".nav-section-heading")?.querySelectorAll<HTMLButtonElement>(".nav-section-actions button");
-    expect(icons?.length).toBe(3);
-    await act(async () => icons?.forEach(icon => icon.click()));
-    expect(onAddFolder).toHaveBeenCalledOnce();
-    expect(onImportFolderAsLinked).toHaveBeenCalledOnce();
-    expect(onToggleShowIgnoredItems).toHaveBeenCalledOnce();
-    expect(onResetFolderCreateParent).not.toHaveBeenCalled();
+    await act(async () => root?.render(createElement(LocaleProvider, null, createElement(NavigationSidebar, createNavigationProps()))));
+    // 2.5.1 stage 1: 批量新建 + 文件夹标题右侧三个按钮（显示忽略项 / 新建文件夹 /
+    // 链接文件夹）整体移出旧侧栏，阶段 5 再接入上侧边栏 Ribbon。
+    expect(container.querySelector(".sidebar-batch-folders")).toBeNull();
+    const folderHeading = container
+      .querySelector<HTMLButtonElement>(".nav-section-title-action")
+      ?.closest(".nav-section-heading");
+    expect(folderHeading?.querySelectorAll(".nav-section-actions button")).toHaveLength(0);
   });
 
   it("disables root creation selection without an open library", async () => {
@@ -250,33 +229,6 @@ describe("NavigationSidebar virtual library root", () => {
     expect(button?.disabled).toBe(true);
     await act(async () => button?.click());
     expect(onResetFolderCreateParent).not.toHaveBeenCalled();
-  });
-
-  it("renders one selectable root row with its direct-asset count", async () => {
-    const onChooseFolder = vi.fn();
-    const props = createNavigationProps({ onChooseFolder });
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
-
-    await act(async () => {
-      root?.render(
-        createElement(
-          LocaleProvider,
-          null,
-          createElement(NavigationSidebar, props),
-        ),
-      );
-    });
-
-    const rows = [...container.querySelectorAll<HTMLButtonElement>(".nav-row")];
-    const rootRows = rows.filter((row) => (row.textContent ?? "").includes("Library root"));
-    expect(rootRows).toHaveLength(1);
-    expect(rootRows[0]?.classList.contains("is-active")).toBe(true);
-    expect(rootRows[0]?.textContent).toContain("2");
-
-    await act(async () => rootRows[0]?.click());
-    expect(onChooseFolder).toHaveBeenCalledWith("root");
   });
 
   it("keeps nested folder and collection rows aligned with long labels and counts", async () => {
@@ -372,8 +324,14 @@ describe("NavigationSidebar virtual library root", () => {
     );
     expect(parentFolderRow?.title).toBe(parentFolderName);
     expect(childFolderRow?.title).toBe(childFolderName);
-    expect(parentFolderRow?.style.paddingLeft).toBe("21px");
-    expect(childFolderRow?.style.paddingLeft).toBe("35px");
+    // 2.5.1: 层级缩进由 .nav-tree-row 的 --nav-depth 承担，行按钮不再内联 padding，
+    // 深层层级与引导线由同一变量驱动。
+    expect(
+      parentFolderRow?.closest(".nav-tree-row")?.getAttribute("data-nav-depth"),
+    ).toBe("1");
+    expect(
+      childFolderRow?.closest(".nav-tree-row")?.getAttribute("data-nav-depth"),
+    ).toBe("2");
     expect(
       parentFolderRow?.closest(".nav-tree-row")?.querySelector(".nav-disclosure"),
     ).not.toBeNull();
@@ -397,8 +355,12 @@ describe("NavigationSidebar virtual library root", () => {
     );
     expect(parentCollectionRow?.title).toBe(parentCollectionName);
     expect(childCollectionRow?.title).toBe(childCollectionName);
-    expect(parentCollectionRow?.style.paddingLeft).toBe("7px");
-    expect(childCollectionRow?.style.paddingLeft).toBe("21px");
+    expect(
+      parentCollectionRow?.closest(".nav-tree-row")?.getAttribute("data-nav-depth"),
+    ).toBe("0");
+    expect(
+      childCollectionRow?.closest(".nav-tree-row")?.getAttribute("data-nav-depth"),
+    ).toBe("1");
     expect(parentCollectionRow?.classList.contains("is-active")).toBe(false);
     expect(childCollectionRow?.classList.contains("is-active")).toBe(true);
     expect(parentCollectionRow?.querySelectorAll(".nav-count")).toHaveLength(1);

@@ -104,9 +104,8 @@ test('the extensions entry installs from the server and starts the guide immedia
     const sidebarEntry = window.getByRole('button', { name: '拓展', exact: true });
     await expect(sidebarEntry).toBeVisible();
     await sidebarEntry.click();
-    const settings = window.getByRole('dialog', { name: '通用设置' });
+    const settings = window.getByRole('dialog', { name: '拓展' });
     await expect(settings).toBeVisible();
-    await settings.getByRole('tab', { name: '拓展', exact: true }).click();
     await application.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setSize(900, 760);
     });

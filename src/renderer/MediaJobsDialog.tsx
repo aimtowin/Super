@@ -1,6 +1,10 @@
 import { Icon } from "./Icons";
 import { iconActionAttrs } from "./icon-action-attrs";
 import { useT } from "./i18n";
+import {
+  countVisibleJobStatuses,
+  filterSessionJobs,
+} from "./task-history-session";
 import { DialogShell } from "./ui/patterns";
 import { Tooltip } from "./ui/primitives/Tooltip";
 import {
@@ -57,6 +61,11 @@ export interface MediaJobsDialogProps {
   onRevealAppLog?: () => void;
   /** Open the in-app, recent diagnostics view. */
   onViewAppLog?: () => void;
+  /**
+   * 2.5.1 阶段 6：本次软件会话开始时间（ISO）。上一会话遗留的已完成/失败/
+   * 取消任务仍保留在数据库中，但不再显示在任务页面。
+   */
+  historyCutoff?: string | null;
 }
 
 export function MediaJobsDialog({
@@ -74,9 +83,34 @@ export function MediaJobsDialog({
   onControlLinkedFolderIndex = () => undefined,
   onRevealAppLog,
   onViewAppLog,
+  historyCutoff = null,
 }: MediaJobsDialogProps) {
   const t = useT();
   const mediaControlsPending = mediaJobsLoading;
+  // 重启后只显示本次会话的任务历史；排队/运行/暂停任务始终保留以便恢复。
+  const cutoff = historyCutoff;
+  const visibleMediaJobs = mediaJobs === null
+    ? null
+    : (() => {
+        const jobs = cutoff
+          ? filterSessionJobs(mediaJobs.jobs, cutoff)
+          : mediaJobs.jobs;
+        return { ...countVisibleJobStatuses(jobs), jobs };
+      })();
+  const visibleAiJobs = aiJobs === null
+    ? null
+    : (() => {
+        const jobs = cutoff ? filterSessionJobs(aiJobs.jobs, cutoff) : aiJobs.jobs;
+        return { ...countVisibleJobStatuses(jobs), jobs };
+      })();
+  const visiblePluginJobs = pluginJobs === null
+    ? null
+    : (() => {
+        const jobs = cutoff
+          ? filterSessionJobs(pluginJobs.jobs, cutoff)
+          : pluginJobs.jobs;
+        return { ...countVisibleJobStatuses(jobs), jobs };
+      })();
   if (!open) return null;
 
   return (
@@ -98,23 +132,23 @@ export function MediaJobsDialog({
         style={{ padding: 0 }}
         title={t("dialog.mediaJobs.title")}
       >
-        {mediaJobsLoading && !mediaJobs ? (
+        {mediaJobsLoading && !visibleMediaJobs ? (
           <p className="field-help">{t("dialog.mediaJobs.loading")}</p>
-        ) : mediaJobs ? (
+        ) : visibleMediaJobs ? (
           <>
             <p className="field-help">
               {t("dialog.mediaJobs.summary", {
-                queued: mediaJobs.queued,
-                running: mediaJobs.running,
-                paused: mediaJobs.paused,
-                failed: mediaJobs.failed,
-                completed: mediaJobs.succeeded,
+                queued: visibleMediaJobs.queued,
+                running: visibleMediaJobs.running,
+                paused: visibleMediaJobs.paused,
+                failed: visibleMediaJobs.failed,
+                completed: visibleMediaJobs.succeeded,
               })}
             </p>
             <div className="dialog-actions dialog-actions-start is-spaced">
               <button
                 className="secondary-button"
-                disabled={mediaControlsPending || mediaJobs.queued + mediaJobs.running === 0}
+                disabled={mediaControlsPending || visibleMediaJobs.queued + visibleMediaJobs.running === 0}
                 onClick={() => void onControlMediaJobs("pause")}
                 type="button"
               >
@@ -122,7 +156,7 @@ export function MediaJobsDialog({
               </button>
               <button
                 className="secondary-button"
-                disabled={mediaControlsPending || mediaJobs.paused === 0}
+                disabled={mediaControlsPending || visibleMediaJobs.paused === 0}
                 onClick={() => void onControlMediaJobs("resume")}
                 type="button"
               >
@@ -131,9 +165,9 @@ export function MediaJobsDialog({
               <button
                 className="secondary-button"
                 disabled={
-                  mediaControlsPending || mediaJobs.queued +
-                    mediaJobs.running +
-                    mediaJobs.paused ===
+                  mediaControlsPending || visibleMediaJobs.queued +
+                    visibleMediaJobs.running +
+                    visibleMediaJobs.paused ===
                   0
                 }
                 onClick={() => void onControlMediaJobs("cancel")}
@@ -143,11 +177,11 @@ export function MediaJobsDialog({
               </button>
               <button
                 className="secondary-button"
-                disabled={mediaControlsPending || mediaJobs.failed === 0}
+                disabled={mediaControlsPending || visibleMediaJobs.failed === 0}
                 onClick={() =>
                   void onControlMediaJobs(
                     "retry",
-                    mediaJobs.jobs
+                    visibleMediaJobs.jobs
                       .filter((job) => job.status === "failed")
                       .map((job) => job.jobId),
                   )
@@ -164,8 +198,8 @@ export function MediaJobsDialog({
                 borderTop: "1px solid var(--border)",
               }}
             >
-              {mediaJobs.jobs.length ? (
-                mediaJobs.jobs.map((job) => (
+              {visibleMediaJobs.jobs.length ? (
+                visibleMediaJobs.jobs.map((job) => (
                   <div
                     key={job.jobId}
                     style={{
@@ -337,7 +371,7 @@ export function MediaJobsDialog({
                 ))}
               </section>
             )}
-            {aiJobs && (
+            {visibleAiJobs && (
               <section
                 style={{
                   borderTop: "1px solid var(--border)",
@@ -350,17 +384,17 @@ export function MediaJobsDialog({
                 </h3>
                 <p className="field-help">
                   {t("dialog.mediaJobs.summary", {
-                    queued: aiJobs.queued,
-                    running: aiJobs.running,
-                    paused: aiJobs.paused,
-                    failed: aiJobs.failed,
-                    completed: aiJobs.succeeded,
+                    queued: visibleAiJobs.queued,
+                    running: visibleAiJobs.running,
+                    paused: visibleAiJobs.paused,
+                    failed: visibleAiJobs.failed,
+                    completed: visibleAiJobs.succeeded,
                   })}
                 </p>
                 <div className="dialog-actions dialog-actions-start is-tight">
                   <button
                     className="secondary-button"
-                    disabled={aiJobs.queued + aiJobs.running === 0}
+                    disabled={visibleAiJobs.queued + visibleAiJobs.running === 0}
                     onClick={() => void onControlAiJobs("pause")}
                     type="button"
                   >
@@ -368,7 +402,7 @@ export function MediaJobsDialog({
                   </button>
                   <button
                     className="secondary-button"
-                    disabled={aiJobs.paused === 0}
+                    disabled={visibleAiJobs.paused === 0}
                     onClick={() => void onControlAiJobs("resume")}
                     type="button"
                   >
@@ -377,7 +411,7 @@ export function MediaJobsDialog({
                   <button
                     className="secondary-button"
                     disabled={
-                      aiJobs.queued + aiJobs.running + aiJobs.paused === 0
+                      visibleAiJobs.queued + visibleAiJobs.running + visibleAiJobs.paused === 0
                     }
                     onClick={() => void onControlAiJobs("cancel")}
                     type="button"
@@ -386,11 +420,11 @@ export function MediaJobsDialog({
                   </button>
                   <button
                     className="secondary-button"
-                    disabled={aiJobs.failed === 0}
+                    disabled={visibleAiJobs.failed === 0}
                     onClick={() =>
                       void onControlAiJobs(
                         "retry",
-                        aiJobs.jobs
+                        visibleAiJobs.jobs
                           .filter((job) => job.status === "failed")
                           .map((job) => job.jobId),
                       )
@@ -419,7 +453,7 @@ export function MediaJobsDialog({
                   )}
                 </div>
                 <div style={{ maxHeight: 180, overflow: "auto" }}>
-                  {aiJobs.jobs.map((job) => (
+                  {visibleAiJobs.jobs.map((job) => (
                     <div
                       key={job.jobId}
                       style={{ padding: "5px 2px" }}
@@ -456,7 +490,7 @@ export function MediaJobsDialog({
                 </div>
               </section>
             )}
-            {pluginJobs && (
+            {visiblePluginJobs && (
               <section
                 style={{
                   borderTop: "1px solid var(--border)",
@@ -469,17 +503,17 @@ export function MediaJobsDialog({
                 </h3>
                 <p className="field-help">
                   {t("dialog.mediaJobs.pluginSummary", {
-                    queued: pluginJobs.queued,
-                    running: pluginJobs.running,
-                    paused: pluginJobs.paused,
-                    failed: pluginJobs.failed,
-                    interrupted: pluginJobs.interrupted,
-                    completed: pluginJobs.succeeded,
+                    queued: visiblePluginJobs.queued,
+                    running: visiblePluginJobs.running,
+                    paused: visiblePluginJobs.paused,
+                    failed: visiblePluginJobs.failed,
+                    interrupted: visiblePluginJobs.interrupted,
+                    completed: visiblePluginJobs.succeeded,
                   })}
                 </p>
                 <div style={{ maxHeight: 180, overflow: "auto" }}>
-                  {pluginJobs.jobs.length ? (
-                    pluginJobs.jobs.map((job) => {
+                  {visiblePluginJobs.jobs.length ? (
+                    visiblePluginJobs.jobs.map((job) => {
                       const progressSummary = formatPluginJobProgressSummary(job);
                       const progressMessage = formatPluginJobProgressMessage(job);
                       const progress = getPluginJobDisplayProgress(job);

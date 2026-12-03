@@ -22,3 +22,19 @@ export type RecentLibraryEntry = z.infer<typeof recentLibraryEntrySchema>;
 export const recentLibraryListSchema = z
   .array(recentLibraryEntrySchema)
   .max(RECENT_LIBRARIES_LIMIT);
+
+/**
+ * Renderer-facing shape: the Main-owned entry plus whether the library
+ * directory is currently accessible. Availability is a plain disk existence
+ * check (never opens the database) and is computed when the recent list is
+ * read; it is not persisted in `recent-library.json`.
+ */
+export const recentLibraryEntryViewSchema = recentLibraryEntrySchema.extend({
+  available: z.boolean().optional(),
+});
+
+export type RecentLibraryEntryView = z.infer<typeof recentLibraryEntryViewSchema>;
+
+export const recentLibraryListViewSchema = z
+  .array(recentLibraryEntryViewSchema)
+  .max(RECENT_LIBRARIES_LIMIT);

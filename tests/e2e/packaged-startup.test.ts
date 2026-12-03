@@ -49,7 +49,7 @@ test('the packaged application starts and completes a real Worker import', async
     const window = await application.firstWindow();
     await expect(window.locator('#quick-start-guide')).toBeVisible();
     await window.getByRole('button', { name: '跳过引导', exact: true }).click();
-    await expect(window.getByRole('heading', { name: '创建本地资源库' })).toBeVisible();
+    await expect(window.getByTestId('brand-empty-page')).toBeVisible();
     expect(
       await window.evaluate(() => ({
         hasNodeProcess: typeof globalThis.process !== 'undefined',
@@ -159,7 +159,7 @@ test('the packaged application FTS5 search finds and filters imported assets', a
     const window = await application.firstWindow();
     await expect(window.locator('#quick-start-guide')).toBeVisible();
     await window.getByRole('button', { name: '跳过引导', exact: true }).click();
-    await expect(window.getByRole('heading', { name: '创建本地资源库' })).toBeVisible();
+    await expect(window.getByTestId('brand-empty-page')).toBeVisible();
 
     // Create library
     await window.getByRole('button', { name: '创建资源库' }).click();

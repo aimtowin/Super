@@ -4,7 +4,7 @@ import { embeddedGenerationSchema, folderInspectionSchema, ignorePreviewSchema }
 
 import { aiSearchPlanSchema, assetMetadataResultSchema, extractedMetadataResultSchema, assetSummarySchema, browseLayoutEntrySchema, collectionSummarySchema, folderBrowseEntrySchema, ignoredPathSchema, linkedFolderDirectoryMutationSchema, linkedFolderRuleSchema, linkedFolderSummarySchema, managedFolderSummarySchema, portableRelativePathSchema, smartCollectionSummarySchema, tagCooccurrenceGraphSchema, tagSummarySchema, trashedFolderSummarySchema } from '../asset-types';
 import { pluginJobRecordSchema } from '../../plugins/plugin-jobs';
-import { recentLibraryListSchema } from '../recent-libraries';
+import { recentLibraryListViewSchema } from '../recent-libraries';
 import { publicErrorReasonSchema, publicErrorSchema } from './errors';
 import { CONTENT_REPLACE_MAX_BASE64_LENGTH } from '../content-replace';
 import { fbxConvertErrorCodeSchema, fbxConversionStatsSchema } from '../fbx-conversion';
@@ -1723,6 +1723,14 @@ const workerSuccessResultSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     ok: z.literal(true),
+    type: z.literal('library.tree-preview'),
+    libraryPath: nonBlankString,
+    displayName: nonBlankString,
+    folders: z.array(managedFolderSummarySchema),
+    linkedFolders: z.array(linkedFolderSummarySchema),
+  }),
+  z.strictObject({
+    ok: z.literal(true),
     type: z.literal('library.deleted'),
     libraryId: nonBlankString,
     displayName: nonBlankString,
@@ -2116,7 +2124,7 @@ const rendererSuccessResultSchema = z.discriminatedUnion('type', [
   z.strictObject({
     ok: z.literal(true),
     type: z.literal('library.recent-list'),
-    libraries: recentLibraryListSchema,
+    libraries: recentLibraryListViewSchema,
   }),
   z.strictObject({
     ok: z.literal(true),
@@ -2166,6 +2174,14 @@ const rendererSuccessResultSchema = z.discriminatedUnion('type', [
     ok: z.literal(true),
     type: z.literal('library.renamed'),
     library: rendererLibrarySummarySchema,
+  }),
+  z.strictObject({
+    ok: z.literal(true),
+    type: z.literal('library.tree-preview'),
+    libraryPath: nonBlankString,
+    displayName: nonBlankString,
+    folders: z.array(managedFolderSummarySchema),
+    linkedFolders: z.array(linkedFolderSummarySchema),
   }),
   z.strictObject({
     ok: z.literal(true),

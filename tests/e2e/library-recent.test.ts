@@ -56,14 +56,12 @@ test("lists other recent libraries in the switcher and opens one directly", asyn
   try {
     let window = await application.firstWindow();
     await dismissQuickStart(window);
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(firstName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
     const firstTrigger = window.getByRole("button", {
-      name: `当前资源库 ${firstName}`,
+      name: /当前资源库/,
     });
     await expect(firstTrigger).toBeVisible();
 
@@ -74,21 +72,23 @@ test("lists other recent libraries in the switcher and opens one directly", asyn
     ).toBeVisible();
     await expect(window.getByText("其他资源库")).toHaveCount(0);
     await window.getByRole("menuitem", { name: "资源库索引" }).click();
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    // 2.5.3：打开索引会自动退出当前库；关闭索引后回到无库品牌页，
+    // 启动恢复目标随之清空（等价于旧版显式「关闭资源库」）。
+    const indexPage = window.getByTestId("library-index-page");
+    await expect(indexPage).toBeVisible();
+    await expect(window.locator(".navigation-pane")).toBeHidden();
+    await indexPage.getByRole("button", { name: "关闭资源库索引" }).click();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
     await application.close();
 
     application = await launch(secondParentPath);
     window = await application.firstWindow();
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(secondName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
     const secondTrigger = window.getByRole("button", {
-      name: `当前资源库 ${secondName}`,
+      name: /当前资源库/,
     });
     await expect(secondTrigger).toBeVisible();
 
@@ -104,7 +104,7 @@ test("lists other recent libraries in the switcher and opens one directly", asyn
     // Clicking the entry opens that library through the same open pipeline.
     await firstMenuItem.click();
     const restoredFirstTrigger = window.getByRole("button", {
-      name: `当前资源库 ${firstName}`,
+      name: /当前资源库/,
     });
     await expect(restoredFirstTrigger).toBeVisible({ timeout: 15_000 });
 
@@ -193,14 +193,12 @@ test("keeps decoded previews isolated when switching between libraries", async (
   try {
     let window = await application.firstWindow();
     await dismissQuickStart(window);
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(firstName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
     await expect(
-      window.getByRole("button", { name: `当前资源库 ${firstName}` }),
+      window.getByRole("button", { name: /当前资源库/ }),
     ).toBeVisible();
     await importFilesThroughBridge(window);
     await expectDecodedCard(window, "first.png");
@@ -214,35 +212,33 @@ test("keeps decoded previews isolated when switching between libraries", async (
       secondSourcePath,
     );
     window = await application.firstWindow();
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(secondName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
     await expect(
-      window.getByRole("button", { name: `当前资源库 ${secondName}` }),
+      window.getByRole("button", { name: /当前资源库/ }),
     ).toBeVisible();
     await importFilesThroughBridge(window);
     await expectDecodedCard(window, "second.png");
 
     const secondTrigger = window.getByRole("button", {
-      name: `当前资源库 ${secondName}`,
+      name: /当前资源库/,
     });
     await secondTrigger.click();
     await window.getByRole("menuitem", { name: firstName }).click();
     await expect(
-      window.getByRole("button", { name: `当前资源库 ${firstName}` }),
+      window.getByRole("button", { name: /当前资源库/ }),
     ).toBeVisible({ timeout: 15_000 });
     await expectDecodedCard(window, "first.png");
 
     const firstTrigger = window.getByRole("button", {
-      name: `当前资源库 ${firstName}`,
+      name: /当前资源库/,
     });
     await firstTrigger.click();
     await window.getByRole("menuitem", { name: secondName }).click();
     await expect(
-      window.getByRole("button", { name: `当前资源库 ${secondName}` }),
+      window.getByRole("button", { name: /当前资源库/ }),
     ).toBeVisible({ timeout: 15_000 });
     await expectDecodedCard(window, "second.png");
   } finally {

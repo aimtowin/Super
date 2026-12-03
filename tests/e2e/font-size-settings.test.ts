@@ -4,10 +4,8 @@ import path from "node:path";
 
 import { _electron as electron, expect, test } from "@playwright/test";
 
-import {
-  dismissQuickStart,
-  resolveElectronExecutablePath,
-} from "./electron-test-helpers";
+import {dismissQuickStart,
+  resolveElectronExecutablePath, openAppSettings } from "./electron-test-helpers";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -40,8 +38,8 @@ test("offers six app font levels with level four as the default", async () => {
     await window.getByRole("button", { name: "创建", exact: true }).click();
     await expect(window.getByRole("heading", { name: "导入资产以开始整理" })).toBeVisible();
 
-    await expect(window.locator(".app-settings-entry")).toBeEnabled();
-    await window.locator(".app-settings-entry").dispatchEvent("click");
+    // 2.5.2：Windows 设置入口位于品牌菜单的分类项。
+    await openAppSettings(window);
     const dialog = window.getByRole("dialog", { name: "通用设置" });
     await dialog.getByRole("tab", { name: "外观", exact: true }).click();
     const slider = dialog.getByRole("slider", { name: "应用字体大小" });

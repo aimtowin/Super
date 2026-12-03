@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { _electron as electron, expect, test, type Frame } from '@playwright/test';
 
-import { resolveElectronExecutablePath, resolveSessionLogPath, electronLaunchEnv } from './electron-test-helpers';
+import {dismissQuickStart, resolveElectronExecutablePath, resolveSessionLogPath, electronLaunchEnv, openAppSettings} from './electron-test-helpers';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -94,17 +94,24 @@ test('plugin view contract: mount, theme-without-reload, reload, unmount, librar
 
   try {
     const window = await application.firstWindow();
+    await dismissQuickStart(window);
 
     // --- Install the probe plugin in library scope ---
     await window.getByRole('button', { name: '创建资源库' }).click();
     await window.getByRole('textbox', { name: '名称' }).fill(libraryOne);
     await window.getByRole('button', { name: '创建', exact: true }).click();
 
-    await window.getByRole('button', { name: '设置' }).click();
-    const settingsDialog = window.getByRole('dialog', { name: '通用设置' });
-    await settingsDialog.getByRole('tab', { name: '插件' }).click();
-    await settingsDialog.getByRole('button', { name: '安装插件' }).click();
-    const installDialog = window.getByRole('dialog', { name: '安装插件' });
+    // 2.5.2 阶段 3：拓展管理是独立窗口，安装入口不再位于设置分类内。
+    await window
+      .locator('.ribbon-shell')
+      .getByRole('button', { name: '拓展', exact: true })
+      .click();
+    const settingsDialog = window.getByRole('dialog', { name: '拓展', exact: true });
+    await expect(
+      settingsDialog.getByText('暂未安装拓展。', { exact: true }).first(),
+    ).toBeVisible();
+    await settingsDialog.getByRole('button', { name: '安装拓展' }).click();
+    const installDialog = window.getByRole('dialog', { name: '安装拓展', exact: true });
     await installDialog.getByLabel('安装范围').selectOption('library');
     const installButton = installDialog.getByRole('button', { name: '本地安装' });
     await expect(installButton).toBeEnabled();
@@ -135,23 +142,25 @@ test('plugin view contract: mount, theme-without-reload, reload, unmount, librar
       }
       throw error;
     }
-    await settingsDialog.getByRole('button', { name: '信任', exact: true }).click();
-    // Activation is asynchronous (Host start + contribution refresh); wait for
-    // the enable toggle to become active before leaving the dialog — a 5s
-    // budget (as in the palette-tools baseline) is too tight here.
+    // 2.5.2：启用即包含信任确认（应用内风险对话框）。
     const enableToggle = settingsDialog
       .locator('.plugin-settings-scope-card')
-      .filter({ hasText: '资源库插件' })
-      .getByRole('checkbox', { name: '启用插件' });
+      .filter({ hasText: '资源库拓展' })
+      .getByRole('checkbox', { name: '启用拓展' });
     await expect(enableToggle).toBeEnabled({ timeout: 30_000 });
-    await expect(enableToggle).toBeChecked();
-    await settingsDialog.press('Escape');
-    // Reopening the settings dialog changes the contribution refresh key, so
-    // the sidebar contribution list reloads even if the change notification
-    // was missed — this distinguishes a stale renderer from missing publish.
-    await window.getByRole('button', { name: '设置' }).click();
-    await window.getByRole('dialog', { name: '通用设置' }).getByRole('tab', { name: '插件' }).click();
-    await window.getByRole('dialog', { name: '通用设置' }).press('Escape');
+    await settingsDialog.locator('.plugin-settings-enable-toggle').click();
+    const enableConfirm = window.getByRole('dialog', { name: '启用拓展', exact: true });
+    await expect(enableConfirm).toBeVisible();
+    await enableConfirm
+      .getByRole('button', { name: '确定启用', exact: true })
+      .click();
+    await expect(enableToggle).toBeChecked({ timeout: 30_000 });
+    // 激活是异步的：先等侧栏贡献注册完成，再关闭窗口，避免 Host 启动被截断。
+    await expect(
+      window.getByRole('button', { name: 'View contract probe' }),
+    ).toBeVisible({ timeout: 30_000 });
+    await settingsDialog.getByRole('button', { name: '关闭', exact: true }).click();
+    await expect(settingsDialog).toHaveCount(0);
 
     // --- Mount: host announces view-mounted, plugin confirms ready ---
     await openSidebarView(window);
@@ -183,7 +192,7 @@ test('plugin view contract: mount, theme-without-reload, reload, unmount, librar
 
     // --- Theme change must not reload the document ---
     const readyBeforeTheme = (await liveFrameCounts())?.counts.ready ?? 0;
-    await window.getByRole('button', { name: '设置' }).click();
+    await openAppSettings(window);
     const themeDialog = window.getByRole('dialog', { name: '通用设置' });
     await themeDialog.getByRole('tab', { name: '外观' }).click();
     await themeDialog.getByRole('radio', { name: '亮色' }).click();

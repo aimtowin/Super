@@ -91,7 +91,7 @@ test("ordinary browsing continuously appends every asset without page controls",
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(libraryName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
-    await window.getByRole("button", { name: "添加文件夹" }).click();
+    await window.getByRole("button", { name: "新建文件夹" }).click();
     await window.getByLabel("新文件夹名称").fill("分页文件夹");
     await window.keyboard.press("Enter");
     await sidebarFolderRow(window, "分页文件夹").click();
@@ -371,7 +371,10 @@ test("ordinary browsing continuously appends every asset without page controls",
           ]);
           expect(viewerBox).not.toBeNull();
           expect(workspaceBox).not.toBeNull();
-          const workspaceTabs = await window.locator(".workspace-tabs").boundingBox();
+          // 2.5.1：工作区标签行包含历史按钮/搜索等，查看器区域从整条 bar 下方开始。
+          const workspaceTabs = await window
+            .locator(".workspace-tabs-bar")
+            .boundingBox();
           expect(workspaceTabs).not.toBeNull();
           workspaceBox!.y += workspaceTabs!.height;
           workspaceBox!.height -= workspaceTabs!.height;
@@ -699,7 +702,7 @@ test("bottom-scroll appends assets beyond the first page (Super-ws4k)", async ()
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(libraryName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
-    await window.getByRole("button", { name: "添加文件夹" }).click();
+    await window.getByRole("button", { name: "新建文件夹" }).click();
     await window.getByLabel("新文件夹名称").fill("分页文件夹");
     await window.keyboard.press("Enter");
     await sidebarFolderRow(window, "分页文件夹").click();

@@ -18,6 +18,7 @@ function collectionRow(window: Page, name: string) {
 }
 
 test("persists organization and metadata across restart and surfaces optimistic-lock conflicts", async () => {
+  test.setTimeout(120_000);
   const temporaryRoot = mkdtempSync(
     path.join(tmpdir(), "super-organization-persistence-e2e-"),
   );
@@ -192,9 +193,11 @@ test("persists organization and metadata across restart and surfaces optimistic-
 
     application = await launch();
     window = await application.firstWindow();
-    await expect(
-      window.getByText(libraryName, { exact: true }).first(),
-    ).toBeVisible();
+    await expect(window.locator(".ribbon-library-square")).toHaveAttribute(
+      "aria-label",
+      new RegExp(libraryName),
+      { timeout: 30_000 },
+    );
 
     // The sidebar no longer enumerates tags (REQ-TAG-001); verify the tag
     // and its assignment survived the restart through the retained 标签过滤

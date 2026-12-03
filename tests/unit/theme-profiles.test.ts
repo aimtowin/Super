@@ -66,8 +66,22 @@ afterEach(() => {
 });
 
 describe('theme profile contract v3', () => {
-  it('exposes three themes, each with complete dark and light tone variants', () => {
-    expect(THEME_PROFILE_IDS).toEqual(['super', 'vscode', 'soft']);
+  it('exposes thirteen themes, each with complete dark and light tone variants', () => {
+    expect(THEME_PROFILE_IDS).toEqual([
+      'super',
+      'vscode',
+      'soft',
+      'catppuccin',
+      'dracula',
+      'everforest',
+      'gruvbox-material',
+      'monokai',
+      'nord',
+      'one-dark-pro',
+      'neon-nightfall',
+      'solarized',
+      'vesper',
+    ]);
 
     for (const id of THEME_PROFILE_IDS) {
       const preset = THEME_PROFILE_PRESETS[id];
@@ -89,7 +103,19 @@ describe('theme profile contract v3', () => {
     }
   });
 
-  it('ships a default theme color (blue family) per tone variant', () => {
+  it('keeps the three legacy presets on their exact 2.5.2 colours', () => {
+    // Backward compatibility: existing users must see byte-identical colours.
+    expect(THEME_PROFILE_PRESETS.super.tokens.dark['--ui-surface-canvas']).toBe('#202124');
+    expect(THEME_PROFILE_PRESETS.super.tokens.light['--ui-surface-canvas']).toBe('#f4f5f7');
+    expect(THEME_PROFILE_PRESETS.vscode.tokens.dark['--ui-surface-canvas']).toBe('#1e1e1e');
+    expect(THEME_PROFILE_PRESETS.vscode.tokens.light['--ui-surface-canvas']).toBe('#ffffff');
+    expect(THEME_PROFILE_PRESETS.soft.tokens.dark['--ui-surface-canvas']).toBe('#23242b');
+    expect(THEME_PROFILE_PRESETS.soft.tokens.light['--ui-surface-canvas']).toBe('#f6f7fb');
+    expect(THEME_PROFILE_PRESETS.super.tokens.dark['--ui-action-accent']).toBe('#3b82f6');
+    expect(THEME_PROFILE_PRESETS.super.tokens.light['--ui-action-accent']).toBe('#2563eb');
+  });
+
+  it('ships a default theme color (blue family) for the three legacy presets', () => {
     function isBlueFamily(hex: string): boolean {
       const r = parseInt(hex.slice(1, 3), 16);
       const g = parseInt(hex.slice(3, 5), 16);
@@ -97,7 +123,7 @@ describe('theme profile contract v3', () => {
       // Blue-family: the blue channel dominates over red and green.
       return b >= r && b >= g;
     }
-    for (const id of THEME_PROFILE_IDS) {
+    for (const id of ['super', 'vscode', 'soft'] as const) {
       for (const mode of ['dark', 'light'] as const) {
         const tokens = THEME_PROFILE_PRESETS[id].tokens[mode];
         for (const token of [

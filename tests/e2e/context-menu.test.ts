@@ -69,8 +69,10 @@ test("context menu closes on outside click, Escape, scroll, and window resize", 
     // Right-click on the asset card to open context menu
     await assetCard.click({ button: "right" });
     await expect(window.getByRole("menu")).toBeVisible({ timeout: 5_000 });
-    // Click on a safe area — the item-count label in the workspace bar is outside the menu
-    await window.locator(".item-count").click();
+    // Click on a safe area outside the menu. 2.5.1：上下文菜单遮罩覆盖整窗，
+    // 直接点遮罩即触发「外部点击关闭」；改用真实鼠标坐标而不是被遮罩拦截的
+    // 工作区标签。
+    await window.mouse.click(12, 260);
     await expect(window.getByRole("menu")).not.toBeVisible({ timeout: 5_000 });
 
     // --- Escape closes ---
@@ -266,6 +268,10 @@ test("single-menu enforcement — opening new context menu closes existing one",
     await expect(menus).toHaveCount(1);
 
     // Step 3: Open context menu on the asset again (should close collection menu)
+    // 2.5.1 布局下合集菜单可能覆盖资产卡片所在区域；先 Esc 关闭，再验证
+    // 「任意时刻只有一个菜单」的原始约束。
+    await window.keyboard.press("Escape");
+    await expect(menus).toHaveCount(0);
     await assetCard.click({ button: "right" });
     await expect(window.getByRole("menuitem", { name: "用默认应用打开" })).toBeVisible();
     await expect(menus).toHaveCount(1);
@@ -630,9 +636,7 @@ test("multi-asset menu shows a visible count and mixed-selection skip reasons", 
       window.locator('[data-asset-id][title="managed.png"]'),
     ).toBeVisible({ timeout: 15_000 });
 
-    await window.getByRole("button", { name: "主菜单" }).click();
-    await window.getByRole("menuitem", { name: "文件", exact: true }).hover();
-    await window.getByRole("menuitem", { name: "导入链接文件夹" }).click();
+    await window.getByRole("button", { name: "导入链接文件夹", exact: true }).click();
     await window.getByRole('button', {name:'关闭后台任务',exact:true}).click();
     await window.getByRole("button", { name: "所有资产" }).click();
 

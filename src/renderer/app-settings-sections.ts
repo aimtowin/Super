@@ -39,7 +39,6 @@ export type AppSettingsCategoryId =
   | "browse"
   | "ai"
   | "mcp"
-  | "plugins"
   | "safety"
   | "sync";
 
@@ -58,7 +57,6 @@ export type AppSettingsCategory = {
     | "settings.categoryBrowse"
     | "settings.categoryAi"
     | "settings.categoryMcp"
-    | "settings.categoryPlugins"
     | "settings.categorySync";
 };
 
@@ -92,11 +90,6 @@ export const APP_SETTINGS_CATEGORIES: readonly AppSettingsCategory[] = [
     id: "mcp",
     icon: "globe",
     labelKey: "settings.categoryMcp",
-  },
-  {
-    id: "plugins",
-    icon: "box",
-    labelKey: "settings.categoryPlugins",
   },
   {
     id: "sync",

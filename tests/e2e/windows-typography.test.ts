@@ -68,6 +68,12 @@ async function readTypography(window: Page) {
     return {
       platform: document.documentElement.dataset.platform,
       theme: document.documentElement.dataset.theme,
+      // 2.5.1：默认字号等级 4（1.2 倍）会把 UI 字号按 --app-font-scale 缩放；
+      // 断言以当前缩放为准，而不是写死 1.0 时代的像素值。
+      fontScale:
+        Number.parseFloat(
+          rootStyle.getPropertyValue("--app-font-scale").trim(),
+        ) || 1,
       rootFamily: rootStyle.fontFamily,
       paneColor: rootStyle.getPropertyValue("--pane").trim(),
       raisedColor: rootStyle.getPropertyValue("--raised").trim(),
@@ -80,7 +86,7 @@ async function readTypography(window: Page) {
       metadataCount: computed(".metadata-list dd.mono"),
       navHeading: computed(".nav-section-heading"),
       navCount: computed(".nav-count"),
-      menuSection: computed(".library-switcher-section-label, .library-switcher-item"),
+      menuSection: computed(".ribbon-library-popover .ribbon-popover-item"),
     };
   });
 }
@@ -125,11 +131,14 @@ test("uses coherent Windows UI fonts and readable caption sizes", async (
       window.getByText(libraryName, { exact: true }).first(),
     ).toBeVisible();
 
+    // 2.5.1：窗口内库菜单由 Ribbon 顶部库胶囊承载（旧左下菜单已移除）。
     const libraryTrigger = window.getByRole("button", {
-      name: `当前资源库 ${libraryName}`,
+      name: /当前资源库/
     });
     await libraryTrigger.click();
-    await expect(window.locator(".library-switcher-menu .library-switcher-item").first()).toBeVisible();
+    await expect(
+      window.locator(".ribbon-library-popover .ribbon-popover-item").first(),
+    ).toBeVisible();
 
     const typography = await readTypography(window);
 
@@ -157,18 +166,20 @@ test("uses coherent Windows UI fonts and readable caption sizes", async (
     );
     expect(typography.microLabel.family).toContain("HarmonyOS Sans SC");
     expect(typography.metadataCount.family).toContain("HarmonyOS Sans SC");
-    expect(typography.badge.size).toBe("13px");
+    const scaled = (base: number) =>
+      Math.round(base * typography.fontScale * 10) / 10 + "px";
+    expect(typography.badge.size).toBe(scaled(13));
     expect(typography.badge.weight).toBe("400");
-    expect(typography.identityTitle.size).toBe("13px");
+    expect(typography.identityTitle.size).toBe(scaled(13));
     expect(typography.identityTitle.weight).toBe("560");
-    expect(typography.microLabel.size).toBe("12px");
+    expect(typography.microLabel.size).toBe(scaled(12));
     expect(Number.parseFloat(typography.microLabel.letterSpacing)).toBeLessThanOrEqual(
-      0.25,
+      Math.ceil(0.25 * typography.fontScale * 1000) / 1000,
     );
-    expect(typography.metadata.size).toBe("12px");
-    expect(typography.navHeading.size).toBe("12px");
-    expect(typography.navCount.size).toBe("12px");
-    expect(typography.menuSection.size).toBe("12px");
+    expect(typography.metadata.size).toBe(scaled(12));
+    expect(typography.navHeading.size).toBe(scaled(12));
+    expect(typography.navCount.size).toBe(scaled(12));
+    expect(typography.menuSection.size).toBe(scaled(12));
     expect(contrastRatio(typography.microLabel.color, typography.paneColor)).toBeGreaterThanOrEqual(
       4.5,
     );
@@ -224,7 +235,7 @@ test("uses coherent Windows UI fonts and readable caption sizes", async (
       ".inspector-badge",
       ".inspector-identity-name",
       ".nav-section-heading",
-      ".library-switcher-menu .library-switcher-item",
+      ".ribbon-library-popover .ribbon-popover-item",
     ]) {
       const { nodeId } = await cdp.send("DOM.querySelector", {
         nodeId: root.nodeId,
@@ -282,15 +293,19 @@ test("uses coherent Windows UI fonts and readable caption sizes", async (
     await expect(window.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(window.getByText(libraryName, { exact: true }).first()).toBeVisible();
     await window
-      .getByRole("button", { name: `当前资源库 ${libraryName}` })
+      .getByRole("button", { name: /当前资源库/ })
       .click();
-    await expect(window.locator(".library-switcher-menu .library-switcher-item").first()).toBeVisible();
+    await expect(
+      window.locator(".ribbon-library-popover .ribbon-popover-item").first(),
+    ).toBeVisible();
 
     const lightTypography = await readTypography(window);
     expect(lightTypography.theme).toBe("light");
-    expect(lightTypography.microLabel.size).toBe("12px");
-    expect(lightTypography.metadata.size).toBe("12px");
-    expect(lightTypography.menuSection.size).toBe("12px");
+    const lightScaled = (base: number) =>
+      Math.round(base * lightTypography.fontScale * 10) / 10 + "px";
+    expect(lightTypography.microLabel.size).toBe(lightScaled(12));
+    expect(lightTypography.metadata.size).toBe(lightScaled(12));
+    expect(lightTypography.menuSection.size).toBe(lightScaled(12));
     expect(
       contrastRatio(lightTypography.microLabel.color, lightTypography.paneColor),
     ).toBeGreaterThanOrEqual(4.5);

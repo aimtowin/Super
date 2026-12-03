@@ -68,7 +68,7 @@ test('real workspaces retain filters and previews; fonts, GIF controls and parti
     await page.screenshot({path:test.info().outputPath('workspace-preview.png')});
     await page.keyboard.press('Escape');
     await page.getByRole('tab',{name:'工作区 2',exact:true}).click();
-    await page.getByRole('button',{name:'批量新建文件夹…',exact:true}).click();
+    await page.getByRole('button',{name:'批量新建',exact:true}).click();
     await page.locator('.batch-folders-dialog textarea').fill('Batch one\nCON\nBatch two');
     await page.locator('.batch-folders-dialog .primary-button').click();
     await expect(page.locator('.batch-folders-dialog li')).toHaveCount(3);

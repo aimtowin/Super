@@ -75,7 +75,23 @@ import {
 } from "./NavigationSidebar";
 import { resolveCollectionDrop } from "./collection-drag-drop";
 import { LibrarySwitcher, buildRecentLibraryMenuEntries, type RecentLibraryMenuEntry } from "./LibrarySwitcher";
-import { MainMenu } from "./MainMenu";
+import { BrandEmptyPage } from "./BrandEmptyPage";
+import {
+  LibraryIndexPage,
+  type LibraryTreeSnapshot,
+  type RemoteSyncStatus,
+} from "./LibraryIndexPage";
+import { useLibraryIndexPreferences } from "./use-library-index-preferences";
+import { Ribbon, type RibbonScope, type RibbonSyncState } from "./Ribbon";
+import {
+  loadRibbonPreferences,
+  saveRibbonPreferences,
+  withRibbonCollapsed,
+  withRibbonTab,
+  type RibbonPreferences,
+} from "./ribbon-preferences";
+import { WorkspaceSearch } from "./WorkspaceSearch";
+import type { SidebarSort } from "./sidebar-discovery";
 import {
   buildMainMenuSections,
   SUPER_VERSION,
@@ -215,6 +231,7 @@ import {
 } from "./image-sequence-preferences";
 import { MediaJobsDialog } from "./MediaJobsDialog";
 import { PluginJobActivityBanner } from "./PluginJobActivityBanner";
+import { PluginManagerDialog } from "./PluginManagerDialog";
 import { AiConnectionFailureDialog } from "./AiConnectionFailureDialog";
 import { FatalAlertDialog } from "./FatalAlertDialog";
 import { useAiConnectionFailure } from "./use-ai-connection-failure";
@@ -288,15 +305,25 @@ import { WorkspaceNoticeBanner } from "./WorkspaceNoticeBanner";
 import { WorkspaceToolsOverflow } from "./WorkspaceToolsOverflow";
 import {
   MANAGED_FOLDERS_DRAG_TYPE,
+  parseManagedFolderDrag,
   resolveDraggedFolderIds,
+  supportsManagedFolderDrag,
 } from "./folder-drag-drop";
 import { importSummaryMessage } from "./import-summary";
 import { automationCommandToast } from "./automation-command-toast";
 import type { DialogEscapeSnapshot } from "./dialog-escape-stack";
 import { useAssetRename } from "./useAssetRename";
+import { AssetInlineRenameField } from "./AssetInlineRenameField";
+import { taskHistorySessionStart } from "./task-history-session";
 import { useInlineFolderEdit } from "./use-inline-folder-edit";
 import { useInlineSmartCollectionEdit } from "./use-inline-smart-collection-edit";
 import { usePanelResize } from "./use-panel-resize";
+import {
+  isLeftPaneNeeded,
+  isRightPaneNeeded,
+} from "./module-visibility-preferences";
+import { useModuleVisibility } from "./use-module-visibility";
+import { useLayoutTransition } from "./use-layout-transition";
 import { useToastNotifications } from "./useToastNotifications";
 import {
   aiConnectionHeartbeatDelay,
@@ -306,8 +333,10 @@ import {
 } from "./ai-connection-heartbeat";
 import {
   MANAGED_ASSETS_DRAG_TYPE,
+  parseManagedAssetDrag,
   resolveDragDropMode,
   resolveDraggedAssetIds,
+  supportsManagedAssetDrag,
 } from "./asset-drag-drop";
 import {
   ASSET_DRAG_PREVIEW_HEIGHT,
@@ -480,6 +509,9 @@ import {
   matchGlobalZoomShortcut,
   shouldIgnoreGlobalZoomShortcut,
 } from "./global-zoom-shortcuts";
+
+// 2.5.1 阶段 6：后台任务历史以本次应用会话为界（reload 不重置）。
+const TASK_HISTORY_SESSION_START = taskHistorySessionStart();
 
 const IS_MAC_PLATFORM = isMacPlatform(navigator.userAgent);
 const IS_WINDOWS_PLATFORM =
@@ -854,6 +886,78 @@ function AppInner() {
   }, []);
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth > 800);
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth > 1020);
+  // 2.5.1 阶段 2：目录树 / 合集 / 检查器三项应用全局显隐偏好。
+  // 阶段 5 的「窗口与模块」页签通过 setModuleVisible/toggleModule 提供开关。
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const layoutTransition = useLayoutTransition(workspaceRef);
+  const {
+    visibility: moduleVisibility,
+    setModuleVisible,
+  } = useModuleVisibility({
+    onPersistError: () => setError(t("shell.moduleVisibilitySaveFailed")),
+  });
+  const leftPaneNeeded = isLeftPaneNeeded(moduleVisibility);
+  const rightPaneNeeded = isRightPaneNeeded(moduleVisibility);
+  // 侧栏内容全部依赖活动资源库：无库时只有品牌页 / 资源库索引。
+  const hasLibrary = Boolean(library);
+  const leftPaneVisible = leftOpen && leftPaneNeeded && hasLibrary;
+  const rightPaneVisible = rightOpen && rightPaneNeeded && hasLibrary;
+  // 2.5.1 阶段 4：资源库索引页与品牌空页。
+  const [libraryIndexOpen, setLibraryIndexOpen] = useState(false);
+  // 2.5.3：索引打开会自动退出当前库；记住刚刚退出的库用于「当前」箭头与保护。
+  const [indexActiveLibraryPath, setIndexActiveLibraryPath] = useState<string | null>(null);
+  const [indexActiveLibraryName, setIndexActiveLibraryName] = useState<string | null>(null);
+  // 打开动作是异步的：只有索引仍停留在发起动作的那一次会话时，成功后才关闭。
+  const libraryIndexSessionRef = useRef(0);
+  const [indexLibraries, setIndexLibraries] = useState<RecentLibraryMenuEntry[]>([]);
+  const [remoteSyncStatus, setRemoteSyncStatus] = useState<RemoteSyncStatus>({
+    state: "idle",
+  });
+  const libraryIndexPrefs = useLibraryIndexPreferences({
+    onPersistError: () => setError(t("libraryIndex.persistFailed")),
+  });
+  // 2.5.1 阶段 5：Windows 上侧边栏折叠状态与页签（手动折叠、跨重启保存）。
+  const [ribbonPrefs, setRibbonPrefs] = useState<RibbonPreferences>(() =>
+    loadRibbonPreferences(),
+  );
+  const updateRibbonPrefs = useCallback(
+    (next: RibbonPreferences) => {
+      setRibbonPrefs(next);
+      if (!saveRibbonPreferences(next)) setError(t("ribbon.persistFailed"));
+    },
+    [setError, t],
+  );
+  // 目录排序状态提升到 App，供 Ribbon「目录排序」与侧栏下拉共用。
+  const [sidebarSortOrder, setSidebarSortOrder] = useState<SidebarSort>(() => {
+    try {
+      const stored = localStorage.getItem("super.sidebar-sort.v1");
+      return stored === "name-asc" || stored === "name-desc" ? stored : "manual";
+    } catch {
+      return "manual";
+    }
+  });
+  const updateSidebarSortOrder = useCallback((sort: SidebarSort) => {
+    setSidebarSortOrder(sort);
+    try {
+      localStorage.setItem("super.sidebar-sort.v1", sort);
+    } catch {
+      // Session still works when storage is unavailable.
+    }
+  }, []);
+  const sidebarSearchInputRef = useRef<HTMLInputElement | null>(null);
+  // 2.5.1 阶段 5：侧栏回收站行移除后，Ribbon「回收站」继续作为拖放目标。
+  const [trashDropActive, setTrashDropActive] = useState(false);
+  const ribbonSyncState: RibbonSyncState = remoteSyncStatus.state;
+  const ribbonSyncLabel =
+    remoteSyncStatus.state === "online"
+      ? remoteSyncStatus.serverLabel
+      : remoteSyncStatus.state === "offline"
+        ? (remoteSyncStatus.message ?? t("libraryIndex.syncOffline"))
+        : remoteSyncStatus.state === "unconfigured"
+          ? t("libraryIndex.syncUnconfigured")
+          : remoteSyncStatus.state === "checking"
+            ? t("libraryIndex.syncChecking")
+            : t("libraryIndex.syncIdle");
   const panelResizeReleaseRef = useRef<() => void>(() => undefined);
   // REQ-SHELL-007 / REQ-SHELL-011: draggable nav/inspector pane widths + auto-hide.
   const {
@@ -1263,6 +1367,9 @@ function AppInner() {
   const [libraryRecoveryDialogOpen, setLibraryRecoveryDialogOpen] =
     useState(false);
   const [scriptSandboxPreviewOpen, setScriptSandboxPreviewOpen] = useState(false);
+  // 2.5.1 阶段 3：拓展管理从设置分类迁出为独立窗口；阶段 5 的「常用 > 拓展」
+  // 直接打开它。
+  const [pluginManagerOpen, setPluginManagerOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [appUpdateResult, setAppUpdateResult] = useState<AppUpdateCheckResult | null>(null);
   const [appUpdateProgress, setAppUpdateProgress] = useState<AppUpdateProgress | null>(null);
@@ -3444,35 +3551,12 @@ function AppInner() {
     // refreshRecentLibraries closes over library; null path is intentional.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh when api/library identity changes
   }, [api, library]);
-  // Super-kipk: no-library surface is the shared create dialog (start phase),
-  // full-window centered with backdrop — not a card inside the canvas.
+  // 2.5.1 阶段 4：无活动资源库时不再自动弹出创建对话框，默认显示品牌空页；
+  // 资源库索引用明确入口打开（阶段 5 接入上侧边栏两个入口）。
   useEffect(() => {
     if (library) return;
-    if (scriptSandboxPreviewOpen) return;
-    // Keep the required start surface closed while any import flow owns the
-    // foreground. The native ZIP picker can take long enough for the chooser
-    // to close before its progress event arrives; without this guard the
-    // no-library effect immediately remounts CreateDialog over the picker or
-    // import progress (Super-o5j3).
-    if (importLibraryChooserOpen || openLibraryChooserOpen || importValidated || importProgress || appSettingsOpen || busy) return;
-    if (dialog === "library") return;
-    queueMicrotask(() => {
-      setDialogValue(t("shell.myLibrary"));
-      setCreateLibraryPhase("start");
-      setDialog("library");
-    });
-  }, [
-    library,
-    dialog,
-    importLibraryChooserOpen,
-    openLibraryChooserOpen,
-    importValidated,
-    importProgress,
-    appSettingsOpen,
-    busy,
-    scriptSandboxPreviewOpen,
-    t,
-  ]);
+    hadLibraryRef.current = false;
+  }, [library]);
   // Yield the required create surface while another full-window modal is up.
   useEffect(() => {
     if (library) return;
@@ -3924,9 +4008,218 @@ function AppInner() {
     }
   }
 
-  async function runLibraryOperation(kind: "create" | "open") {
+  // 2.5.1 阶段 4：资源库索引的完整最近库列表（含当前库），与窗口内快切菜单
+  // 的「其他资源库」过滤结果分开维护。
+  async function refreshIndexLibraries() {
     if (!api) return;
-    await runLibraryOpenPipeline(
+    try {
+      const result = await api.listRecent();
+      if (result.ok) setIndexLibraries(result.value);
+    } catch {
+      // 索引保留上一次成功读取的列表；错误由打开/移除操作单独提示。
+    }
+  }
+
+  // WebDAV 状态点来自真实探测：进入索引时一次，不做常驻轮询。
+  const remoteSyncProbeTokenRef = useRef(0);
+  async function probeRemoteSync() {
+    const token = ++remoteSyncProbeTokenRef.current;
+    if (!api) {
+      setRemoteSyncStatus({ state: "idle" });
+      return;
+    }
+    setRemoteSyncStatus({ state: "checking" });
+    try {
+      const listed = await api.syncListServers();
+      if (token !== remoteSyncProbeTokenRef.current) return;
+      if (!listed.ok) {
+        setRemoteSyncStatus({
+          state: "offline",
+          message: messageForPublicError(
+            listed.error,
+            locale,
+            t("libraryIndex.syncOffline"),
+          ),
+        });
+        return;
+      }
+      if (listed.value.length === 0) {
+        setRemoteSyncStatus({ state: "unconfigured" });
+        return;
+      }
+      let server = listed.value[0]!;
+      if (library) {
+        const binding = await api.syncGetBinding({ libraryId: library.libraryId });
+        if (token !== remoteSyncProbeTokenRef.current) return;
+        if (binding.ok && binding.value !== null) {
+          const bound = listed.value.find(
+            (candidate) => candidate.id === binding.value!.serverId,
+          );
+          if (bound) server = bound;
+        }
+      }
+      const probe = await api.syncProbe({ serverId: server.id });
+      if (token !== remoteSyncProbeTokenRef.current) return;
+      if (!probe.ok) {
+        setRemoteSyncStatus({
+          state: "offline",
+          serverLabel: server.baseUrl,
+          message: messageForPublicError(
+            probe.error,
+            locale,
+            t("libraryIndex.syncOffline"),
+          ),
+        });
+        return;
+      }
+      if (!probe.value.supportsContentTransfer) {
+        setRemoteSyncStatus({
+          state: "offline",
+          serverLabel: server.baseUrl,
+          message: t("settings.sync.contentTransferUnsupported"),
+        });
+        return;
+      }
+      setRemoteSyncStatus({ state: "online", serverLabel: server.baseUrl });
+    } catch (caught) {
+      if (token !== remoteSyncProbeTokenRef.current) return;
+      setRemoteSyncStatus({
+        state: "offline",
+        message: toMessage(caught, t("libraryIndex.syncOffline"), locale),
+      });
+    }
+  }
+
+  const closeLibraryIndex = useCallback(() => {
+    // 让仍在飞行的探测结果失效，避免索引关闭后回写状态。
+    remoteSyncProbeTokenRef.current += 1;
+    libraryIndexSessionRef.current += 1;
+    setRemoteSyncStatus({ state: "idle" });
+    setLibraryIndexOpen(false);
+    setIndexActiveLibraryPath(null);
+    setIndexActiveLibraryName(null);
+  }, []);
+
+  // 2.5.3：打开资源库索引会自动退出当前库，索引背景即默认无库背景。
+  function openLibraryIndex(): void {
+    // 每次打开都是一次新会话；异步打开资源库只有在同一会话内才允许关闭索引。
+    libraryIndexSessionRef.current += 1;
+    const showIndex = () => {
+      setLibraryIndexOpen(true);
+      // 进入索引时读取最近库并做一次真实 WebDAV 探测（不做常驻轮询）。
+      void refreshIndexLibraries();
+      void probeRemoteSync();
+    };
+    if (library) {
+      setIndexActiveLibraryPath(library.displayPath);
+      setIndexActiveLibraryName(library.displayName);
+      void closeLibrary().finally(showIndex);
+      return;
+    }
+    showIndex();
+  }
+
+  // 2.5.3：Esc 统一映射——先退出全屏，再关闭浮窗（资源库索引）；对话框/
+  // 右键菜单/查看器已有自己的 Esc 处理，它们 preventDefault 或弹层存在时不抢按键。
+  useEffect(() => {
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.fullscreenElement) {
+        event.preventDefault();
+        void document.exitFullscreen();
+        return;
+      }
+      if (!libraryIndexOpen) return;
+      if (document.querySelector(".dialog-backdrop") !== null) return;
+      event.preventDefault();
+      closeLibraryIndex();
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [closeLibraryIndex, libraryIndexOpen]);
+
+  // 2.5.3：索引左列单击展开目录。Worker 只读挂载库并返回扁平目录，
+  // 这里转换成索引组件接受的 {id,name,depth} 列表。
+  const loadIndexLibraryTree = useCallback(
+    async (libraryPath: string): Promise<LibraryTreeSnapshot> => {
+      if (!api) throw new Error(t("libraryIndex.treeUnavailable"));
+      const result = await api.previewTree({ path: libraryPath });
+      if (!result.ok) throw new LibraryOperationError(result.error);
+      const managed = result.value.folders.map((folder) => ({
+        id: folder.folderId,
+        name: folder.name,
+        depth: Math.max(0, folder.relativePath.split("/").length - 1),
+      }));
+      const linked = result.value.linkedFolders.map((folder) => ({
+        id: `linked:${folder.folderId}`,
+        name: folder.displayName,
+        depth: 0,
+      }));
+      return {
+        name: result.value.displayName,
+        path: result.value.libraryPath,
+        folders: [...managed, ...linked],
+      };
+    },
+    [api, t],
+  );
+
+  // 2.5.3：索引右键「从硬盘删除资源库」。Main 会走原生危险操作确认窗口。
+  const deleteIndexLibraryFromDisk = useCallback(
+    (libraryPath: string) => {
+      if (!api) return;
+      void (async () => {
+        if (library?.displayPath === libraryPath) {
+          await closeLibrary();
+        }
+        const result = await api.deleteByPath({ path: libraryPath });
+        if (!result.ok) {
+          setError(toMessage(new LibraryOperationError(result.error), t("toast.deleteFailed"), locale));
+          return;
+        }
+        await refreshIndexLibraries();
+        await refreshRecentLibraries(null);
+      })();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, library, locale, t],
+  );
+
+  const beginCreateLibrary = useCallback(() => {
+    setDialogValue(t("shell.myLibrary"));
+    setCreateLibraryPhase("form");
+    setDialog("library");
+  }, [t]);
+
+
+  async function forgetIndexLibrary(libraryPath: string) {
+    await forgetRecentLibrary(libraryPath);
+    libraryIndexPrefs.forgetLibrary(libraryPath);
+    void refreshIndexLibraries();
+  }
+
+  async function revealIndexLibrary(libraryPath: string) {
+    const viewerShell = shellApi;
+    if (!viewerShell?.revealLibraryPath) {
+      setError(t("libraryIndex.revealFailed"));
+      return;
+    }
+    const result = await viewerShell.revealLibraryPath(libraryPath);
+    if (!result.ok) setError(t("libraryIndex.revealFailed"));
+  }
+
+  async function copyIndexLibraryId(libraryId: string) {
+    try {
+      await navigator.clipboard.writeText(libraryId);
+      setNotice(t("libraryIndex.copyIdDone"));
+    } catch {
+      setError(t("libraryIndex.copyIdFailed"));
+    }
+  }
+
+  async function runLibraryOperation(kind: "create" | "open"): Promise<boolean> {
+    if (!api) return false;
+    return await runLibraryOpenPipeline(
       kind === "create" ? "creating" : "opening",
       () =>
         kind === "create"
@@ -4046,9 +4339,9 @@ function AppInner() {
     }
   }
 
-  async function openRecentLibrary(libraryPath: string) {
-    if (!api) return;
-    await runLibraryOpenPipeline(
+  async function openRecentLibrary(libraryPath: string): Promise<boolean> {
+    if (!api) return false;
+    return await runLibraryOpenPipeline(
       "opening",
       () => api.openRecent({ path: libraryPath }),
       t("toast.openRecentFailed"),
@@ -4059,8 +4352,8 @@ function AppInner() {
     busyState: "creating" | "opening",
     action: () => Promise<LibraryApiResult<RendererLibrarySummary>>,
     failureMessage: string,
-  ) {
-    if (!api) return;
+  ): Promise<boolean> {
+    if (!api) return false;
     setError(null);
     setUiState(busyState);
     const previousLibraryId = library?.libraryId;
@@ -4071,7 +4364,7 @@ function AppInner() {
       if (!result.ok) {
         if (result.error.code === "CANCELLED") {
           setImportProgress(null);
-          return;
+          return false;
         }
         throw new LibraryOperationError(result.error);
       }
@@ -4094,6 +4387,7 @@ function AppInner() {
       // untouched.
       await closeAssetPreview(false);
       opened = true;
+      remoteSyncProbeTokenRef.current += 1;
       activateMetadataSession(result.value);
       setPluginJobs(null);
       setHiddenPluginJobActivityId(null);
@@ -4106,6 +4400,8 @@ function AppInner() {
       api?.setActiveContext(result.value.libraryId);
       await loadContent(result.value, "all");
       await refreshRecentLibraries(result.value.displayPath);
+      // 打开/创建成功后刷新索引数据，保证用户随后打开索引时列表已包含本次操作。
+      void refreshIndexLibraries();
       setImportProgress(null);
       setLibraryTransferKind("import");
       setLibraryTransferName("");
@@ -4131,6 +4427,7 @@ function AppInner() {
         setLibraryTransferName("");
       }
     }
+    return opened;
   }
 
   function clearDiscoveryControls() {
@@ -10190,10 +10487,269 @@ function AppInner() {
       }}
     />
     <main
-      className={`app-shell${leftOpen ? "" : " left-collapsed"}${rightOpen ? "" : " right-collapsed"}${panelResizing ? " is-resizing" : ""}`}
-      style={panelResizeShellStyle as React.CSSProperties}
+      className={`app-shell${leftPaneVisible ? "" : " left-collapsed"}${rightPaneVisible ? "" : " right-collapsed"}${panelResizing ? " is-resizing" : ""}`}
+      style={{
+        ...panelResizeShellStyle,
+        ...(IS_WINDOWS_PLATFORM
+          ? {
+              "--shell-toolbar-height": ribbonPrefs.collapsed ? "40px" : "120px",
+            }
+          : {}),
+      } as React.CSSProperties}
     >
-      <header className="app-toolbar">
+      {IS_WINDOWS_PLATFORM ? (
+        <Ribbon
+          chrome={{
+            activeTab: ribbonPrefs.activeTab,
+            busy,
+            collapsed: ribbonPrefs.collapsed,
+            libraryName: library?.displayName ?? null,
+            libraryOpen: Boolean(library),
+            onCheckUpdates: () => {
+              setAboutOpen(true);
+              void checkForAppUpdates();
+            },
+            onForgetRecent: (path) => void forgetRecentLibrary(path),
+            onOpenAbout: () => setAboutOpen(true),
+            onOpenAppLog: () => openAppLog(),
+            onOpenBackgroundJobs: () => setMediaJobsOpen(true),
+            onOpenExtensions: () => setPluginManagerOpen(true),
+            onOpenLibraryIndex: openLibraryIndex,
+            onOpenRecent: (path) => void openRecentLibrary(path),
+            onOpenRemoteSync: () => setOpenSyncLibraryOpen(true),
+            onOpenSettingsCategory: (category) => {
+              setAppSettingsCategory(category);
+              setAppSettingsOpen(true);
+            },
+            onSelectTab: (tab) =>
+              updateRibbonPrefs(withRibbonTab(ribbonPrefs, tab)),
+            onToggleCollapsed: () =>
+              updateRibbonPrefs(
+                withRibbonCollapsed(ribbonPrefs, !ribbonPrefs.collapsed),
+              ),
+            recentLibraries,
+            shell: shellApi,
+            syncLabel: ribbonSyncLabel,
+            syncState: ribbonSyncState,
+            updateBadge: availableAppUpdate
+              ? "v" + availableAppUpdate.latestVersion
+              : null,
+            version: SUPER_VERSION,
+          }}
+          home={{
+            aiReady: aiAnalyzeConnectionReady(aiHasKey, aiConnectionState),
+            allAssetCount,
+            busy,
+            canCopy: selectedAssets.some(
+              (asset) => asset.availability === "available" && !asset.deletedAt,
+            ),
+            canPaste: browsePasteDestination !== undefined,
+            canRedo: editableTextFocused || operationHistory?.redoTop != null,
+            canSelectAll: browseScopeAssetIds.length > 0,
+            canUndo: editableTextFocused || operationHistory?.undoTop != null,
+            hasSelection: selectedAssetIds.length > 0,
+            libraryOpen: Boolean(library),
+            onAiFind: () => {
+              cancelInlineFolderEdit();
+              cancelInlineSmartCollectionEdit();
+              setAiSmartSearchPlan(null);
+              setAiSmartTemporaryCollection(null);
+              setAiSmartSearchOpen(true);
+            },
+            onClearSelection: clearAssetSelection,
+            onCopy: () => {
+              const copyIds = selectedAssets
+                .filter((asset) => asset.availability === "available" && !asset.deletedAt)
+                .map((asset) => asset.assetId);
+              if (copyIds.length > 0) void handleCopyAssetFiles(copyIds);
+            },
+            onCycleSidebarSort: () =>
+              updateSidebarSortOrder(
+                sidebarSortOrder === "manual"
+                  ? "name-asc"
+                  : sidebarSortOrder === "name-asc"
+                    ? "name-desc"
+                    : "manual",
+              ),
+            onCreateFolder: () => {
+              cancelInlineSmartCollectionEdit();
+              openInlineFolderCreate(selectedSidebarFolderId ?? null);
+            },
+            onCreateFoldersInBatch: () => {
+              if (!library) return;
+              setBatchFolderTarget({
+                libraryId: library.libraryId,
+                parent: selectedSidebarFolderId ?? null,
+                linked:
+                  Boolean(selectedSidebarFolderId) &&
+                  linkedFolders.some(
+                    (folder) => folder.folderId === selectedSidebarFolderId,
+                  ),
+              });
+            },
+            canFocusSidebarFilter: Boolean(library) && leftPaneNeeded,
+            onFocusSidebarFilter: () => {
+              setLeftOpen(true);
+              window.requestAnimationFrame(() =>
+                sidebarSearchInputRef.current?.focus(),
+              );
+            },
+            onImportFiles: () => void importAssets("files"),
+            onImportFolder: () => void importAssets("folder"),
+            onImportLinkedFolder: () => void importFolderAsLinked(),
+            onInvertSelection: () => void invertBrowseScope(),
+            onPaste: () => {
+              if (browsePasteDestination !== undefined) {
+                pasteOsClipboardFiles(browsePasteDestination);
+              }
+            },
+            onRedo: () => void redoLastOperation(),
+            onSelectAll: () => void selectAllBrowseScope(),
+            onCreateLibrary: beginCreateLibrary,
+            onImportLibrary: () => {
+              setOpenLibraryChooserOpen(false);
+              setImportLibraryChooserOpen(true);
+            },
+            onOpenLibrary: () => {
+              setImportLibraryChooserOpen(false);
+              setOpenLibraryChooserOpen(true);
+            },
+            onShowAllAssets: () => void chooseFolder("all"),
+            onShowExtensions: () => setPluginManagerOpen(true),
+            onShowRootFolder: () => void chooseFolder("root"),
+            onShowTags: () => void enterTagManagement(),
+            onShowTrash: () => void enterTrash(),
+            onToggleShowIgnoredItems: () => {
+              const next = !showIgnoredItems;
+              setShowIgnoredItems(next);
+              if (library) {
+                void loadContent(library, assetScope, {
+                  trashMode: showTrash,
+                  discovery: currentQueryDefinition(),
+                  showIgnored: next,
+                });
+              }
+            },
+            onTrashDragEnter: (event) => {
+              if (
+                supportsManagedFolderDrag(event.dataTransfer) ||
+                supportsManagedAssetDrag(event.dataTransfer)
+              ) {
+                setTrashDropActive(true);
+              }
+            },
+            onTrashDragLeave: (event) => {
+              if (
+                event.currentTarget.contains(event.relatedTarget as Node | null)
+              ) {
+                return;
+              }
+              setTrashDropActive(false);
+            },
+            onTrashDragOver: (event) => {
+              if (
+                supportsManagedFolderDrag(event.dataTransfer) ||
+                supportsManagedAssetDrag(event.dataTransfer)
+              ) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                setAssetDragPreviewCopyMode(dragPreviewRef.current, false);
+              }
+            },
+            onTrashDrop: (event) => {
+              const folderIds = parseManagedFolderDrag(event.dataTransfer);
+              setTrashDropActive(false);
+              if (folderIds && folderIds.length > 0) {
+                event.preventDefault();
+                handleFoldersDroppedOnTrash(folderIds);
+                return;
+              }
+              const ids =
+                parseManagedAssetDrag(event.dataTransfer) ??
+                (getManagedAssetDragIds
+                  ? [...(getManagedAssetDragIds() ?? [])]
+                  : null);
+              if (ids && ids.length > 0) {
+                event.preventDefault();
+                handleAssetsDroppedOnTrash(ids);
+                return;
+              }
+              const files = Array.from(event.dataTransfer.files);
+              if (files.length > 0) {
+                event.preventDefault();
+                void resolveManagedAssetDrop(files).then((resolvedIds) => {
+                  if (resolvedIds.length > 0) {
+                    handleAssetsDroppedOnTrash(resolvedIds);
+                  }
+                });
+              }
+            },
+            onUndo: () => void undoLastFileOp(),
+            rootAssetCount,
+            scope: (showTrash
+              ? "trash"
+              : showTagManagement
+                ? "tags"
+                : activePluginSidebarViewId
+                  ? "extensions"
+                  : assetScope === "all"
+                    ? "all"
+                    : assetScope === "root"
+                      ? "root"
+                      : "other") as RibbonScope,
+            showIgnoredItems,
+            sidebarSort: sidebarSortOrder,
+            trashedAssetCount,
+            trashDropActive,
+          }}
+          library={{
+            busy,
+            libraryOpen: Boolean(library),
+            onCreateLibrary: beginCreateLibrary,
+            onExportLibrary: () => setExportDialogOpen(true),
+            onImportLibrary: () => {
+              setOpenLibraryChooserOpen(false);
+              setImportLibraryChooserOpen(true);
+            },
+            onOpenLibrary: () => {
+              setImportLibraryChooserOpen(false);
+              setOpenLibraryChooserOpen(true);
+            },
+            onOpenLibraryIndex: openLibraryIndex,
+            onOpenLibrarySettings: () => {
+              setAppSettingsOpen(false);
+              setLibrarySettingsOpen(true);
+            },
+            onOpenRemoteSync: () => setOpenSyncLibraryOpen(true),
+            onRemoveLibrary: () => void removeLibrary(),
+          }}
+          window={{
+            busy,
+            collectionsVisible: moduleVisibility.collections,
+            directoryTreeVisible: moduleVisibility.directoryTree,
+            inspectorVisible: moduleVisibility.inspector,
+            onCustomizeLayout: () => {
+              setAppSettingsCategory("appearance");
+              setAppSettingsOpen(true);
+            },
+            onOpenAppLog: () => openAppLog(),
+            onOpenBackgroundJobs: () => setMediaJobsOpen(true),
+            onToggleCollections: () => {
+              layoutTransition.pulse();
+              setModuleVisible("collections", !moduleVisibility.collections);
+            },
+            onToggleDirectoryTree: () => {
+              layoutTransition.pulse();
+              setModuleVisible("directoryTree", !moduleVisibility.directoryTree);
+            },
+            onToggleInspector: () => {
+              layoutTransition.pulse();
+              setModuleVisible("inspector", !moduleVisibility.inspector);
+            },
+          }}
+        />
+      ) : (
+        <header className="app-toolbar">
         <div className="toolbar-cluster toolbar-nav-cluster">
           <ToolButton
             icon={leftOpen ? "panel-left-close" : "panel-left"}
@@ -10210,17 +10766,27 @@ function AppInner() {
               onBack={() => void goWorkspaceBack()}
               onForward={() => void goWorkspaceForward()}
             />
+            {/* 2.5.1 阶段 3/4 过渡入口：无库页面（品牌空页 / 资源库索引）
+                也必须有设置与拓展管理入口；阶段 5 由上侧边栏常驻齿轮与
+                「常用 > 拓展」接管后移除 Windows 这两个按钮。 */}
+            <AppSettingsEntry
+              disabled={busy}
+              onOpen={() => {
+                setAppSettingsCategory("general");
+                setAppSettingsOpen(true);
+              }}
+            />
             {IS_WINDOWS_PLATFORM ? (
-              <MainMenu disabled={busy} sections={mainMenuSections} />
-            ) : (
-              <AppSettingsEntry
+              <button
+                className="app-settings-entry"
                 disabled={busy}
-                onOpen={() => {
-                  setAppSettingsCategory("general");
-                  setAppSettingsOpen(true);
-                }}
-              />
-            )}
+                onClick={() => setPluginManagerOpen(true)}
+                type="button"
+                {...iconActionAttrs(t("nav.extensions"))}
+              >
+                <Icon name="box" size={15} />
+              </button>
+            ) : null}
             <ScopeBreadcrumbs
               onNavigateFolder={(folderId) => void chooseFolder(folderId)}
               onNavigateTrashTombstone={(tombstoneId) => {
@@ -10263,53 +10829,32 @@ function AppInner() {
               )}
             />
           </div>
-          <form
-            className="toolbar-workspace-search"
-            onSubmit={(event) => void runSearch(event)}
-            role="search"
-          >
-            <div
-              className={`search-control-wrap${searchValue.trim() ? " has-value" : ""}`}
-            >
-              <Icon name="search" size={15} />
-              <input
-                aria-label={t("toolbar.searchLibrary")}
-                className="search-control"
-                disabled={!library}
-                onChange={(event) => setSearchValue(event.target.value)}
-                placeholder={t("toolbar.searchPlaceholder")}
-                ref={searchInputRef}
-                type="search"
-                list="super-search-history"
-                value={searchValue}
-              />
-              <datalist id="super-search-history">{searchHistory.map(query => <option key={query} value={query} />)}</datalist>
-              {searchHistory.length > 0 && <button className="search-syntax-help" type="button" aria-label={t("localUpgrade.clearHistory")}
-                onClick={() => { searchHistoryGeneration.current++; setSearchHistory([]); try { localStorage.removeItem("super.search-history.v1." + library!.libraryId); } catch { /* optional */ } }}>×</button>}
-              <button
-                aria-label={t("toolbar.searchSyntax")}
-                className="search-syntax-help"
-                data-hover-tip={t("toolbar.searchSyntaxHint")}
-                data-hover-tip-variant="search-syntax"
-                type="button"
-              >
-                ?
-              </button>
-              {searchValue.trim() !== "" && (
-                <button
-                  aria-label={t("toolbar.clearSearch")}
-                  className="search-clear-btn"
-                  disabled={!library}
-                  onClick={() => setSearchValue("")}
-                  type="button"
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              )}
-            </div>
-          </form>
+          <WorkspaceSearch
+            disabled={!library}
+            history={searchHistory}
+            inputRef={searchInputRef}
+            onChange={setSearchValue}
+            onClearHistory={() => {
+              searchHistoryGeneration.current++;
+              setSearchHistory([]);
+              try {
+                if (library) localStorage.removeItem("super.search-history.v1." + library.libraryId);
+              } catch {
+                /* optional */
+              }
+            }}
+            onSubmit={() => void runSearch()}
+            value={searchValue}
+          />
         </div>
         <div className="toolbar-cluster toolbar-inspector-cluster">
+          {/* 2.5.1 阶段 4 过渡入口：阶段 5 的上侧边栏「资源库」页签与库胶囊
+              接管后移除本按钮。 */}
+          <ToolButton
+            icon="grid"
+            label={t("libraryIndex.title")}
+            onClick={openLibraryIndex}
+          />
           <ToolButton
             icon={rightOpen ? "panel-right-close" : "panel-right"}
             label={
@@ -10324,11 +10869,12 @@ function AppInner() {
         {IS_WINDOWS_PLATFORM ? (
           <WindowsWindowControls shell={shellApi} />
         ) : null}
-      </header>
+        </header>
+      )}
       <NavigationSidebar
-        onBatchCreateFolders={() => library && setBatchFolderTarget({libraryId: library.libraryId, parent: selectedSidebarFolderId ?? null, linked: !!selectedSidebarFolderId && linkedFolders.some(folder => folder.folderId === selectedSidebarFolderId)})}
-        footer={
+        footer={IS_WINDOWS_PLATFORM ? undefined : (
           <div className="navigation-footer-content">
+            {IS_WINDOWS_PLATFORM ? null : (
             <LibrarySwitcher
               busy={busy}
               disabled={busy}
@@ -10364,7 +10910,19 @@ function AppInner() {
               onForgetRecent={(path) => void forgetRecentLibrary(path)}
               recentLibraries={recentLibraries}
             />
+            )}
             <div className="navigation-footer-actions">
+              {/* 非 Windows 没有 Ribbon：拓展管理在页脚保留独立入口（设置导航
+                  已按 B 方案移除上方「拓展」分类，功能仍完全可达）。 */}
+              <button
+                className="app-settings-entry"
+                disabled={busy}
+                onClick={() => setPluginManagerOpen(true)}
+                type="button"
+                {...iconActionAttrs(t("nav.extensions"))}
+              >
+                <Icon name="box" size={15} />
+              </button>
               <AppSettingsEntry
                 disabled={busy}
                 onOpen={() => {
@@ -10374,9 +10932,14 @@ function AppInner() {
               />
             </div>
           </div>
-        }
+        )}
         library={library}
         assetScope={sidebarFolderScope}
+        showDirectoryTree={moduleVisibility.directoryTree}
+        showCollections={moduleVisibility.collections}
+        onSortOrderChange={updateSidebarSortOrder}
+        searchInputRef={sidebarSearchInputRef}
+        sortOrder={sidebarSortOrder}
         showTrash={showTrash}
         showTagManagement={showTagManagement}
         activePluginSidebarViewId={activePluginSidebarViewId}
@@ -10384,21 +10947,6 @@ function AppInner() {
         activeTagId={activeTagId}
         activeCollectionId={activeCollectionId}
         activeSmartCollectionId={activeSmartCollectionId}
-        showIgnoredItems={showIgnoredItems}
-        onToggleShowIgnoredItems={() => {
-          const next = !showIgnoredItems;
-          setShowIgnoredItems(next);
-          if (library) {
-            void loadContent(library, assetScope, {
-              trashMode: showTrash,
-              discovery: currentQueryDefinition(),
-              showIgnored: next,
-            });
-          }
-        }}
-        allAssetCount={allAssetCount}
-        rootAssetCount={rootAssetCount}
-        trashedAssetCount={trashedAssetCount}
         folders={folders}
         collections={collections}
         collectionTree={collectionTree}
@@ -10410,19 +10958,6 @@ function AppInner() {
         inlineCollectionRename={inlineCollectionRename}
         draggedCollectionId={draggedCollectionId}
         onSetDraggedCollectionId={setDraggedCollectionId}
-        onChooseAllAssets={() => void chooseFolder("all")}
-        onEnterTrash={() => void enterTrash()}
-        onTrashContextMenu={(event) => {
-          openContextMenu(
-            { type: "trash" },
-            { x: event.clientX, y: event.clientY },
-          );
-        }}
-        onEnterTagManagement={() => void enterTagManagement()}
-        onOpenExtensions={() => {
-          setAppSettingsCategory("plugins");
-          setAppSettingsOpen(true);
-        }}
         onChoosePluginSidebarView={(viewId) => void enterPluginSidebarView(viewId)}
         onChooseFolder={(folderId) => void chooseFolder(folderId)}
         onResetFolderCreateParent={() => setSidebarFolderScope("root")}
@@ -10443,17 +10978,12 @@ function AppInner() {
         }
         onFoldersDroppedOnFolder={(targetId, ids) => handleFoldersDroppedOnFolder(targetId, ids, true)}
         selectedFolderIds={selectedFolderIds}
-        onAssetsDroppedOnTrash={(assetIds) =>
-          handleAssetsDroppedOnTrash(assetIds)
-        }
-        onFoldersDroppedOnTrash={handleFoldersDroppedOnTrash}
         onAssetsDroppedOnCollection={(collectionId, assetIds, mode) =>
           handleAssetsDroppedOnCollection(collectionId, assetIds, mode)
         }
         onManagedAssetCopyModeChange={(copyMode) => {
           setAssetDragPreviewCopyMode(dragPreviewRef.current, copyMode);
         }}
-        onImportFolderAsLinked={() => void importFolderAsLinked()}
         onRelinkFolder={(folderId) => void relinkFolder(folderId)}
         onConvertLinkedDialog={setConvertLinkedDialog}
         onAddCollection={(parentId) => {
@@ -10472,10 +11002,6 @@ function AppInner() {
         }
         onInlineCollectionRenameCommit={() => commitInlineCollectionRename()}
         onInlineCollectionRenameCancel={cancelInlineCollectionRename}
-        onAddFolder={() => {
-          cancelInlineSmartCollectionEdit();
-          openInlineFolderCreate(selectedSidebarFolderId ?? null);
-        }}
         onAddSmartCollection={() => {
           cancelInlineFolderEdit();
           openInlineSmartCollectionCreate();
@@ -10512,17 +11038,135 @@ function AppInner() {
           void copyManagedSelectionToLinked(folder, assetIds)
         }
       />
-      <section className="workspace">
-        {library && <div className="workspace-tabs" role="tablist" aria-label={t("localUpgrade.workspace")}>
-          {workspaces.registry.items.map(item => <div className="workspace-tab" key={item.id}>
-            <button type="button" role="tab" aria-selected={item.id === workspaces.registry.activeId} disabled={busy}
-              onClick={() => void changeWorkspace(item.id)}>{t("localUpgrade.workspace")} {item.name}</button>
-            <button type="button" disabled={busy || workspaces.registry.items.length === 1}
-              aria-label={t("localUpgrade.closeWorkspace")} onClick={() => void changeWorkspace(undefined,item.id)}>×</button>
-          </div>)}
-          <button type="button" disabled={busy || workspaces.registry.items.length >= MAX_WORKSPACES}
-            aria-label={t("localUpgrade.newWorkspace")} onClick={() => void changeWorkspace()}>＋</button>
-        </div>}
+      <section
+        className={`workspace${library ? "" : " is-no-library"}${libraryIndexOpen ? " is-library-index" : ""}`}
+        ref={workspaceRef}
+      >
+        {/* 2.5.2：面板开关 / 窗口拖拽导致的重排期间显示轻量过渡，避免瀑布流跳变。 */}
+        <div
+          aria-live="polite"
+          className={`layout-transition-overlay${layoutTransition.active ? " is-active" : ""}`}
+          data-testid="layout-transition-overlay"
+          role="status"
+        >
+          <span aria-hidden="true" className="layout-transition-spinner" />
+          <span className="layout-transition-label">{t("shell.switchingLayout")}</span>
+        </div>
+        {libraryIndexOpen || !library ? (
+          <div className="library-entry-surface">
+            {/* 无库启动与索引背景共用品牌空页；索引是悬浮窗口而不是内嵌页面。 */}
+            <BrandEmptyPage onOpenLibraryIndex={openLibraryIndex} />
+            {libraryIndexOpen ? (
+              <div className="library-index-overlay" data-testid="library-index-overlay">
+                <LibraryIndexPage
+                  activeLibraryPath={library?.displayPath ?? indexActiveLibraryPath}
+                  busy={busy}
+                  loadLibraryTree={loadIndexLibraryTree}
+                  onDeleteFromDisk={deleteIndexLibraryFromDisk}
+                  version={SUPER_VERSION}
+                  entries={
+                    indexActiveLibraryPath !== null &&
+                    !indexLibraries.some(
+                      (entry) => entry.path === indexActiveLibraryPath,
+                    )
+                      ? [
+                          {
+                            path: indexActiveLibraryPath,
+                            name: indexActiveLibraryName ?? indexActiveLibraryPath,
+                          },
+                          ...indexLibraries,
+                        ]
+                      : indexLibraries
+                  }
+                  onClose={closeLibraryIndex}
+                  onCopyLibraryId={(libraryId) => void copyIndexLibraryId(libraryId)}
+                  onCreateLibrary={beginCreateLibrary}
+                  onDismissSyncTutorial={() =>
+                    libraryIndexPrefs.setSyncTutorialSeen(true)
+                  }
+                  onForgetRecent={(path) => void forgetIndexLibrary(path)}
+                  onImportLibrary={() => setImportLibraryChooserOpen(true)}
+                  onOpenExistingLibrary={() => {
+                    const session = libraryIndexSessionRef.current;
+                    void runLibraryOperation("open").then((opened) => {
+                      if (opened && libraryIndexSessionRef.current === session) {
+                        closeLibraryIndex();
+                      }
+                    });
+                  }}
+                  onOpenRecent={(path) => {
+                    const session = libraryIndexSessionRef.current;
+                    void openRecentLibrary(path).then((opened) => {
+                      if (opened && libraryIndexSessionRef.current === session) {
+                        closeLibraryIndex();
+                      }
+                    });
+                  }}
+                  onOpenRemoteSync={() => setOpenSyncLibraryOpen(true)}
+                  onOpenSyncSettings={() => {
+                    setAppSettingsCategory("sync");
+                    setAppSettingsOpen(true);
+                  }}
+                  onRevealInFolder={(path) => void revealIndexLibrary(path)}
+                  onSetDisplayName={(path, name) =>
+                    libraryIndexPrefs.setDisplayName(path, name)
+                  }
+                  onSetOrder={(paths) => libraryIndexPrefs.setOrder(paths)}
+                  preferences={libraryIndexPrefs.preferences}
+                  remoteSync={remoteSyncStatus}
+                  showSyncTutorial={!libraryIndexPrefs.preferences.syncTutorialSeen}
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {library && (
+          <div className="workspace-tabs-bar">
+            {/* 2.5.1：旧顶栏撤下后，历史前进/后退仍保留可见入口（当前范围
+                导航能力不因 UI 迁移丢失）。 */}
+            {IS_WINDOWS_PLATFORM ? (
+              <ScopeHistoryButtons
+                canBack={navHistoryUi.canBack}
+                canForward={navHistoryUi.canForward}
+                onBack={() => void goWorkspaceBack()}
+                onForward={() => void goWorkspaceForward()}
+              />
+            ) : null}
+            <div className="workspace-tabs" role="tablist" aria-label={t("localUpgrade.workspace")}>
+              {workspaces.registry.items.map(item => <div className="workspace-tab" key={item.id}>
+                <button type="button" role="tab" aria-selected={item.id === workspaces.registry.activeId} disabled={busy}
+                  onClick={() => void changeWorkspace(item.id)}>{t("localUpgrade.workspace")} {item.name}</button>
+                <button type="button" disabled={busy || workspaces.registry.items.length === 1}
+                  aria-label={t("localUpgrade.closeWorkspace")} onClick={() => void changeWorkspace(undefined,item.id)}>×</button>
+              </div>)}
+              <button type="button" disabled={busy || workspaces.registry.items.length >= MAX_WORKSPACES}
+                aria-label={t("localUpgrade.newWorkspace")} onClick={() => void changeWorkspace()}>＋</button>
+            </div>
+            {IS_WINDOWS_PLATFORM ? (
+              <WorkspaceSearch
+                disabled={!library}
+                history={searchHistory}
+                inputRef={searchInputRef}
+                onChange={setSearchValue}
+                onClearHistory={() => {
+                  searchHistoryGeneration.current++;
+                  setSearchHistory([]);
+                  try {
+                    if (library) {
+                      localStorage.removeItem(
+                        "super.search-history.v1." + library.libraryId,
+                      );
+                    }
+                  } catch {
+                    /* optional */
+                  }
+                }}
+                onSubmit={() => void runSearch()}
+                value={searchValue}
+              />
+            ) : null}
+          </div>
+        )}
         <div
           className={`workspace-bar${previewAsset ? " is-viewing" : previewRestoring ? " is-restoring" : ""}`}
         >
@@ -10607,6 +11251,49 @@ function AppInner() {
                   <Icon name="folders" size={14} />
                 </button>
               )}
+            {IS_WINDOWS_PLATFORM ? (
+              <ScopeBreadcrumbs
+                onNavigateFolder={(folderId) => void chooseFolder(folderId)}
+                onNavigateTrashTombstone={(tombstoneId) => {
+                  void enterTrashAt(tombstoneId);
+                }}
+                segments={buildScopeBreadcrumbSegments(
+                  {
+                    showTrash,
+                    trashBreadcrumbHops,
+                    activeTagLabel: activeTagId
+                      ? (tags.find((tag) => tag.tagId === activeTagId)?.name ??
+                        null)
+                      : null,
+                    activeCollectionLabel: activeCollectionId
+                      ? (collections.find(
+                          (collection) =>
+                            collection.collectionId === activeCollectionId,
+                        )?.name ?? null)
+                      : null,
+                    activeSmartCollectionLabel: activeSmartCollectionId
+                      ? (smartCollections.find(
+                          (collection) =>
+                            collection.collectionId === activeSmartCollectionId,
+                        )?.name ?? null)
+                      : null,
+                    assetScope,
+                    folderTrail:
+                      assetScope !== "all" && assetScope !== "root"
+                        ? buildManagedFolderBreadcrumbTrail(folders, assetScope)
+                            .length > 0
+                          ? buildManagedFolderBreadcrumbTrail(folders, assetScope)
+                          : buildLinkedFolderBreadcrumbTrail(
+                              linkedFolders,
+                              assetScope,
+                            )
+                        : [],
+                    linkedFolderLabel: null,
+                  },
+                  t,
+                )}
+              />
+            ) : null}
             <span>{workspaceTitle()}</span>
             <span className="item-count">
               {library
@@ -11877,38 +12564,18 @@ function AppInner() {
                           {(canvasPrefs.fields.name || renamingThisAsset) && (
                             <>
                               {renamingThisAsset && assetRenameDialog ? (
-                                <span className="asset-inline-rename">
-                                  <input
-                                    aria-label={t("dialog.rename.fileTitle")}
-                                    autoFocus
-                                    className="text-field asset-inline-rename-input"
-                                    disabled={assetRenameDialog.submitting}
-                                    onBlur={() => {
-                                      void submitAssetRename();
-                                    }}
-                                    onChange={(event) =>
-                                      changeAssetRenameValue(event.target.value)
-                                    }
-                                    onClick={(event) => event.stopPropagation()}
-                                    onKeyDown={(event) => {
-                                      event.stopPropagation();
-                                      if (event.key === "Enter") {
-                                        event.preventDefault();
-                                        void submitAssetRename();
-                                      } else if (event.key === "Escape") {
-                                        event.preventDefault();
-                                        cancelAssetRename();
-                                      }
-                                    }}
-                                    onMouseDown={(event) => event.stopPropagation()}
-                                    value={assetRenameDialog.value}
-                                  />
-                                  {assetRenameDialog.error ? (
-                                    <span className="asset-inline-rename-error">
-                                      {assetRenameDialog.error}
-                                    </span>
-                                  ) : null}
-                                </span>
+                                <AssetInlineRenameField
+                                  ariaLabel={t("dialog.rename.fileTitle")}
+                                  disabled={assetRenameDialog.submitting}
+                                  error={assetRenameDialog.error}
+                                  extensionLength={
+                                    assetRenameDialog.extension.length
+                                  }
+                                  onCancel={cancelAssetRename}
+                                  onChange={changeAssetRenameValue}
+                                  onCommit={() => void submitAssetRename()}
+                                  value={assetRenameDialog.value}
+                                />
                               ) : (
                                 <strong className="asset-caption-filename" title={asset.displayName}>
                                   {renderMiddleEllipsisFilename(asset.displayName, searchValue)}
@@ -12101,6 +12768,24 @@ function AppInner() {
             }
             pluginApi={(window as RendererWindow).super?.plugins}
             pluginContributionRefreshKey={pluginContributionRefreshKey}
+            gallery={{
+              items: visibleAssets.map((galleryAsset) => ({
+                assetId: galleryAsset.assetId,
+                displayName: galleryAsset.displayName,
+                mediaType: galleryAsset.mediaType,
+                thumbnailUrl:
+                  galleryAsset.thumbnailStatus === "ready" &&
+                  galleryAsset.thumbnailArtifactId
+                    ? `super://preview/${library.libraryId}/${galleryAsset.thumbnailArtifactId}`
+                    : null,
+              })),
+              onSelect: (assetId) => {
+                const index = visibleAssets.findIndex(
+                  (candidate) => candidate.assetId === assetId,
+                );
+                if (index >= 0) navigateAssetPreview(visibleAssets[index]!);
+              },
+            }}
           />
           </WorkspacePreviewContext.Provider>
           </div>
@@ -12357,6 +13042,13 @@ function AppInner() {
         }}
         onCancel={() => setRenameTarget(null)}
       />
+      <PluginManagerDialog
+        libraryId={library?.libraryId}
+        onClose={() => setPluginManagerOpen(false)}
+        open={pluginManagerOpen}
+        pluginApi={(window as RendererWindow).super?.plugins}
+        refreshKey={pluginContributionRefreshKey}
+      />
       <AppSettingsDialog
         onQuickStart={() => { setAppSettingsOpen(false); quickStart.start(); }}
         activeCategory={appSettingsCategory}
@@ -12457,6 +13149,11 @@ function AppInner() {
         libraryId={library?.libraryId}
         mcpApi={(window as RendererWindow).super?.mcp}
         open={appSettingsOpen}
+        moduleVisibility={moduleVisibility}
+        onToggleModule={(key, value) => {
+          layoutTransition.pulse();
+          setModuleVisible(key, value);
+        }}
         syncServerCallbacks={{
           async syncListServers() {
             if (!api) return { ok: false, message: t("common.unavailable") };
@@ -12648,30 +13345,23 @@ function AppInner() {
       />
       <CreateDialog
         busy={busy}
-        open={dialog === "library" && !(createLibraryPhase === "start" && quickStart.status !== "done")}
-        phase={createLibraryPhase}
-        required={!library}
+        open={dialog === "library" && createLibraryPhase !== "start"}
+        phase={createLibraryPhase === "start" ? "form" : createLibraryPhase}
         value={dialogValue}
         onValueChange={setDialogValue}
-        onBeginCreate={() => {
-          setDialogValue(t("shell.myLibrary"));
-          setCreateLibraryPhase("form");
-        }}
         onBackToStart={() => {
+          // 2.5.1 阶段 4：起始页已由资源库索引 / 品牌空页承担，表单返回即关闭。
           if (createLibraryPhase === "eagle") {
             cancelEagleInspectFlow();
-            if (library) setDialog(null);
+            setDialog(null);
             return;
           }
           if (createLibraryPhase === "billfish") {
             cancelBillfishInspectFlow();
-            if (library) setDialog(null);
-            return;
-          }
-          if (library) {
             setDialog(null);
             return;
           }
+          setDialog(null);
           setCreateLibraryPhase("start");
         }}
         onSubmit={() => {
@@ -12684,7 +13374,12 @@ function AppInner() {
             return;
           }
           setDialog(null);
-          void runLibraryOperation("create");
+          const session = libraryIndexSessionRef.current;
+          void runLibraryOperation("create").then((opened) => {
+            if (opened && libraryIndexSessionRef.current === session) {
+              closeLibraryIndex();
+            }
+          });
         }}
         onCancel={() => {
           if (createLibraryPhase === "eagle") {
@@ -12696,26 +13391,6 @@ function AppInner() {
           setDialog(null);
           setCreateLibraryPhase("start");
         }}
-        onOpenExisting={() => {
-          // Keep the required no-library surface mounted while the native
-          // picker is open. This avoids the auto-open effect racing a cancel
-          // and makes the action visibly await the selected library. When a
-          // library is already open, the menu dialog can close immediately.
-          if (library) setDialog(null);
-          void runLibraryOperation("open");
-        }}
-        onImportLibrary={() => {
-          setDialog(null);
-          setImportLibraryChooserOpen(true);
-        }}
-        onOpenRecent={(path) => {
-          setDialog(null);
-          void openRecentLibrary(path);
-        }}
-        onForgetRecent={(path) => {
-          void forgetRecentLibrary(path);
-        }}
-        recentLibraries={recentLibraries}
       />
       {conflicts && conflictPhase === "name" && library && (
         <NameConflictDialog
@@ -12846,6 +13521,7 @@ function AppInner() {
         onDismiss={dismissFatalAlert}
       />
       <MediaJobsDialog
+        historyCutoff={TASK_HISTORY_SESSION_START}
         open={mediaJobsOpen && library !== null}
         mediaJobs={mediaJobs}
         mediaJobsLoading={mediaJobsLoading}
@@ -13100,7 +13776,7 @@ function AppInner() {
         }}
       />
       {/* REQ-SHELL-007 / REQ-SHELL-011 pane resize + edge restore handles. */}
-      {leftOpen ? (
+      {leftPaneVisible ? (
         <div
           aria-label={t("shell.resizeNav")}
           aria-orientation="vertical"
@@ -13135,7 +13811,7 @@ function AppInner() {
           style={{ left: 0 }}
         />
       )}
-      {rightOpen ? (
+      {rightPaneVisible ? (
         <div
           aria-label={t("shell.resizeInspector")}
           aria-orientation="vertical"

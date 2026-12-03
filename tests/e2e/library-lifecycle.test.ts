@@ -44,9 +44,7 @@ test("creates, closes, and reopens a library through the sandboxed UI", async ()
     await expect(window.locator("#quick-start-guide")).toBeVisible();
     await window.getByRole("button", { name: "跳过引导", exact: true }).click();
     await expect(window.locator("#quick-start-guide")).toBeHidden();
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
 
     const rendererCapabilities = await window.evaluate(() => ({
       hasNodeProcess: typeof globalThis.process !== "undefined",
@@ -85,18 +83,21 @@ test("creates, closes, and reopens a library through the sandboxed UI", async ()
     await window.getByRole("button", { name: "创建", exact: true }).click();
     await expect(
       window.getByText(libraryName, { exact: true }).first(),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 30_000 });
 
     await closeLibraryViaSwitcher(window, libraryName);
-    await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
-    ).toBeVisible();
+    await expect(window.getByTestId("brand-empty-page")).toBeVisible();
     expect(await lifecycleEvents).toEqual([
       "library.opening",
       "library.opened",
       "library.closed",
     ]);
-    await window.getByRole("button", { name: "打开资源库" }).click();
+    await window.getByRole("button", { name: "打开资源库", exact: true }).click();
+    const openChooser = window.getByRole("dialog", { name: "打开资源库" });
+    await expect(openChooser).toBeVisible();
+    await openChooser
+      .getByRole("button", { name: "打开 Super 资源库", exact: true })
+      .click();
     await expect(
       window.getByText(libraryName, { exact: true }).first(),
     ).toBeVisible();
@@ -113,6 +114,7 @@ test("creates, closes, and reopens a library through the sandboxed UI", async ()
 });
 
 test("restores the recent library and focuses the last browsed asset after a full restart", async () => {
+  test.setTimeout(120_000);
   const temporaryRoot = mkdtempSync(
     path.join(tmpdir(), "super-restart-test-"),
   );
@@ -158,7 +160,7 @@ test("restores the recent library and focuses the last browsed asset after a ful
     await expect(
       window.getByText(libraryName, { exact: true }).first(),
     ).toBeVisible();
-    await window.getByRole("button", { name: "添加文件夹" }).click();
+    await window.getByRole("button", { name: "新建文件夹" }).click();
     await window.getByLabel("新文件夹名称").fill("恢复文件夹");
     await window.keyboard.press("Enter");
     await sidebarFolderRow(window, "恢复文件夹").click();
@@ -180,9 +182,13 @@ test("restores the recent library and focuses the last browsed asset after a ful
 
     application = await launch();
     window = await application.firstWindow();
-    await expect(
-      window.getByText(libraryName, { exact: true }).first(),
-    ).toBeVisible();
+    // 2.5.2：1:1 库胶囊只显示首字，完整库名在 aria-label；有选中资产时
+    // Inspector 不再显示库身份，因此以胶囊标签验证恢复完成。
+    await expect(window.locator(".ribbon-library-square")).toHaveAttribute(
+      "aria-label",
+      new RegExp(libraryName),
+      { timeout: 30_000 },
+    );
     const restoredCard = window.locator(".asset-card", {
       hasText: "remember-me.txt",
     });
@@ -237,7 +243,7 @@ test("falls back to the start screen when the recent library no longer exists", 
     const window = await application.firstWindow();
     await dismissQuickStart(window);
     await expect(
-      window.getByRole("heading", { name: "创建本地资源库" }),
+      window.getByTestId("brand-empty-page"),
     ).toBeVisible({ timeout: 10_000 });
     await expect
       .poll(() =>

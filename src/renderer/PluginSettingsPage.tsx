@@ -472,6 +472,35 @@ export function PluginSettingsPage({
     setGithubProgress(undefined);
   }, [api, githubOperationId, githubProgress]);
 
+  // 2.5.1 阶段 3：恢复本地拓展安装入口（b931aaa 引入服务器目录时移除了
+  // 本地 / GitHub 两种安装视图，导致既有安装与测试流程不可达）。
+  const installScoped = useCallback(async (
+    request: Extract<PluginManagerRequest, { type: 'plugin-manager.install-local' }>,
+  ): Promise<void> => {
+    if (api === undefined) {
+      setInstallError(t('settings.pluginUnavailable'));
+      return;
+    }
+    setBusy(true);
+    setInstallError(undefined);
+    try {
+      const response = await api.request(request);
+      if (!response.ok) {
+        if (response.code !== 'selection-cancelled') {
+          setInstallError(formatPluginManagerFailure(response, t));
+        }
+        return;
+      }
+      setError(undefined);
+      await load();
+      closeInstallDialog();
+    } catch {
+      setInstallError(t('settings.pluginOperationFailed', { code: 'bridge-unavailable' }));
+    } finally {
+      setBusy(false);
+    }
+  }, [api, closeInstallDialog, load, t]);
+
   const openServerCatalog = useCallback(async (): Promise<void> => {
     if (api === undefined) {
       setInstallError(t('settings.pluginUnavailable'));
@@ -1192,6 +1221,40 @@ export function PluginSettingsPage({
               </div>
             ) : (
               <div className="plugin-install-choice-grid">
+                <button
+                  className="plugin-install-choice"
+                  disabled={busy || api === undefined || libraryInstallDisabled}
+                  onClick={() => void installScoped({
+                    type: 'plugin-manager.install-local',
+                    scope: installScope,
+                    ...(installScope === 'library' && libraryId !== undefined ? { libraryId } : {}),
+                  })}
+                  type="button"
+                >
+                  <span className="plugin-install-choice-icon"><Icon name="folder" size={22} /></span>
+                  <span className="plugin-install-choice-copy">
+                    <strong>{t('settings.pluginInstallLocalAction')}</strong>
+                    <span>{t('settings.pluginInstallLocalHint')}</span>
+                  </span>
+                  <Icon name="chevron-right" size={16} />
+                </button>
+                <button
+                  className="plugin-install-choice"
+                  disabled={busy || api === undefined || libraryInstallDisabled}
+                  onClick={() => {
+                    setGithubRepository('');
+                    setInstallError(undefined);
+                    setGithubInstallOpen(true);
+                  }}
+                  type="button"
+                >
+                  <span className="plugin-install-choice-icon github"><Icon name="github" size={22} /></span>
+                  <span className="plugin-install-choice-copy">
+                    <strong>{t('settings.pluginInstallGitHubAction')}</strong>
+                    <span>{t('settings.pluginInstallGitHubHint')}</span>
+                  </span>
+                  <Icon name="chevron-right" size={16} />
+                </button>
                 <button
                   className="plugin-install-choice"
                   disabled={busy || api === undefined || libraryInstallDisabled}

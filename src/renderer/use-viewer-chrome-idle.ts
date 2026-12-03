@@ -28,6 +28,9 @@ export function useViewerChromeIdle(
   wake: () => void;
 } {
   const [idle, setIdle] = useState(false);
+  // 2.5.1 阶段 6：主窗口失焦立即隐藏查看器控件；回焦后恢复显示，再按当前
+  // 显示模式（靠近边缘 / 空闲隐藏 / 始终显示）继续计时。
+  const [windowFocused, setWindowFocused] = useState(true);
   const { chromeMode } = useViewerPreferences();
   const nearChromeRef = useRef(false);
   const schedulerRef = useRef<ReturnType<
@@ -63,6 +66,21 @@ export function useViewerChromeIdle(
     },
     [chromeMode, wake],
   );
+
+  useEffect(() => {
+    if (!active) return;
+    const onBlur = () => setWindowFocused(false);
+    const onFocus = () => {
+      setWindowFocused(true);
+      wake();
+    };
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [active, wake]);
 
   // Hidden chrome has pointer-events:none; use its geometry too, so approaching
   // a toolbar not exactly on the outer edge still reveals it.
@@ -101,5 +119,7 @@ export function useViewerChromeIdle(
     };
   }, [active, onActivity]);
 
-  return { idle: chromeMode === 'always' ? false : idle, onActivity, wake };
+  const chromeHidden =
+    !windowFocused || (chromeMode !== 'always' && idle);
+  return { idle: chromeHidden, onActivity, wake };
 }

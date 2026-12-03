@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { _electron as electron, test, expect, type Page } from "@playwright/test";
-import { electronLaunchEnv, resolveElectronExecutablePath } from "./electron-test-helpers";
+import {electronLaunchEnv, resolveElectronExecutablePath, openAppSettings } from "./electron-test-helpers";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -108,7 +108,7 @@ test("first-run guide: cancel, create, import, tour, settings, replay and persis
     // Open general settings from the bottom-left footer.
     const expand = page.getByRole("button", { name: "展开导航", exact: true });
     if (await expand.isVisible()) await expand.click();
-    await page.getByRole("button", { name: "设置", exact: true }).click();
+    await openAppSettings(page);
     await page.getByRole("button", { name: "重新查看引导", exact: true }).click();
     await expect(guide.getByText("放入第一批素材")).toBeVisible();
     await guide.getByRole("button", { name: "继续 / 稍后添加" }).focus();
@@ -139,9 +139,16 @@ test("skipping the welcome survives reload and leaves the normal library chooser
     await expect(page.locator("#quick-start-guide")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#quick-start-guide")).toBeHidden();
-    await expect(page.locator(".library-start-dialog")).toBeVisible();
+    // 2.5.1：无库启动显示品牌空页，「创建资源库」在 Ribbon 常用页；
+    // 旧的 library-start 对话框已移除。
+    await expect(page.getByTestId("brand-empty-page")).toBeVisible();
+    await expect(
+      page
+        .locator(".ribbon-shell")
+        .getByRole("button", { name: "创建资源库", exact: true }),
+    ).toBeVisible();
     await page.reload();
-    await expect(page.locator(".library-start-dialog")).toBeVisible();
+    await expect(page.getByTestId("brand-empty-page")).toBeVisible();
     await expect(page.locator("#quick-start-guide")).toBeHidden();
   } finally { await application.close(); }
 });

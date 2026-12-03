@@ -16,6 +16,11 @@ import {
   type BackgroundPreferences,
 } from './background-preferences';
 import {
+  loadContrastPreferences,
+  normalizeContrast,
+  saveContrast,
+} from './contrast-preferences';
+import {
   clearCustomTheme,
   loadCustomTheme,
   saveCustomTheme,
@@ -55,6 +60,12 @@ import {
   saveAppFontColorId,
   type AppFontColorId,
 } from './font-color-preferences';
+import {
+  applyAppFontFamily,
+  loadAppFontFamilyPreferences,
+  saveAppFontFamilyId,
+  type AppFontFamilyId,
+} from './font-family-preferences';
 
 type ThemeContextValue = {
   readonly preference: ThemePreference;
@@ -62,16 +73,20 @@ type ThemeContextValue = {
   readonly customTheme: CustomTheme;
   readonly themeProfile: ThemeProfile;
   readonly backgroundPreferences: BackgroundPreferences;
+  readonly contrast: number;
   readonly fontSizeLevel: AppFontSizeLevel;
   readonly fontColorId: AppFontColorId;
+  readonly fontFamilyId: AppFontFamilyId;
   readonly themeRevision: number;
   readonly setTheme: (theme: ThemePreference) => void;
   readonly setCustomTheme: (theme: CustomTheme) => void;
   readonly resetCustomTheme: () => void;
   readonly setThemeProfile: (profile: ThemeProfileId) => void;
+  readonly setContrast: (contrast: number) => void;
   readonly setBackgroundPreferences: (preferences: BackgroundPreferences) => boolean;
   readonly setFontSizeLevel: (level: AppFontSizeLevel) => void;
   readonly setFontColorId: (colorId: AppFontColorId) => void;
+  readonly setFontFamilyId: (fontFamilyId: AppFontFamilyId) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -97,11 +112,17 @@ export function ThemeProvider({
   );
   const [themeProfile, setThemeProfileState] = useState<ThemeProfile>(() => loadThemeProfile(storage));
   const [backgroundPreferences, setBackgroundPreferencesState] = useState<BackgroundPreferences>(() => loadBackgroundPreferences(storage));
+  const [contrast, setContrastState] = useState<number>(
+    () => loadContrastPreferences(storage).contrast,
+  );
   const [fontSizeLevel, setFontSizeLevelState] = useState<AppFontSizeLevel>(
     () => loadAppFontSizePreferences(storage).level,
   );
   const [fontColorId, setFontColorIdState] = useState<AppFontColorId>(
     () => loadAppFontColorPreferences(storage).colorId,
+  );
+  const [fontFamilyId, setFontFamilyIdState] = useState<AppFontFamilyId>(
+    () => loadAppFontFamilyPreferences(storage).fontFamilyId,
   );
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() =>
     readSystemTheme(),
@@ -128,12 +149,13 @@ export function ThemeProvider({
       themeProfile,
       customTheme,
       resolved,
+      contrast,
     });
     for (const [token, value] of Object.entries(composition.tokens)) {
       root.style.setProperty(token, value);
     }
     root.style.setProperty('--accent', composition.accentHex);
-  }, [customTheme, resolved, themeProfile]);
+  }, [contrast, customTheme, resolved, themeProfile]);
 
   useEffect(() => {
     applyBackgroundPreferences(backgroundPreferences);
@@ -144,24 +166,29 @@ export function ThemeProvider({
   }, [fontSizeLevel]);
 
   useEffect(() => {
+    applyAppFontFamily(fontFamilyId);
+  }, [fontFamilyId]);
+
+  useEffect(() => {
     const composition = resolveEffectiveThemeTokens({
       themeProfile,
       customTheme,
       resolved,
+      contrast,
     });
     applyAppFontColor(fontColorId, resolved, {
       primary: composition.tokens['--ui-content-primary'] ?? (resolved === 'dark' ? '#f1f2ef' : '#1c1e1c'),
       secondary: composition.tokens['--ui-content-secondary'] ?? (resolved === 'dark' ? '#a9ada9' : '#5a5f5a'),
       tertiary: composition.tokens['--ui-content-tertiary'] ?? (resolved === 'dark' ? '#777c79' : '#8a8f8a'),
     });
-  }, [customTheme, fontColorId, resolved, themeProfile]);
+  }, [contrast, customTheme, fontColorId, resolved, themeProfile]);
 
   useEffect(() => {
-    const signature = `${resolved}:${JSON.stringify(customTheme)}:${JSON.stringify(themeProfile)}:${JSON.stringify(backgroundPreferences)}`;
+    const signature = `${resolved}:${contrast}:${JSON.stringify(customTheme)}:${JSON.stringify(themeProfile)}:${JSON.stringify(backgroundPreferences)}`;
     if (themeSignatureRef.current === signature) return;
     themeSignatureRef.current = signature;
     setThemeRevision((revision) => revision + 1);
-  }, [backgroundPreferences, customTheme, resolved, themeProfile]);
+  }, [backgroundPreferences, contrast, customTheme, resolved, themeProfile]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -204,6 +231,18 @@ export function ThemeProvider({
     return saved;
   }, [storage]);
 
+  const setContrast = useCallback((next: number) => {
+    const normalized = normalizeContrast(next);
+    saveContrast(normalized, storage);
+    setContrastState(normalized);
+  }, [storage]);
+
+  const setFontFamilyId = useCallback((next: AppFontFamilyId) => {
+    // 保持默认外观不变：只有用户主动选择时才持久化并立即应用。
+    saveAppFontFamilyId(next, storage);
+    setFontFamilyIdState(next);
+  }, [storage]);
+
   const setFontSizeLevel = useCallback((next: AppFontSizeLevel) => {
     saveAppFontSizeLevel(next, storage);
     setFontSizeLevelState(next);
@@ -221,18 +260,22 @@ export function ThemeProvider({
       customTheme,
       themeProfile,
       backgroundPreferences,
+      contrast,
       fontSizeLevel,
       fontColorId,
+      fontFamilyId,
       themeRevision,
       setTheme,
       setCustomTheme,
       resetCustomTheme,
       setThemeProfile,
+      setContrast,
       setBackgroundPreferences,
       setFontSizeLevel,
       setFontColorId,
+      setFontFamilyId,
     }),
-    [backgroundPreferences, customTheme, fontColorId, fontSizeLevel, preference, resetCustomTheme, resolved, setBackgroundPreferences, setCustomTheme, setFontColorId, setFontSizeLevel, setTheme, setThemeProfile, themeProfile, themeRevision],
+    [backgroundPreferences, contrast, customTheme, fontColorId, fontFamilyId, fontSizeLevel, preference, resetCustomTheme, resolved, setBackgroundPreferences, setContrast, setCustomTheme, setFontColorId, setFontFamilyId, setFontSizeLevel, setTheme, setThemeProfile, themeProfile, themeRevision],
   );
 
   return (

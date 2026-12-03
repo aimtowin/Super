@@ -31,6 +31,32 @@ const SCALE_BY_LEVEL: Readonly<Record<AppFontSizeLevel, number>> = {
   6: 1.4,
 };
 
+/**
+ * Human-readable body-text size per level, so the appearance page can show
+ * "约 15.5px" next to the raw 1–6 scale (Antigravity-style affordance).
+ * These are display approximations, not new persisted state.
+ */
+export const APP_FONT_SIZE_REFERENCE_PX: Readonly<
+  Record<AppFontSizeLevel, string>
+> = {
+  1: '12',
+  2: '13',
+  3: '14',
+  4: '15.5',
+  5: '17',
+  6: '18',
+};
+
+/** Reference px for one level, e.g. `4` → `"15.5"`. */
+export function appFontSizeReferencePx(level: AppFontSizeLevel): string {
+  return APP_FONT_SIZE_REFERENCE_PX[level];
+}
+
+/** Comma-free list used by the settings hint line. */
+export const APP_FONT_SIZE_REFERENCE_LABEL = APP_FONT_SIZE_LEVELS.map(
+  (level) => APP_FONT_SIZE_REFERENCE_PX[level],
+).join(' / ');
+
 export function clampAppFontSizeLevel(value: number): AppFontSizeLevel {
   const rounded = Math.round(value);
   return APP_FONT_SIZE_LEVELS.includes(rounded as AppFontSizeLevel)

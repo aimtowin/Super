@@ -26,6 +26,10 @@ const LIBRARY_MENU_SURFACE_NODES = resolveMenuNodes([
 export type RecentLibraryMenuEntry = {
   path: string;
   name: string;
+  /** Main 记录的稳定库 ID；旧记录可能尚未登记（索引据此禁用「复制库 ID」）。 */
+  libraryId?: string;
+  /** 目录当前是否可访问（Main 的存在性检查，不是网络探测）。 */
+  available?: boolean;
 };
 
 /**

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import appIcon from "../../assets/icons/app.png";
 import { useT } from "./i18n";
 import { DialogShell } from "./ui/patterns";
 import "./quick-start.css";
+import "./library-index-v2.css";
 
 type Props = {
   open: boolean;
@@ -21,6 +22,25 @@ type Props = {
 
 const areas = [".navigation-pane", ".workspace-canvas-host", ".inspector-pane", ".toolbar-workspace-search"];
 const areaKeys = ["navigation", "browse", "inspector", "search"] as const;
+
+/**
+ * 可折叠的详细说明行。2.5.3 的引导在原有 4 步流程内补充资源库索引、查看器、
+ * 主题字体、拓展与 WebDAV 同步的展开说明，不改变 App 传入的 step 语义。
+ */
+function QuickStartDetail({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <details className="quick-start-detail">
+      <summary>{title}</summary>
+      <p>{children}</p>
+    </details>
+  );
+}
 
 export function QuickStartGuide(props: Props) {
   const t = useT();
@@ -122,7 +142,7 @@ export function QuickStartGuide(props: Props) {
           dialogId="quick-start-guide" className="create-dialog quick-start-dialog" tabIndex={-1}
           style={tour ? placement.card : undefined}
           title={t("quickStart.title")}
-          headerActions={<div className="quick-start-header-actions"><span>{props.step + 1} / 4</span><button type="button" className="quick-start-text-button" onClick={props.onSkip}>{t("quickStart.skip")}</button></div>}
+          headerActions={<div className="quick-start-header-actions"><span>{t("quickStart.stepLabel", { current: props.step + 1, total: 4 })}</span><button type="button" className="quick-start-text-button" onClick={props.onSkip}>{t("quickStart.skip")}</button></div>}
           onRequestClose={props.onSkip}
           footer={<>
             <div className="quick-start-footer-actions">
@@ -140,20 +160,43 @@ export function QuickStartGuide(props: Props) {
             <h3>{t(tour ? `quickStart.${areaKeys[area]}.title` : `quickStart.${key}.title`)}</h3>
             <p>{t(tour ? `quickStart.${areaKeys[area]}.body` : `quickStart.${key}.body`)}</p>
           </div>
-          {props.step === 0 && <div className="quick-start-choices">
-            <button type="button" className="primary-button" onClick={props.onCreate}>{t("quickStart.create")}</button>
-            <button type="button" className="secondary-button" onClick={props.onOpen}>{t("quickStart.open")}</button>
-          </div>}
-          {props.step === 1 && <div className="quick-start-choices">
-            <button type="button" className="quick-start-choice" onClick={props.onImport}><strong>{t("quickStart.importAction")}</strong><span>{t("quickStart.importHint")}</span></button>
-            <button type="button" className="quick-start-choice" onClick={props.onLink}><strong>{t("quickStart.link")}</strong><span>{t("quickStart.linkHint")}</span></button>
-          </div>}
+          {props.step === 0 && <>
+            <ol className="quick-start-walkthrough" aria-label={t("quickStart.walkthroughTitle")}>
+              <li>{t("quickStart.walkthrough1")}</li>
+              <li>{t("quickStart.walkthrough2")}</li>
+              <li>{t("quickStart.walkthrough3")}</li>
+              <li>{t("quickStart.walkthrough4")}</li>
+            </ol>
+            <div className="quick-start-choices">
+              <button type="button" className="primary-button" onClick={props.onCreate}>{t("quickStart.create")}</button>
+              <button type="button" className="secondary-button" onClick={props.onOpen}>{t("quickStart.open")}</button>
+            </div>
+            <p className="quick-start-note">{t("quickStart.optional")}</p>
+          </>}
+          {props.step === 1 && <>
+            <div className="quick-start-choices">
+              <button type="button" className="quick-start-choice" onClick={props.onImport}><strong>{t("quickStart.importAction")}</strong><span>{t("quickStart.importHint")}</span></button>
+              <button type="button" className="quick-start-choice" onClick={props.onLink}><strong>{t("quickStart.link")}</strong><span>{t("quickStart.linkHint")}</span></button>
+            </div>
+            <div className="quick-start-details-group">
+              <p className="quick-start-details-title">{t("quickStart.detailsTitle")}</p>
+              <QuickStartDetail title={t("quickStart.detailIndexTitle")}>{t("quickStart.detailIndexBody")}</QuickStartDetail>
+              <QuickStartDetail title={t("quickStart.detailViewerTitle")}>{t("quickStart.detailViewerBody")}</QuickStartDetail>
+            </div>
+          </>}
           {props.step === 3 && <>
             <div className="quick-start-choices">
               <button type="button" className="quick-start-choice" onClick={() => props.onSettings("appearance")}><strong>{t("quickStart.appearance")}</strong><span>{t("quickStart.appearanceHint")}</span></button>
               <button type="button" className="quick-start-choice" onClick={() => props.onSettings("ai")}><strong>{t("quickStart.ai")}</strong><span>{t("quickStart.aiHint")}</span></button>
             </div>
             <p className="quick-start-note">{t("quickStart.optional")}</p>
+            <div className="quick-start-details-group">
+              <p className="quick-start-details-title">{t("quickStart.detailsTitle")}</p>
+              <QuickStartDetail title={t("quickStart.detailIndexTitle")}>{t("quickStart.detailIndexBody")}</QuickStartDetail>
+              <QuickStartDetail title={t("quickStart.detailAppearanceTitle")}>{t("quickStart.detailAppearanceBody")}</QuickStartDetail>
+              <QuickStartDetail title={t("quickStart.detailExtensionsTitle")}>{t("quickStart.detailExtensionsBody")}</QuickStartDetail>
+              <QuickStartDetail title={t("quickStart.detailSyncTitle")}>{t("quickStart.detailSyncBody")}</QuickStartDetail>
+            </div>
             <div className="quick-start-links"><button type="button" className="quick-start-text-button" onClick={() => props.onHelp("manual")}>{t("quickStart.manual")}</button><button type="button" className="quick-start-text-button" onClick={() => props.onHelp("feedback")}>{t("quickStart.feedback")}</button></div>
           </>}
         </DialogShell>

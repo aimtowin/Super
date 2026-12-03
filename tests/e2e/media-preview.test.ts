@@ -320,9 +320,10 @@ test("generates a decoded thumbnail and keeps asset viewer context coherent", as
       window.locator(".workspace-canvas").locator(".workspace-viewer"),
     ).toHaveCount(0);
     await expect(window.locator(".inspector-pane")).toBeVisible();
+    // 2.5.1：主查看器占据工作区，但上侧边栏 Ribbon 始终可用，导入入口不再隐藏。
     await expect(
       window.getByRole("button", { name: "导入文件", exact: true }).first(),
-    ).toBeHidden();
+    ).toBeVisible();
     await expectImageDecoded(preview.locator("img.preview-image:not(.is-hidden)"));
     await preview.hover();
     await expect(preview.getByRole("button", { name: "悬浮预览" })).toHaveAttribute(
@@ -503,9 +504,19 @@ test("generates a decoded thumbnail and keeps asset viewer context coherent", as
     // Reopening exercises the persisted-artifact path used by an existing library.
     await closeLibraryViaSwitcher(window, libraryName);
     await expect(nextPreview).toBeHidden();
-    await window
-      .getByRole("button", { name: "打开资源库", exact: true })
-      .click();
+    const openLibraryButton = window.getByRole("button", {
+      name: "打开资源库",
+      exact: true,
+    });
+    await openLibraryButton.click();
+    const openLibraryChooser = window.getByRole("dialog", {
+      name: "打开资源库",
+    });
+    if (await openLibraryChooser.isVisible().catch(() => false)) {
+      await openLibraryChooser
+        .getByRole("button", { name: "打开 Super 资源库", exact: true })
+        .click();
+    }
     const reopenedCard = window.getByRole("button", {
       name: /^automatic\.png\s/,
     });
@@ -646,7 +657,19 @@ test("video preview reports a specific generation failure and persists its diagn
     await expect(logDialog).not.toContainText(temporaryRoot);
     await logDialog.getByRole("button", { name: "关闭诊断日志" }).click();
     await closeLibraryViaSwitcher(window, libraryName);
-    await window.getByRole("button", { name: "打开资源库" }).click();
+    const openLibraryButton = window.getByRole("button", {
+      name: "打开资源库",
+      exact: true,
+    });
+    await openLibraryButton.click();
+    const openLibraryChooser = window.getByRole("dialog", {
+      name: "打开资源库",
+    });
+    if (await openLibraryChooser.isVisible().catch(() => false)) {
+      await openLibraryChooser
+        .getByRole("button", { name: "打开 Super 资源库", exact: true })
+        .click();
+    }
     const reopenedCard = window
       .getByRole("button")
       .filter({ hasText: "broken-preview.mp4" });
@@ -800,7 +823,19 @@ test("repairs a historical video preview through explicit refresh after a full p
 
     application = await launch(configuredFfmpegPath!);
     window = await application.firstWindow();
-    await window.getByRole("button", { name: "打开资源库" }).click();
+    const openLibraryButton = window.getByRole("button", {
+      name: "打开资源库",
+      exact: true,
+    });
+    await openLibraryButton.click();
+    const openLibraryChooser = window.getByRole("dialog", {
+      name: "打开资源库",
+    });
+    if (await openLibraryChooser.isVisible().catch(() => false)) {
+      await openLibraryChooser
+        .getByRole("button", { name: "打开 Super 资源库", exact: true })
+        .click();
+    }
     const repairedCard = window
       .getByRole("button")
       .filter({ hasText: "repairable-video.mp4" });

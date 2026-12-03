@@ -41,7 +41,7 @@ test("Folders heading resets only the creation parent while preview and focus st
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill("新建目标回归库");
     await window.getByRole("button", { name: "创建", exact: true }).click();
-    const add = window.getByRole("button", { name: "添加文件夹", exact: true });
+    const add = window.getByRole("button", { name: "新建文件夹", exact: true });
     const heading = window.locator(".nav-section-title-action");
     const crumb = window.locator(".scope-crumb-label.is-current");
     const createFolder = async (name: string) => {
@@ -72,7 +72,7 @@ test("Folders heading resets only the creation parent while preview and focus st
     const child = (await listFolders()).find((folder) => folder.name === "子目录")!;
 
     // A native title-bar double-click must no longer reset the creation parent.
-    await window.locator(".app-toolbar").dispatchEvent("dblclick", { bubbles: true });
+    await window.locator(".ribbon-shell").dispatchEvent("dblclick", { bubbles: true });
     await expect(heading).toHaveAttribute("aria-pressed", "false");
     await expect(crumb).toHaveText("子目录");
     await createFolder("仍在子目录中");

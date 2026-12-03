@@ -1,5 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 import {
@@ -82,7 +83,65 @@ async function closeApplication(
   // path is the normal user close and must persist the placement.
   await window.locator(".windows-caption-button-close").dispatchEvent("click");
   await new Promise((resolve) => setTimeout(resolve, 500));
+  await shutdownApplication(application);
+}
+
+/**
+ * 2.5.1：主窗口关闭按钮按产品语义隐藏到托盘，Playwright 的 close() 在
+ * 「关闭只隐藏」时会等待未退出的进程。测试收尾必须强制退出，避免 180s
+ * 超时；窗口位置断言本身不变。
+ */
+/**
+ * 关闭按钮按产品语义隐藏到托盘，Playwright 的 close() 会一直等待未退出的
+ * 进程。显式 app.quit() 走正常退出路径（before-quit 后窗口 close 不再拦截），
+ * 让 Playwright 的 close() 正常结束；超时后再强杀兜底，避免 worker teardown
+ * 一直等待残留进程。窗口位置断言不受影响。
+ */
+async function shutdownApplication(application: ElectronApplication): Promise<void> {
+  const child = application.process();
+  await application.evaluate(({ app }) => app.quit()).catch(() => undefined);
+  const exited = await Promise.race([
+    new Promise<boolean>((resolve) => {
+      if (child.exitCode !== null) {
+        resolve(true);
+        return;
+      }
+      child.once("exit", () => resolve(true));
+    }),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 8_000)),
+  ]);
+  if (!exited) {
+    // Windows 上 app.quit() 被托盘/关闭拦截时，连同 renderer/GPU 子进程一起强杀，
+    // 避免它们继承管道导致 Playwright worker teardown 等待 30s。
+    try {
+      execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    } catch {
+      child.kill();
+    }
+  }
   await application.close().catch(() => undefined);
+}
+
+async function forceClose(application: ElectronApplication): Promise<void> {
+  await shutdownApplication(application);
+}
+
+/**
+ * 强杀开发版 Electron 后，其派生的 utility 进程可能短暂占用临时 user-data。
+ * 逐次重试删除，避免把「收尾时文件仍被占用」误报成测试失败。
+ */
+async function cleanupRoot(root: string): Promise<void> {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      rmSync(root, { recursive: true, force: true });
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
 }
 
 async function readWindowState(application: ElectronApplication): Promise<{
@@ -144,8 +203,8 @@ test("restores the last window placement and honors the opt-out", async () => {
     expect(defaultPlacement.bounds.height).toBe(Math.min(900, workArea.height));
     expect(await preferences(window)).toEqual({ rememberWindowState: false });
   } finally {
-    if (application !== undefined) await application.close().catch(() => undefined);
-    rmSync(root, { recursive: true, force: true });
+    if (application !== undefined) await forceClose(application);
+    await cleanupRoot(root);
   }
 });
 
@@ -170,8 +229,8 @@ test("restores a maximized window after restart", async () => {
     await expect.poll(async () => (await readWindowState(application!)).maximized).toBe(true);
     expect((await readWindowState(application)).fullscreen).toBe(false);
   } finally {
-    if (application !== undefined) await application.close().catch(() => undefined);
-    rmSync(root, { recursive: true, force: true });
+    if (application !== undefined) await forceClose(application);
+    await cleanupRoot(root);
   }
 });
 
@@ -196,7 +255,7 @@ test("restores a main-window fullscreen placement after restart", async () => {
     await expect.poll(async () => (await readWindowState(application!)).fullscreen).toBe(true);
     expect((await readWindowState(application)).maximized).toBe(false);
   } finally {
-    if (application !== undefined) await application.close().catch(() => undefined);
-    rmSync(root, { recursive: true, force: true });
+    if (application !== undefined) await forceClose(application);
+    await cleanupRoot(root);
   }
 });

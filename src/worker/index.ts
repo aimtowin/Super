@@ -1707,6 +1707,26 @@ async function handleRequestWithoutWriteLease(request: WorkerRequest): Promise<W
       }
       return { ok: true, type: 'library.opened', library };
     }
+    case 'library.preview-tree': {
+      // 2.5.3：索引左列展开目录树时只读挂载库，取完立即关闭；不触发迁移、
+      // 恢复、watcher 或后台任务，避免影响正在使用的桌面状态。
+      const summary = libraryService.openLibraryReadOnly(
+        request.command.libraryPath,
+      );
+      const openedReadOnly = summary.readOnly === true;
+      try {
+        return {
+          ok: true,
+          type: 'library.tree-preview',
+          libraryPath: summary.libraryPath,
+          displayName: summary.displayName,
+          folders: libraryService.listManagedFolders(summary.libraryId),
+          linkedFolders: libraryService.listLinkedFolders(summary.libraryId),
+        };
+      } finally {
+        if (openedReadOnly) libraryService.closeLibrary(summary.libraryId);
+      }
+    }
     case 'library.recovery-report':
       return {
         ok: true,
@@ -1779,6 +1799,29 @@ async function handleRequestWithoutWriteLease(request: WorkerRequest): Promise<W
       await libraryService.createDatabaseBackup(request.command.libraryId);
       await libraryService.drainLibraryMedia(request.command.libraryId);
       const deleted = libraryService.deleteLibraryFromDisk(request.command.libraryId);
+      return {
+        ok: true,
+        type: 'library.deleted',
+        libraryId: deleted.libraryId,
+        displayName: deleted.displayName,
+        libraryPath: deleted.libraryPath,
+      };
+    }
+    case 'library.delete-by-path': {
+      // 2.5.3：索引右键「从硬盘删除资源库」按路径删除。先走完整 open 流程
+      // 验证这是合法 Super 库，再复用既有备份/排空/删除语义。
+      const summary = libraryService.openLibrary(request.command.libraryPath);
+      const libraryId = summary.libraryId;
+      openReconciliationGate.close(libraryId);
+      cancelDeferredStartupThumbnailScene(libraryId);
+      cancelMediaResourceRetry(libraryId);
+      cancelVisibleWindowDimensionProbes(libraryId);
+      libraryService.cancelJobs(libraryId);
+      publishAiProgress(libraryId);
+      aiJobAbortRegistry.abort(libraryId);
+      await libraryService.createDatabaseBackup(libraryId);
+      await libraryService.drainLibraryMedia(libraryId);
+      const deleted = libraryService.deleteLibraryFromDisk(libraryId);
       return {
         ok: true,
         type: 'library.deleted',

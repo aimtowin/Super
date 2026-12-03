@@ -6,6 +6,15 @@ import {
 } from './custom-theme';
 import type { ResolvedTheme } from './theme-preferences';
 import type { ThemePreferencesStorage } from './theme-preferences';
+import {
+  contrastRatio,
+  ensureContrast,
+  hexWithAlpha,
+  isHexColor,
+  mixHexColors,
+  normalizeHexColor,
+  separateUntil,
+} from './theme-color-math';
 
 /**
  * Versioned host-owned theme profiles.
@@ -26,7 +35,21 @@ export const THEME_PROFILE_PREF_KEY = 'superApi.theme-profile.v3';
 /** v2 persisted key: four fixed presets (vscode-dark/super-dark/super-light/soft-light). */
 export const THEME_PROFILE_LEGACY_KEY = 'superApi.theme-profile.v2';
 
-export const THEME_PROFILE_IDS = ['super', 'vscode', 'soft'] as const;
+export const THEME_PROFILE_IDS = [
+  'super',
+  'vscode',
+  'soft',
+  'catppuccin',
+  'dracula',
+  'everforest',
+  'gruvbox-material',
+  'monokai',
+  'nord',
+  'one-dark-pro',
+  'neon-nightfall',
+  'solarized',
+  'vesper',
+] as const;
 
 export type ThemeProfileId = (typeof THEME_PROFILE_IDS)[number];
 export type ThemeProfileColorToken = CustomThemeColorToken;
@@ -177,6 +200,339 @@ function tokens(palette: Palette): ThemeProfileTokenMap {
     '--ui-status-danger': palette.danger,
     '--ui-status-danger-surface': palette.dangerSurface,
     '--ui-status-danger-content': palette.dangerContent,
+  };
+}
+
+/** Three-colour seed every tone variant is generated from. */
+export type ThemeSeed = {
+  readonly background: string;
+  readonly foreground: string;
+  readonly accent: string;
+};
+
+export type ThemeProfileSeedSet = {
+  readonly dark: ThemeSeed;
+  readonly light: ThemeSeed;
+};
+
+/** Semantic status hues stay conventional; the seed tunes surfaces and ink. */
+const STATUS_SEEDS = {
+  info: '#3b82f6',
+  success: '#22c55e',
+  warning: '#f59e0b',
+  danger: '#ef4444',
+} as const;
+
+type ThemeStatusName = keyof typeof STATUS_SEEDS;
+
+function contrastDirectionFor(resolved: ResolvedTheme): '#ffffff' | '#000000' {
+  // Dark themes are enhanced toward white ink, light themes toward black.
+  return resolved === 'dark' ? '#ffffff' : '#000000';
+}
+
+/**
+ * Surface ladder. Dark themes lift every layer above the canvas; light themes
+ * sink the pane and lift raised surfaces so the stack stays legible in both
+ * directions. Every step keeps at least a minimal contrast delta against the
+ * canvas so "raised" is always perceptible.
+ */
+function deriveSurfaceLadder(
+  background: string,
+  resolved: ResolvedTheme,
+): { canvas: string; pane: string; raised: string; raisedSubtle: string; overlay: string } {
+  const isDark = resolved === 'dark';
+  const canvas = normalizeHexColor(background);
+  const pane = mixHexColors(
+    canvas,
+    isDark ? '#ffffff' : '#000000',
+    isDark ? 0.045 : 0.035,
+  );
+  const raised = mixHexColors(canvas, '#ffffff', isDark ? 0.08 : 0.72);
+  const raisedSubtle = mixHexColors(canvas, '#ffffff', isDark ? 0.115 : 0.45);
+  const overlay = mixHexColors(canvas, '#ffffff', isDark ? 0.09 : 0.84);
+  return {
+    canvas,
+    pane: separateUntil(pane, canvas, 1.06, isDark ? '#ffffff' : '#000000'),
+    raised: separateUntil(raised, canvas, 1.04, '#ffffff'),
+    raisedSubtle: separateUntil(raisedSubtle, canvas, 1.02, '#ffffff'),
+    overlay: separateUntil(overlay, canvas, 1.05, '#ffffff'),
+  };
+}
+
+function deriveInteractiveSurfaces(
+  background: string,
+  foreground: string,
+  accent: string,
+  resolved: ResolvedTheme,
+): { hover: string; pressed: string; selected: string; disabled: string; scrim: string } {
+  const isDark = resolved === 'dark';
+  const canvas = normalizeHexColor(background);
+  const direction = contrastDirectionFor(resolved);
+  const tint = isDark ? accent : mixHexColors(accent, '#000000', 0.25);
+  return {
+    hover: mixHexColors(canvas, direction, isDark ? 0.085 : 0.05),
+    pressed: mixHexColors(canvas, direction, isDark ? 0.14 : 0.095),
+    selected: separateUntil(
+      mixHexColors(canvas, accent, isDark ? 0.22 : 0.16),
+      canvas,
+      isDark ? 1.16 : 1.12,
+      tint,
+    ),
+    disabled: mixHexColors(canvas, normalizeHexColor(foreground), 0.05),
+    scrim: isDark ? hexWithAlpha('#000000', 'a6') : hexWithAlpha('#000000', '30'),
+  };
+}
+
+function deriveBorderTokens(
+  background: string,
+  foreground: string,
+  resolved: ResolvedTheme,
+): { divider: string; subtle: string; control: string } {
+  const isDark = resolved === 'dark';
+  const canvas = normalizeHexColor(background);
+  const ink = normalizeHexColor(foreground);
+  const direction = contrastDirectionFor(resolved);
+  return {
+    divider: separateUntil(
+      mixHexColors(canvas, ink, isDark ? 0.22 : 0.18),
+      canvas,
+      1.22,
+      direction,
+    ),
+    subtle: mixHexColors(canvas, ink, isDark ? 0.12 : 0.09),
+    control: separateUntil(
+      mixHexColors(canvas, ink, isDark ? 0.3 : 0.26),
+      canvas,
+      1.5,
+      direction,
+    ),
+  };
+}
+
+function deriveContentInk(
+  foreground: string,
+  background: string,
+  resolved: ResolvedTheme,
+): {
+  primary: string;
+  secondary: string;
+  tertiary: string;
+  contentDisabled: string;
+  inverse: string;
+} {
+  const isDark = resolved === 'dark';
+  const canvas = normalizeHexColor(background);
+  const ink = normalizeHexColor(foreground);
+  return {
+    // Primary keeps the seed ink when it already clears WCAG AA (4.5:1).
+    primary: ensureContrast(ink, canvas, 4.5),
+    secondary: ensureContrast(mixHexColors(ink, canvas, 0.34), canvas, 4.5),
+    tertiary: ensureContrast(mixHexColors(ink, canvas, 0.52), canvas, 3),
+    contentDisabled: mixHexColors(ink, canvas, 0.62),
+    inverse: isDark ? canvas : '#ffffff',
+  };
+}
+
+function deriveAccentFamily(
+  accent: string,
+  background: string,
+  resolved: ResolvedTheme,
+): {
+  action: string;
+  actionHover: string;
+  actionPressed: string;
+  actionSoft: string;
+  content: string;
+  focus: string;
+  selectionBorder: string;
+  onAccent: string;
+} {
+  const isDark = resolved === 'dark';
+  const canvas = normalizeHexColor(background);
+  const seed = normalizeHexColor(accent);
+  const direction = contrastDirectionFor(resolved);
+  const action = ensureContrast(seed, canvas, 1.6);
+  const whiteRatio = contrastRatio('#ffffff', action);
+  const blackRatio = contrastRatio('#000000', action);
+  return {
+    action,
+    actionHover: mixHexColors(action, '#ffffff', isDark ? 0.18 : 0.16),
+    actionPressed: mixHexColors(action, '#000000', 0.18),
+    actionSoft: hexWithAlpha(action, isDark ? '33' : '24'),
+    content: ensureContrast(seed, canvas, 4.5),
+    focus: separateUntil(
+      mixHexColors(seed, isDark ? '#ffffff' : '#000000', isDark ? 0.2 : 0.1),
+      canvas,
+      3,
+      direction,
+    ),
+    selectionBorder: separateUntil(mixHexColors(seed, canvas, 0.15), canvas, 1.5, direction),
+    onAccent: whiteRatio >= blackRatio ? '#ffffff' : '#000000',
+  };
+}
+
+function deriveStatusFamily(
+  name: ThemeStatusName,
+  background: string,
+  resolved: ResolvedTheme,
+): { base: string; surface: string; content: string } {
+  const isDark = resolved === 'dark';
+  const canvas = normalizeHexColor(background);
+  const direction = contrastDirectionFor(resolved);
+  const seed = STATUS_SEEDS[name];
+  const base = ensureContrast(
+    mixHexColors(seed, direction, isDark ? 0.22 : 0.06),
+    canvas,
+    3,
+  );
+  const surface = separateUntil(
+    mixHexColors(canvas, base, isDark ? 0.2 : 0.14),
+    canvas,
+    1.08,
+    direction,
+  );
+  const content = ensureContrast(
+    mixHexColors(base, direction, isDark ? 0.5 : 0),
+    surface,
+    4.5,
+  );
+  return { base, surface, content };
+}
+
+/**
+ * The single seed → palette factory behind the 10 colour-based presets.
+ * It writes every one of the 45 semantic tokens so a new preset only needs
+ * three colours per tone variant.
+ */
+export function paletteFromSeed(seed: ThemeSeed, resolved: ResolvedTheme): Palette {
+  const isDark = resolved === 'dark';
+  const ladder = deriveSurfaceLadder(seed.background, resolved);
+  const ink = deriveContentInk(seed.foreground, ladder.canvas, resolved);
+  const interactive = deriveInteractiveSurfaces(
+    ladder.canvas,
+    seed.foreground,
+    seed.accent,
+    resolved,
+  );
+  const borders = deriveBorderTokens(ladder.canvas, seed.foreground, resolved);
+  const accent = deriveAccentFamily(seed.accent, ladder.canvas, resolved);
+  const status = {
+    info: deriveStatusFamily('info', ladder.canvas, resolved),
+    success: deriveStatusFamily('success', ladder.canvas, resolved),
+    warning: deriveStatusFamily('warning', ladder.canvas, resolved),
+    danger: deriveStatusFamily('danger', ladder.canvas, resolved),
+  };
+  return {
+    canvas: ladder.canvas,
+    pane: ladder.pane,
+    raised: ladder.raised,
+    raisedSubtle: ladder.raisedSubtle,
+    overlay: ladder.overlay,
+    scrim: interactive.scrim,
+    hover: interactive.hover,
+    pressed: interactive.pressed,
+    selected: interactive.selected,
+    disabled: interactive.disabled,
+    primary: ink.primary,
+    secondary: ink.secondary,
+    tertiary: ink.tertiary,
+    contentDisabled: ink.contentDisabled,
+    inverse: ink.inverse,
+    onAccent: accent.onAccent,
+    accent: accent.content,
+    divider: borders.divider,
+    subtle: borders.subtle,
+    control: borders.control,
+    focus: accent.focus,
+    selection: accent.selectionBorder,
+    dangerBorder: status.danger.base,
+    action: accent.action,
+    actionHover: accent.actionHover,
+    actionPressed: accent.actionPressed,
+    actionSoft: accent.actionSoft,
+    actionHoverSurface: interactive.hover,
+    actionPressedSurface: interactive.pressed,
+    actionSelected: interactive.selected,
+    actionDisabled: mixHexColors(ladder.canvas, ink.primary, isDark ? 0.26 : 0.22),
+    actionDanger: status.danger.base,
+    dangerHover: mixHexColors(status.danger.base, '#000000', 0.15),
+    info: status.info.base,
+    infoSurface: status.info.surface,
+    infoContent: status.info.content,
+    success: status.success.base,
+    successSurface: status.success.surface,
+    successContent: status.success.content,
+    warning: status.warning.base,
+    warningSurface: status.warning.surface,
+    warningContent: status.warning.content,
+    danger: status.danger.base,
+    dangerSurface: status.danger.surface,
+    dangerContent: status.danger.content,
+  };
+}
+
+/** Seed-driven variant of {@link tokens}: returns the complete 45-token map. */
+export function themeTokensFromSeed(
+  seed: ThemeSeed,
+  resolved: ResolvedTheme,
+): ThemeProfileTokenMap {
+  return tokens(paletteFromSeed(seed, resolved));
+}
+
+/**
+ * Seed expansion for a user-chosen background: derives the surface family
+ * that should follow the canvas. `theme-composition` only fills tokens the
+ * user has not overridden explicitly, so the 7 advanced overrides keep
+ * precedence over the seed.
+ */
+export function deriveSurfaceTokenOverrides(
+  background: string,
+  foreground: string,
+  resolved: ResolvedTheme,
+): Partial<Record<CustomThemeColorToken, string>> {
+  if (!isHexColor(background)) return {};
+  const ladder = deriveSurfaceLadder(background, resolved);
+  const interactive = deriveInteractiveSurfaces(
+    ladder.canvas,
+    isHexColor(foreground) ? foreground : '#ffffff',
+    isHexColor(foreground) ? foreground : '#ffffff',
+    resolved,
+  );
+  const borders = deriveBorderTokens(
+    ladder.canvas,
+    isHexColor(foreground) ? foreground : '#ffffff',
+    resolved,
+  );
+  return {
+    '--ui-surface-pane': ladder.pane,
+    '--ui-surface-raised': ladder.raised,
+    '--ui-surface-raised-subtle': ladder.raisedSubtle,
+    '--ui-surface-overlay': ladder.overlay,
+    '--ui-surface-hover': interactive.hover,
+    '--ui-surface-pressed': interactive.pressed,
+    '--ui-border-divider': borders.divider,
+  };
+}
+
+/**
+ * Seed expansion for a user-chosen foreground ink: secondary/tertiary/disabled
+ * follow the primary ink unless explicitly overridden.
+ */
+export function deriveContentTokenOverrides(
+  foreground: string,
+  background: string,
+  resolved: ResolvedTheme,
+): Partial<Record<CustomThemeColorToken, string>> {
+  if (!isHexColor(foreground)) return {};
+  const ink = deriveContentInk(
+    foreground,
+    isHexColor(background) ? background : resolved === 'dark' ? '#111111' : '#ffffff',
+    resolved,
+  );
+  return {
+    '--ui-content-secondary': ink.secondary,
+    '--ui-content-tertiary': ink.tertiary,
+    '--ui-content-disabled': ink.contentDisabled,
   };
 }
 
@@ -468,6 +824,103 @@ const softDark = tokens({
   dangerContent: '#ffd9e0',
 });
 
+/**
+ * Seeds for the 10 expanded presets. Each one is generated by the shared
+ * `themeTokensFromSeed` factory, so a preset is exactly three colours per
+ * tone variant. The three legacy presets below keep hand-authored palettes
+ * (their tokens must not change for existing users) but still publish a seed
+ * so the appearance UI can render the same three-colour preview dots.
+ */
+const catppuccinSeed: ThemeProfileSeedSet = {
+  dark: { background: '#1E1E2E', foreground: '#CDD6F4', accent: '#CBA6F7' },
+  light: { background: '#EFF1F5', foreground: '#4C4F69', accent: '#8839EF' },
+};
+const draculaSeed: ThemeProfileSeedSet = {
+  dark: { background: '#282A36', foreground: '#F8F8F2', accent: '#BD93F9' },
+  light: { background: '#F8F7F2', foreground: '#282A36', accent: '#644AC9' },
+};
+const everforestSeed: ThemeProfileSeedSet = {
+  dark: { background: '#2D353B', foreground: '#D3C6AA', accent: '#A7C080' },
+  light: { background: '#FDF6E3', foreground: '#5C6A72', accent: '#8DA101' },
+};
+const gruvboxMaterialSeed: ThemeProfileSeedSet = {
+  dark: { background: '#282828', foreground: '#D4BE98', accent: '#E78A4E' },
+  light: { background: '#FBF1C7', foreground: '#654735', accent: '#C35E0A' },
+};
+const monokaiSeed: ThemeProfileSeedSet = {
+  dark: { background: '#272822', foreground: '#F8F8F2', accent: '#F92672' },
+  light: { background: '#FAFAFA', foreground: '#272822', accent: '#D81B60' },
+};
+const nordSeed: ThemeProfileSeedSet = {
+  dark: { background: '#2E3440', foreground: '#ECEFF4', accent: '#88C0D0' },
+  light: { background: '#ECEFF4', foreground: '#2E3440', accent: '#5E81AC' },
+};
+const oneDarkProSeed: ThemeProfileSeedSet = {
+  dark: { background: '#282C34', foreground: '#ABB2BF', accent: '#61AFEF' },
+  light: { background: '#FAFAFA', foreground: '#383A42', accent: '#4078F2' },
+};
+const neonNightfallSeed: ThemeProfileSeedSet = {
+  dark: { background: '#1A1B26', foreground: '#C0CAF5', accent: '#7AA2F7' },
+  light: { background: '#E6E7ED', foreground: '#343B58', accent: '#2E7DE9' },
+};
+const solarizedSeed: ThemeProfileSeedSet = {
+  dark: { background: '#002B36', foreground: '#EEE8D5', accent: '#268BD2' },
+  light: { background: '#FDF6E3', foreground: '#586E75', accent: '#268BD2' },
+};
+const vesperSeed: ThemeProfileSeedSet = {
+  dark: { background: '#101010', foreground: '#FFFFFF', accent: '#FFC799' },
+  light: { background: '#F7F6F4', foreground: '#141414', accent: '#C46D2E' },
+};
+
+const catppuccinDark = themeTokensFromSeed(catppuccinSeed.dark, 'dark');
+const catppuccinLight = themeTokensFromSeed(catppuccinSeed.light, 'light');
+const draculaDark = themeTokensFromSeed(draculaSeed.dark, 'dark');
+const draculaLight = themeTokensFromSeed(draculaSeed.light, 'light');
+const everforestDark = themeTokensFromSeed(everforestSeed.dark, 'dark');
+const everforestLight = themeTokensFromSeed(everforestSeed.light, 'light');
+const gruvboxMaterialDark = themeTokensFromSeed(gruvboxMaterialSeed.dark, 'dark');
+const gruvboxMaterialLight = themeTokensFromSeed(gruvboxMaterialSeed.light, 'light');
+const monokaiDark = themeTokensFromSeed(monokaiSeed.dark, 'dark');
+const monokaiLight = themeTokensFromSeed(monokaiSeed.light, 'light');
+const nordDark = themeTokensFromSeed(nordSeed.dark, 'dark');
+const nordLight = themeTokensFromSeed(nordSeed.light, 'light');
+const oneDarkProDark = themeTokensFromSeed(oneDarkProSeed.dark, 'dark');
+const oneDarkProLight = themeTokensFromSeed(oneDarkProSeed.light, 'light');
+const neonNightfallDark = themeTokensFromSeed(neonNightfallSeed.dark, 'dark');
+const neonNightfallLight = themeTokensFromSeed(neonNightfallSeed.light, 'light');
+const solarizedDark = themeTokensFromSeed(solarizedSeed.dark, 'dark');
+const solarizedLight = themeTokensFromSeed(solarizedSeed.light, 'light');
+const vesperDark = themeTokensFromSeed(vesperSeed.dark, 'dark');
+const vesperLight = themeTokensFromSeed(vesperSeed.light, 'light');
+
+/** Seeds for every preset, keyed by id and tone variant (appearance dots). */
+export const THEME_PROFILE_SEEDS: Readonly<
+  Record<ThemeProfileId, ThemeProfileSeedSet>
+> = {
+  super: {
+    dark: { background: '#202124', foreground: '#f1f2f4', accent: '#3b82f6' },
+    light: { background: '#f4f5f7', foreground: '#252936', accent: '#2563eb' },
+  },
+  vscode: {
+    dark: { background: '#1e1e1e', foreground: '#cccccc', accent: '#0078d4' },
+    light: { background: '#ffffff', foreground: '#1f1f1f', accent: '#0078d4' },
+  },
+  soft: {
+    dark: { background: '#23242b', foreground: '#eef0f8', accent: '#5b8def' },
+    light: { background: '#f6f7fb', foreground: '#34364a', accent: '#4f8bd9' },
+  },
+  catppuccin: catppuccinSeed,
+  dracula: draculaSeed,
+  everforest: everforestSeed,
+  'gruvbox-material': gruvboxMaterialSeed,
+  monokai: monokaiSeed,
+  nord: nordSeed,
+  'one-dark-pro': oneDarkProSeed,
+  'neon-nightfall': neonNightfallSeed,
+  solarized: solarizedSeed,
+  vesper: vesperSeed,
+};
+
 export const THEME_PROFILE_PRESETS: Readonly<
   Record<ThemeProfileId, ThemeProfilePreset>
 > = {
@@ -486,7 +939,74 @@ export const THEME_PROFILE_PRESETS: Readonly<
     label: 'Soft',
     tokens: { dark: softDark, light: softLight },
   },
+  catppuccin: {
+    id: 'catppuccin',
+    label: 'Catppuccin',
+    tokens: { dark: catppuccinDark, light: catppuccinLight },
+  },
+  dracula: {
+    id: 'dracula',
+    label: 'Dracula',
+    tokens: { dark: draculaDark, light: draculaLight },
+  },
+  everforest: {
+    id: 'everforest',
+    label: 'Everforest',
+    tokens: { dark: everforestDark, light: everforestLight },
+  },
+  'gruvbox-material': {
+    id: 'gruvbox-material',
+    label: 'Gruvbox Material',
+    tokens: { dark: gruvboxMaterialDark, light: gruvboxMaterialLight },
+  },
+  monokai: {
+    id: 'monokai',
+    label: 'Monokai',
+    tokens: { dark: monokaiDark, light: monokaiLight },
+  },
+  nord: {
+    id: 'nord',
+    label: 'Nord',
+    tokens: { dark: nordDark, light: nordLight },
+  },
+  'one-dark-pro': {
+    id: 'one-dark-pro',
+    label: 'One Dark Pro',
+    tokens: { dark: oneDarkProDark, light: oneDarkProLight },
+  },
+  'neon-nightfall': {
+    id: 'neon-nightfall',
+    label: 'Neon Nightfall',
+    tokens: { dark: neonNightfallDark, light: neonNightfallLight },
+  },
+  solarized: {
+    id: 'solarized',
+    label: 'Solarized',
+    tokens: { dark: solarizedDark, light: solarizedLight },
+  },
+  vesper: {
+    id: 'vesper',
+    label: 'Vesper',
+    tokens: { dark: vesperDark, light: vesperLight },
+  },
 };
+
+/** i18n keys for the preset picker (each preset has a bilingual label). */
+export const THEME_PROFILE_LABEL_KEYS = {
+  super: 'settings.themeProfileSuper',
+  vscode: 'settings.themeProfileVscode',
+  soft: 'settings.themeProfileSoft',
+  catppuccin: 'settings.themeProfileCatppuccin',
+  dracula: 'settings.themeProfileDracula',
+  everforest: 'settings.themeProfileEverforest',
+  'gruvbox-material': 'settings.themeProfileGruvboxMaterial',
+  monokai: 'settings.themeProfileMonokai',
+  nord: 'settings.themeProfileNord',
+  'one-dark-pro': 'settings.themeProfileOneDarkPro',
+  'neon-nightfall': 'settings.themeProfileNeonNightfall',
+  solarized: 'settings.themeProfileSolarized',
+  vesper: 'settings.themeProfileVesper',
+} as const satisfies Record<ThemeProfileId, string>;
 
 export const DEFAULT_THEME_PROFILE: ThemeProfile = {
   version: THEME_PROFILE_VERSION,

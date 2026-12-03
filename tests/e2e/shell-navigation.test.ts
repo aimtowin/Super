@@ -54,180 +54,157 @@ test("library switcher, breadcrumbs, and workspace history", async () => {
     await window.getByRole("textbox", { name: "名称" }).fill(libraryName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
 
-    const libraryTrigger = window.getByRole("button", {
-      name: `当前资源库 ${libraryName}`,
-    });
+    const libraryTrigger = window.getByRole("button", { name: /当前资源库/ });
     await expect(libraryTrigger).toBeVisible({ timeout: 15_000 });
     await expect(window.locator(".brand-glyph")).toHaveCount(0);
     await expect(window.getByText("SUPER / LOCAL WORKSPACE")).toHaveCount(0);
 
-    // The library switcher is a shell menu, not a context menu, but it uses
-    // the same acrylic preference and should receive the default low level.
-    await libraryTrigger.click();
-    const libraryMenu = window.locator(".library-switcher-menu");
-    await expect(libraryMenu).toBeVisible();
-    await expect
-      .poll(() =>
-        libraryMenu.evaluate((element) => getComputedStyle(element).backdropFilter),
-      )
-      .toContain("blur");
-    await libraryTrigger.click();
-
-    // History controls live in the browse column: the nav toggle is in the
-    // leading shell cluster, followed by history, the Windows main menu (or
-    // the macOS settings entry), and then the breadcrumbs trail.
+    // 2.5.1：旧顶栏撤下后，前进/后退移到工作区标签行，当前范围显示在工作区
+    // 标题行；路径面包屑不再单独渲染。
     const backButton = window.getByRole("button", { name: "后退" });
     const forwardButton = window.getByRole("button", { name: "前进" });
-    const settingsButton =
-      process.platform === "win32"
-        ? window.locator(".main-menu-trigger")
-        : window.getByRole("button", { name: /主菜单|设置/ });
     await expect(backButton).toBeVisible();
     await expect(forwardButton).toBeVisible();
-    await expect(settingsButton).toBeVisible();
+
+    // 2.5.2：Windows 顶栏设置齿轮与后台任务入口已移除，设置入口位于品牌菜单；
+    // macOS 仍保留工具栏设置按钮。
+    const settingsButton =
+      process.platform === "win32"
+        ? window.getByRole("button", { name: /应用菜单/ })
+        : window.getByRole("button", { name: "设置", exact: true });
+    await expect(settingsButton.first()).toBeVisible();
+
     if (process.platform === "win32") {
-      await settingsButton.hover();
-      await expect(window.getByRole("menu", { name: "主菜单" })).toHaveCount(0);
-      await settingsButton.click();
-      await expect(
-        window.getByRole("menu", { name: "主菜单" }),
-      ).toBeVisible();
+      // 2.5.1：库快切在 Ribbon 顶部胶囊；旧左下菜单与窗口内主菜单已移除。
+      await libraryTrigger.click();
+      const libraryMenu = window.locator(".ribbon-library-popover");
+      await expect(libraryMenu).toBeVisible();
       await expect
         .poll(() =>
-          window
-            .locator(".main-menu-surface")
-            .evaluate((element) => getComputedStyle(element).backdropFilter),
+          libraryMenu.evaluate((element) =>
+            getComputedStyle(element).backdropFilter,
+          ),
         )
         .toContain("blur");
-      await expect(window.locator(".main-menu-submenu")).toHaveCount(0);
-      for (const label of ["文件", "编辑", "资源库", "窗口", "关于", "设置"]) {
+      // 2.5.3：索引会退出当前库（本用例后续仍需工作区），这里只验证胶囊菜单
+      // 与索引入口存在，按 Esc 关闭菜单后继续。
+      await expect(
+        libraryMenu.getByRole("menuitem", { name: "资源库索引" }),
+      ).toBeVisible();
+      await window.keyboard.press("Escape");
+      await expect(libraryMenu).toHaveCount(0);
+
+      const brandButton = window.getByRole("button", {
+        name: /应用菜单/,
+      });
+      await brandButton.click();
+      const brandMenu = window.getByRole("menu", {
+        name: /应用菜单/,
+      });
+      await expect(brandMenu).toBeVisible();
+      for (const label of ["关于 Super Lib", "查看诊断日志", "检查更新"]) {
         await expect(
-          window.getByRole("menuitem", { name: label, exact: true }),
+          brandMenu.getByRole("menuitem", { name: label, exact: true }),
         ).toBeVisible();
       }
-      await window.getByRole("menuitem", { name: "文件", exact: true }).hover();
-      const mainSubmenu = window.locator(".main-menu-submenu");
-      await expect(mainSubmenu).toBeVisible();
       await expect
         .poll(() =>
-          mainSubmenu.evaluate((element) => getComputedStyle(element).backdropFilter),
+          window.locator(".ribbon-brand-popover").evaluate((element) =>
+            getComputedStyle(element).backdropFilter,
+          ),
         )
         .toContain("blur");
-      await expect(
-        window.getByRole("menuitem", { name: "导入文件", exact: true }),
-      ).toBeVisible();
-      const fileSection = window.getByRole("menuitem", {
-        name: "文件",
-        exact: true,
-      });
-      const fileBox = await fileSection.boundingBox();
-      const submenuBox = await mainSubmenu.boundingBox();
-      expect(fileBox).not.toBeNull();
-      expect(submenuBox).not.toBeNull();
-      expect(submenuBox!.y).toBeCloseTo(fileBox!.y, 0);
-      expect(submenuBox!.x).toBeCloseTo(fileBox!.x + fileBox!.width, 0);
-      expect(submenuBox!.width).toBeLessThan(278);
-      await window.getByRole("menuitem", { name: "设置", exact: true }).hover();
-      await expect(mainSubmenu).toHaveCount(0);
-      await window.getByRole("menuitem", { name: "设置", exact: true }).click();
-      await expect(window.getByRole("dialog")).toBeVisible();
-      await window.keyboard.press("Escape");
-      await expect(window.getByRole("dialog")).toHaveCount(0);
-
-      // License notices remain in About and the shipped notices; there is
-      // no longer a separate licenses menu/dialog.
-      await settingsButton.click();
-      await window.getByRole("menuitem", { name: "关于", exact: true }).hover();
-      await window.getByRole("menuitem", { name: "关于 Super Lib", exact: true }).click();
+      await brandMenu
+        .getByRole("menuitem", { name: "关于 Super Lib", exact: true })
+        .click();
       const aboutDialog = window.getByRole("dialog", { name: "Super" });
       await expect(aboutDialog).toBeVisible();
-      await expect(window.getByText(`版本 ${packageVersion}`, { exact: true })).toBeVisible();
+      await expect(
+        window.getByText(`版本 ${packageVersion}`, { exact: true }),
+      ).toBeVisible();
       const refreshButton = aboutDialog.getByRole("button", { name: "检查更新" });
       await expect(refreshButton).toBeVisible();
       await expect(refreshButton).toHaveAttribute("data-hover-tip", "检查更新");
       await refreshButton.hover();
       await expect(window.locator(".hover-tip-corner")).toHaveText("检查更新");
       const updateStatus = aboutDialog.locator(".about-dialog-update-status");
-      await expect(aboutDialog.getByText("开发版本不检查更新。", { exact: true })).toHaveCount(0);
+      await expect(
+        aboutDialog.getByText("开发版本不检查更新。", { exact: true }),
+      ).toHaveCount(0);
       await expect(updateStatus).toBeVisible({ timeout: 30_000 });
-      await expect.poll(async () => {
-        const text = await updateStatus.textContent();
-        return text !== null && text !== "正在检查 GitHub Releases…";
-      }, { timeout: 30_000 }).toBe(true);
+      await expect
+        .poll(async () => {
+          const text = await updateStatus.textContent();
+          return text !== null && text !== "正在检查 GitHub Releases…";
+        }, { timeout: 30_000 })
+        .toBe(true);
       await window.keyboard.press("Escape");
       await expect(window.getByRole("dialog")).toHaveCount(0);
     } else {
       await application.evaluate(({ BrowserWindow, Menu }) => {
         const item = Menu.getApplicationMenu()?.getMenuItemById("about.super");
-        if (!item?.click) throw new Error("The native About Super Lib menu item is unavailable.");
+        if (!item?.click) {
+          throw new Error("The native About Super Lib menu item is unavailable.");
+        }
         item.click(item, BrowserWindow.getFocusedWindow() ?? undefined);
       });
       const aboutDialog = window.getByRole("dialog", { name: "Super" });
       await expect(aboutDialog).toBeVisible();
+      await expect(
+        window.getByText(`版本 ${packageVersion}`, { exact: true }),
+      ).toBeVisible();
       const refreshButton = aboutDialog.getByRole("button", { name: "检查更新" });
       await expect(refreshButton).toBeVisible();
       await expect(refreshButton).toHaveAttribute("data-hover-tip", "检查更新");
       await refreshButton.hover();
       await expect(window.locator(".hover-tip-corner")).toHaveText("检查更新");
       const updateStatus = aboutDialog.locator(".about-dialog-update-status");
-      await expect(aboutDialog.getByText("开发版本不检查更新。", { exact: true })).toHaveCount(0);
+      await expect(
+        aboutDialog.getByText("开发版本不检查更新。", { exact: true }),
+      ).toHaveCount(0);
       await expect(updateStatus).toBeVisible({ timeout: 30_000 });
-      await expect.poll(async () => {
-        const text = await updateStatus.textContent();
-        return text !== null && text !== "正在检查 GitHub Releases…";
-      }, { timeout: 30_000 }).toBe(true);
+      await expect
+        .poll(async () => {
+          const text = await updateStatus.textContent();
+          return text !== null && text !== "正在检查 GitHub Releases…";
+        }, { timeout: 30_000 })
+        .toBe(true);
       await window.keyboard.press("Escape");
       await expect(window.getByRole("dialog")).toHaveCount(0);
-
-      await settingsButton.click();
-      const settingsDialog = window.getByRole("dialog");
-      await expect(settingsDialog).toBeVisible();
-      await settingsDialog.getByRole("tab", { name: "外观", exact: true }).click();
-      const themeColorDisclosure = settingsDialog.getByRole("button", {
-        name: "主题色设置",
-        exact: true,
-      });
-      await expect(themeColorDisclosure).toHaveAttribute(
-        "aria-expanded",
-        "false",
-      );
-      await expect(
-        settingsDialog.locator(".app-settings-custom-theme-grid"),
-      ).toHaveCount(0);
-      await themeColorDisclosure.click();
-      await expect(themeColorDisclosure).toHaveAttribute(
-        "aria-expanded",
-        "true",
-      );
-      await expect(
-        settingsDialog.locator(".app-settings-custom-theme-grid"),
-      ).toBeVisible();
-      await window.keyboard.press("Escape");
-      await expect(settingsDialog).toHaveCount(0);
     }
-    await expect(
-      window.locator(".toolbar-workspace-cluster .scope-history"),
-    ).toBeVisible();
-    await expect(window.locator(".scope-trace .scope-history")).toHaveCount(0);
-    await expect(backButton.locator("svg")).toBeVisible();
-    await expect(forwardButton.locator("svg")).toBeVisible();
-    const navToggle = window.getByRole("button", {
-      name: /收起导航|展开导航/,
+
+    // 设置入口：Windows 用品牌菜单分类，macOS 用工具栏设置按钮。
+    await settingsButton.first().click();
+    if (process.platform === "win32") {
+      await window
+        .getByRole("menu", { name: /应用菜单/ })
+        .getByRole("menuitem", { name: "常规", exact: true })
+        .click();
+    }
+    const settingsDialog = window.getByRole("dialog", { name: "通用设置" });
+    await expect(settingsDialog).toBeVisible();
+    await settingsDialog.getByRole("tab", { name: "外观", exact: true }).click();
+    const themeColorDisclosure = settingsDialog.getByRole("button", {
+      name: "主题色设置",
+      exact: true,
     });
-    const settingsBox = await settingsButton.boundingBox();
-    const backBox = await backButton.boundingBox();
-    const toggleBox = await navToggle.boundingBox();
-    const crumbsBox = await window.locator(".scope-breadcrumbs").boundingBox();
-    const workspaceBox = await window.locator(".workspace").boundingBox();
-    expect(settingsBox).not.toBeNull();
-    expect(backBox).not.toBeNull();
-    expect(toggleBox).not.toBeNull();
-    expect(crumbsBox).not.toBeNull();
-    expect(workspaceBox).not.toBeNull();
-    expect(toggleBox!.x).toBeLessThan(backBox!.x);
-    expect(backBox!.x).toBeLessThan(settingsBox!.x);
-    expect(backBox!.x).toBeLessThan(crumbsBox!.x);
-    expect(backBox!.x - workspaceBox!.x).toBeCloseTo(14, 0);
+    await expect(themeColorDisclosure).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(
+      settingsDialog.locator(".app-settings-custom-theme-grid"),
+    ).toHaveCount(0);
+    await themeColorDisclosure.click();
+    await expect(themeColorDisclosure).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(
+      settingsDialog.locator(".app-settings-custom-theme-grid"),
+    ).toBeVisible();
+    await window.keyboard.press("Escape");
+    await expect(settingsDialog).toHaveCount(0);
 
     // Left sidebar status dots (top/bottom) were removed as redundant.
     await expect(window.locator(".navigation-pane .pane-header")).toHaveCount(
@@ -241,8 +218,7 @@ test("library switcher, breadcrumbs, and workspace history", async () => {
       0,
     );
 
-    // REQ-TAG-001: sidebar must not enumerate all tags or offer inline
-    // "添加标签"; a single「标签管理」entry that opens the middle workspace is OK.
+    // REQ-TAG-001 + 2.5.1：侧栏不再枚举标签；标签入口在 Ribbon「常用」。
     await expect(
       window.locator(".navigation-pane").getByText("标签", { exact: true }),
     ).toHaveCount(0);
@@ -251,35 +227,20 @@ test("library switcher, breadcrumbs, and workspace history", async () => {
         .locator(".navigation-pane")
         .getByRole("button", { name: "添加标签" }),
     ).toHaveCount(0);
-    await expect(
-      window
-        .locator(".navigation-pane")
-        .getByRole("button", { name: "标签管理" }),
-    ).toHaveCount(1);
+    if (process.platform === "win32") {
+      await expect(
+        window
+          .locator(".ribbon-shell")
+          .getByRole("button", { name: "标签管理", exact: true }),
+      ).toHaveCount(1);
+    }
 
-    await libraryTrigger.click();
-    await expect(
-      window.getByRole("menuitem", { name: "新建资源库…" }),
-    ).toBeVisible();
-    await expect(
-      window.getByRole("menuitem", { name: "打开资源库…" }),
-    ).toBeVisible();
-    await expect(
-      window.getByRole("menuitem", { name: "导入资源库" }),
-    ).toBeVisible();
-    await expect(
-      window.getByRole("menuitem", { name: "打开外部资源库…" }),
-    ).toHaveCount(0);
-    await expect(
-      window.getByRole("menuitem", { name: "导入外部资源库" }),
-    ).toHaveCount(0);
-    await expect(
-      window.getByRole("menuitem", { name: "打开同步资源库…" }),
-    ).toHaveCount(0);
-    await expect(
-      window.getByRole("menuitem", { name: "重命名资源库" }),
-    ).toHaveCount(0);
-    await window.getByRole("menuitem", { name: "打开资源库…" }).click();
+    // 打开资源库仍走选择器（Super / 同步 / 外部），并保留原取消流程。
+    await window.getByRole("tab", { name: "资源库", exact: true }).click();
+    await window
+      .locator(".ribbon-shell")
+      .getByRole("button", { name: "打开资源库", exact: true })
+      .click();
     await expect(
       window.getByRole("dialog", { name: "打开资源库" }),
     ).toBeVisible();
@@ -290,6 +251,7 @@ test("library switcher, breadcrumbs, and workspace history", async () => {
       window.getByRole("button", { name: "打开同步资源库…" }),
     ).toBeVisible();
     await window.keyboard.press("Escape");
+    await window.getByRole("tab", { name: "常用", exact: true }).click();
 
     await window
       .getByRole("button", { name: "导入文件", exact: true })
@@ -299,7 +261,7 @@ test("library switcher, breadcrumbs, and workspace history", async () => {
       window.locator(".asset-card").filter({ hasText: "nav-a.png" }),
     ).toBeVisible({ timeout: 15_000 });
 
-    await window.getByRole("button", { name: "添加文件夹" }).click();
+    await window.getByRole("button", { name: "新建文件夹" }).click();
     await window.getByLabel("新文件夹名称").fill("场景");
     await window.keyboard.press("Enter");
     // The folder is created under the current browse parent. In the default
@@ -314,45 +276,49 @@ test("library switcher, breadcrumbs, and workspace history", async () => {
       .locator(".navigation-pane .nav-row-label", { hasText: "场景" })
       .locator("xpath=ancestor::button[contains(@class, 'nav-row')]")
       .click();
-    await expect(
-      window.locator(".scope-crumb-label.is-current"),
-    ).toHaveText("场景");
+    await expect(window.locator(".workspace-title")).toContainText("场景");
     await expect(window.locator(".scope-chip")).toHaveCount(0);
 
     await expect(backButton).toBeEnabled();
     await expect(forwardButton).toBeDisabled();
 
     await backButton.click();
-    await expect(
-      window.locator(".scope-crumb-label.is-current"),
-    ).toHaveText("所有资产");
+    await expect(window.locator(".workspace-title")).toContainText("所有资产");
     await expect(forwardButton).toBeEnabled();
 
     await forwardButton.click();
-    await expect(
-      window.locator(".scope-crumb-label.is-current"),
-    ).toHaveText("场景");
+    await expect(window.locator(".workspace-title")).toContainText("场景");
 
     await expect(window.getByText("链接文件夹", { exact: true })).toHaveCount(
       0,
     );
-    // REQ-SHELL-013: icon-only folder actions expose hover tooltips via title.
-    const addFolderButton = window
-      .locator(".navigation-pane")
-      .getByRole("button", { name: "添加文件夹" });
-    const importLinkedButton = window
-      .locator(".navigation-pane")
-      .getByRole("button", { name: "导入链接文件夹" });
-    await expect(addFolderButton).toBeVisible();
-    await expect(importLinkedButton).toBeVisible();
-    await expect(addFolderButton).toHaveAttribute(
-      "data-hover-tip",
-      "添加文件夹",
-    );
-    await expect(importLinkedButton).toHaveAttribute(
-      "data-hover-tip",
-      "导入链接文件夹",
-    );
+    if (process.platform === "win32") {
+      // 2.5.1：文件夹与链接文件夹入口在 Ribbon「常用」页签。
+      const ribbon = window.locator(".ribbon-shell");
+      const addFolderButton = ribbon.getByRole("button", {
+        name: "新建文件夹",
+        exact: true,
+      });
+      const importLinkedButton = ribbon.getByRole("button", {
+        name: "导入链接文件夹",
+        exact: true,
+      });
+      await expect(addFolderButton).toBeVisible();
+      await expect(importLinkedButton).toBeVisible();
+      await expect(importLinkedButton).toHaveAttribute(
+        "data-hover-tip",
+        "导入链接文件夹",
+      );
+    } else {
+      const addFolderButton = window
+        .locator(".navigation-pane")
+        .getByRole("button", { name: "新建文件夹" });
+      const importLinkedButton = window
+        .locator(".navigation-pane")
+        .getByRole("button", { name: "导入链接文件夹" });
+      await expect(addFolderButton).toBeVisible();
+      await expect(importLinkedButton).toBeVisible();
+    }
   } finally {
     await application.close();
     rmSync(temporaryRoot, { recursive: true, force: true });

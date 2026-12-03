@@ -55,7 +55,7 @@ test('pastes a Main-owned clipboard image into the current folder and collection
     await window.getByRole("textbox", { name: "名称" }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
 
-    await window.getByRole('button', { name: '添加文件夹' }).click();
+    await window.getByRole('button', { name: '新建文件夹' }).click();
     await window.getByLabel("新文件夹名称").fill('项目');
     await window.keyboard.press("Enter");
     await sidebarFolderRow(window, '项目').click();

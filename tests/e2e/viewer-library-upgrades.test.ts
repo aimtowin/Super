@@ -5,7 +5,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import AdmZip from 'adm-zip';
 import type { SuperLibraryApi } from '../../src/shared/library-api';
-import { resolveElectronExecutablePath, dismissQuickStart } from './electron-test-helpers';
+import {resolveElectronExecutablePath, dismissQuickStart, openAppSettings } from './electron-test-helpers';
 
 test.describe.configure({ timeout: 180_000 });
 test('real viewer: Markdown, readonly ZIP, custom covers, proximity chrome and fullscreen navigation/deletion', async () => {
@@ -131,7 +131,7 @@ test('real viewer: Markdown, readonly ZIP, custom covers, proximity chrome and f
       const result = await (window as unknown as { super: { library: SuperLibraryApi } }).super.library.refreshAssets({ libraryId });
       if (!result.ok) throw Error(result.error.message);
     }, folder.libraryId);
-    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await openAppSettings(page);
     const settings = page.getByRole('dialog', { name: '通用设置' });
     await settings.getByRole('tab', { name: '浏览', exact: true }).click();
     await expect(settings.getByRole('radio', { name: '靠近边缘显示', exact: true })).toHaveAttribute('aria-checked', 'true');
@@ -140,7 +140,7 @@ test('real viewer: Markdown, readonly ZIP, custom covers, proximity chrome and f
     await settings.getByRole('button', { name: '关闭', exact: true }).click();
     await expect(page.locator('.asset-card').filter({ hasText: 'missing.png' })).toHaveCount(0);
     await expect(page.locator('.asset-card').filter({ hasText: 'live.png' })).toHaveCount(0);
-    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await openAppSettings(page);
     await settings.getByRole('tab', { name: '浏览', exact: true }).click();
     await hideMissing.click(); await expect(hideMissing).not.toBeChecked();
     await settings.getByRole('button', { name: '关闭', exact: true }).click();

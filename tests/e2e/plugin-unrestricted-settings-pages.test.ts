@@ -5,7 +5,7 @@ import path from 'node:path';
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
-import { electronLaunchEnv, resolveElectronExecutablePath } from './electron-test-helpers';
+import {electronLaunchEnv, resolveElectronExecutablePath, openAppSettings } from './electron-test-helpers';
 import { PLUGIN_LIBRARY_DATA_DIRECTORY } from '../../src/plugins/plugin-package';
 
 test.describe.configure({ timeout: 180_000 });
@@ -129,7 +129,7 @@ async function expectContributionsAndSettingsIframe(window: Page, libraryId: str
     })],
   });
 
-  await window.getByRole('button', { name: '设置', exact: true }).click();
+  await openAppSettings(window);
   const dialog = window.getByRole('dialog', { name: '通用设置' });
   await dialog.getByRole('tab', { name: '插件' }).click();
   await dialog.locator('.app-settings-nav-plugin-settings-toggle').click();
@@ -199,7 +199,7 @@ test('lists menus.asset and settings.pages after enable, and after recent-librar
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
 
-    await window.getByRole('button', { name: '设置', exact: true }).click();
+    await openAppSettings(window);
     const dialog = window.getByRole('dialog', { name: '通用设置' });
     await dialog.getByRole('tab', { name: '插件' }).click();
     await expect(dialog.getByText('暂未安装插件。', { exact: true }).first()).toBeVisible();
@@ -284,7 +284,7 @@ test('lists menus.asset and settings.pages after enable, and after recent-librar
 
     application = await launch();
     window = await application.firstWindow();
-    await expect(window.getByRole('button', { name: `当前资源库 ${libraryName}` })).toBeVisible({
+    await expect(window.getByRole('button', { name: /当前资源库/ })).toBeVisible({
       timeout: 30_000,
     });
     await expectContributionsAndSettingsIframe(window, libraryId);

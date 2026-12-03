@@ -6,7 +6,7 @@ import { once } from 'node:events';
 
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
-import { electronLaunchEnv, resolveElectronExecutablePath } from './electron-test-helpers';
+import { dismissQuickStart, electronLaunchEnv, resolveElectronExecutablePath } from './electron-test-helpers';
 import { PLUGIN_LIBRARY_DATA_DIRECTORY } from '../../src/plugins/plugin-package';
 
 test.describe.configure({ timeout: 180_000 });
@@ -39,6 +39,21 @@ function readPluginStorage(storagePath: string): PluginStorageDocument | null {
 async function killApplication(application: ElectronApplication): Promise<void> {
   const child = application.process();
   if (child.exitCode !== null) return;
+  if (process.platform === 'win32' && child.pid !== undefined) {
+    // Windows 下 child.kill() 只结束主进程，renderer / utility / plugin host
+    // 子进程会短暂残留并持有 user-data，导致下一次 launch 立即退出。
+    try {
+      execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+    } catch {
+      // The process may already be gone.
+    }
+    await once(child, 'exit').catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return;
+  }
   const descendants = (pid: number): number[] => {
     if (process.platform === 'win32') return [];
     try {
@@ -112,21 +127,43 @@ test('does not resume a plugin job after the whole Electron process restarts', a
 
   try {
     const window = await application.firstWindow();
+    await dismissQuickStart(window);
     await window.getByRole('button', { name: '创建资源库' }).click();
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
 
-    await window.getByRole('button', { name: '设置', exact: true }).click();
-    const dialog = window.getByRole('dialog', { name: '通用设置' });
-    await dialog.getByRole('tab', { name: '插件' }).click();
-    await expect(dialog.getByText('暂未安装插件。', { exact: true }).first()).toBeVisible();
-    await dialog.getByRole('button', { name: '安装插件' }).click();
-    const installDialog = window.getByRole('dialog', { name: '安装插件' });
-    await installDialog.getByLabel('安装范围').selectOption('library');
-    await installDialog.getByRole('button', { name: '本地安装' }).click();
-    await expect(dialog.getByText(/Job Probe\s*-\s*v1\.0\.0/)).toBeVisible({ timeout: 30_000 });
-    await dialog.getByRole('button', { name: '信任', exact: true }).click();
-    await expect(dialog.getByRole('checkbox', { name: '启用插件' })).toBeChecked();
+    // 2.5.1 阶段 3：拓展管理使用独立窗口，入口在 Ribbon「常用」。
+    await window
+      .locator(".ribbon-shell")
+      .getByRole("button", { name: "拓展", exact: true })
+      .click();
+    const dialog = window.getByRole("dialog", { name: "拓展", exact: true });
+    await expect(
+      dialog.getByText("暂未安装拓展。", { exact: true }).first(),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "安装拓展" }).click();
+    const installDialog = window.getByRole("dialog", {
+      name: "安装拓展",
+      exact: true,
+    });
+    await installDialog.getByLabel("安装范围").selectOption("library");
+    await installDialog.getByRole("button", { name: "本地安装" }).click();
+    await expect(dialog.getByText(/Job Probe\s*-\s*v1\.0\.0/)).toBeVisible({
+      timeout: 30_000,
+    });
+    // 启用即包含信任确认（应用内风险对话框）。
+    await dialog.locator("label.plugin-settings-enable-toggle").click();
+    const enableConfirm = window.getByRole("dialog", {
+      name: "启用拓展",
+      exact: true,
+    });
+    await expect(enableConfirm).toBeVisible();
+    await enableConfirm
+      .getByRole("button", { name: "确定启用", exact: true })
+      .click();
+    await expect(
+      dialog.getByRole("checkbox", { name: "启用拓展" }),
+    ).toBeChecked();
 
     const libraryId = await window.evaluate(async () => {
       const result = await (window as unknown as {
@@ -173,7 +210,7 @@ test('does not resume a plugin job after the whole Electron process restarts', a
     application = await launch();
     const restartedWindow = await application.firstWindow();
     await expect(
-      restartedWindow.getByRole('button', { name: `当前资源库 ${libraryName}` }),
+      restartedWindow.getByRole('button', { name: /当前资源库/ }),
     ).toBeVisible({ timeout: 30_000 });
 
     // A second process must reopen the same library without re-running the

@@ -9,7 +9,6 @@ import {
   GeneralSettingsPage,
 } from "./AppSettingsPages";
 import { McpSettingsPage } from "./McpSettingsPage";
-import { PluginSettingsPage } from "./PluginSettingsPage";
 import { SyncSettingsPage, type SyncServerSettingsCallbacks } from "./SyncSettingsPage";
 import {
   PluginSettingsDetailPage,
@@ -27,6 +26,10 @@ import { useT } from "./i18n";
 import type { SuperPluginManagerApi } from "../shared/plugin-manager-api";
 import type { SuperMcpSettingsApi } from "../shared/mcp";
 import { DialogShell } from "./ui/patterns";
+import type {
+  ModuleVisibilityModuleId,
+  ModuleVisibilityPreferences,
+} from "./module-visibility-preferences";
 
 export interface AppSettingsDialogProps {
   open: boolean;
@@ -54,6 +57,11 @@ export interface AppSettingsDialogProps {
   libraryId?: string;
   mcpApi?: SuperMcpSettingsApi;
   syncServerCallbacks: SyncServerSettingsCallbacks;
+  moduleVisibility: ModuleVisibilityPreferences;
+  onToggleModule: (
+    moduleId: ModuleVisibilityModuleId,
+    visible: boolean,
+  ) => void;
 }
 
 /**
@@ -87,6 +95,8 @@ export function AppSettingsDialog({
   libraryId,
   mcpApi,
   syncServerCallbacks,
+  moduleVisibility,
+  onToggleModule,
 }: AppSettingsDialogProps): ReactNode {
   const t = useT();
   const [pluginSettingsPluginId, setPluginSettingsPluginId] = useState<string | null>(null);
@@ -196,7 +206,12 @@ export function AppSettingsDialog({
                 onToggleAutoDetectImageSequences={onToggleAutoDetectImageSequences}
               />
             ) : null}
-            {!showingPluginSettings && activeCategory === "appearance" ? <AppearanceSettingsPage /> : null}
+            {!showingPluginSettings && activeCategory === "appearance" ? (
+              <AppearanceSettingsPage
+                moduleVisibility={moduleVisibility}
+                onToggleModule={onToggleModule}
+              />
+            ) : null}
             {!showingPluginSettings && activeCategory === "browse" ? (
               <BrowseSettingsPage
                 canvasPrefs={canvasPrefs}
@@ -215,14 +230,6 @@ export function AppSettingsDialog({
               />
             ) : null}
             {!showingPluginSettings && activeCategory === "mcp" ? <McpSettingsPage api={mcpApi} onOpenAppLog={onOpenAppLog} /> : null}
-            {!showingPluginSettings && activeCategory === "plugins" ? (
-              <PluginSettingsPage
-                api={pluginApi}
-                libraryId={libraryId}
-                onOpenPluginSettings={openPluginSettings}
-                refreshKey={pluginSettingsRefreshToken}
-              />
-            ) : null}
             {!showingPluginSettings && activeCategory === "sync" ? (
               <SyncSettingsPage callbacks={syncServerCallbacks} />
             ) : null}

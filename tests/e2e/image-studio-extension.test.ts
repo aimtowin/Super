@@ -237,9 +237,8 @@ test('image studio installs 1.2.1, auto-updates to 1.2.2, unlocks and generates'
     if (await expandSidebar.isVisible()) await expandSidebar.click();
 
     await window.getByRole('button', { name: '拓展', exact: true }).click();
-    const settings = window.getByRole('dialog', { name: '通用设置' });
+    const settings = window.getByRole('dialog', { name: '拓展' });
     await expect(settings).toBeVisible();
-    await settings.getByRole('tab', { name: '拓展', exact: true }).click();
     await expect(settings.getByText('已更新 1 个拓展')).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => window.evaluate(async (libraryId) => {
       const plugins = (globalThis as typeof globalThis & { super: { plugins: SuperPluginManagerApi } }).super.plugins;

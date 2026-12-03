@@ -116,10 +116,10 @@ test("capture primary UI surfaces for the wave-3 UX audit", async () => {
     await window.getByRole("textbox", { name: "名称" }).fill("UX 审计");
     await shot(window, "02-create-library-dialog");
     await window.getByRole("button", { name: "创建", exact: true }).click();
-    await expect(window.getByRole("button", { name: "添加文件夹" })).toBeVisible({ timeout: 20_000 });
+    await expect(window.getByRole("button", { name: "新建文件夹" })).toBeVisible({ timeout: 20_000 });
 
     // Inline-create a folder (left in edit mode for the shot).
-    await window.getByRole("button", { name: "添加文件夹" }).click();
+    await window.getByRole("button", { name: "新建文件夹" }).click();
     const inlineInput = window.locator(".nav-inline-edit input");
     await expect(inlineInput).toBeVisible({ timeout: 5_000 });
     await shot(window, "03-inline-folder-create");

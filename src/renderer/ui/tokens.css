@@ -142,8 +142,7 @@
   --ui-border-width-focus: 2px;
 
   /* Typography */
-  --ui-font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial,
-    "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --ui-font-family: var(--font-ui);
   --ui-font-family-mono: "IBM Plex Mono", "SFMono-Regular", Consolas,
     "Liberation Mono", monospace;
   --ui-font-size-micro: calc(11px * var(--app-font-scale));
@@ -257,7 +256,5 @@
 /* Windows keeps the platform-specific font choice while inheriting every
    semantic size, color, geometry and layer token from the active theme. */
 :root[data-platform="windows"] {
-  --ui-font-family: "HarmonyOS Sans SC", "Segoe UI Variable", "Segoe UI",
-    "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC Variable", Arial,
-    sans-serif;
+  --ui-font-family: var(--font-ui);
 }

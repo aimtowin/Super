@@ -35,7 +35,7 @@ test('moves a managed asset to a real folder and exposes one visible undo', asyn
     await window.getByRole('button', { name: '创建资源库' }).click();
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
-    await window.getByRole('button', { name: '添加文件夹' }).click();
+    await window.getByRole('button', { name: '新建文件夹' }).click();
     await window.getByLabel('新文件夹名称').fill('Target');
     await window.keyboard.press('Enter');
     // 创建后自动进入新文件夹——回根再导入，让资产落在 Assets 根（测试
@@ -50,11 +50,11 @@ test('moves a managed asset to a real folder and exposes one visible undo', asyn
     await window.getByLabel('目标文件夹').selectOption({ label: 'Target (0)' });
     await window.getByRole('button', { name: '确认移动' }).click();
     await expect(window.locator('.workspace-notice')).toContainText('已移动 1 项资产');
-    await expect(window.getByRole('button', { name: '撤销' })).toBeVisible();
+    await expect(window.getByRole('button', { name: '撤销', exact: true })).toBeVisible();
     expect(existsSync(path.join(libraryPath, 'Assets', 'Target', 'move-me.png'))).toBe(true);
     expect(existsSync(path.join(libraryPath, 'Assets', 'move-me.png'))).toBe(false);
 
-    await window.getByRole('button', { name: '撤销' }).click();
+    await window.getByRole('button', { name: '撤销', exact: true }).click();
     await expect(window.locator('.workspace-notice')).toContainText('已撤回上一步操作（1 项）。');
     await expect(assetCard(window, 'move-me.png')).toBeVisible();
     expect(existsSync(path.join(libraryPath, 'Assets', 'move-me.png'))).toBe(true);

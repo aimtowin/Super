@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { ZipPreviewInput } from '../shared/zip-preview';
 
-import type { AiJobStatus, LibraryApiResult, LinkedAssetDeleteResult, MediaJobStatus, PluginJobStatus, PreviewResolution, RelinkAssetResult, SuperLibraryApi, SyncCapabilities, SyncReport } from '../shared/library-api';
+import type { AiJobStatus, LibraryApiResult, LibraryTreePreview, LinkedAssetDeleteResult, MediaJobStatus, PluginJobStatus, PreviewResolution, RelinkAssetResult, SuperLibraryApi, SyncCapabilities, SyncReport } from '../shared/library-api';
 import { summarizePluginJobs } from '../shared/plugin-job-status';
 import type { RecentLibraryEntry } from '../shared/recent-libraries';
 import type { AiApiFormat } from '../shared/ai-endpoints';
@@ -47,6 +47,7 @@ import {
   APP_UPDATE_COMPLETED_CHANNEL,
   APP_UPDATE_AVAILABLE_CHANNEL,
   REVEAL_APP_LOG_CHANNEL,
+  REVEAL_LIBRARY_PATH_CHANNEL,
   READ_APP_LOG_CHANNEL,
   SHOW_EDIT_CONTEXT_MENU_CHANNEL,
   SHELL_NOTIFY_CHANNEL,
@@ -127,6 +128,7 @@ import { pluginInstallProgressSchema, type PluginInstallProgress } from '../shar
 import {
   parseOpenExternalUrlResult,
   type RevealAppLogResult,
+  type RevealLibraryPathResult,
   type SuperShellApi,
   type ShellSwipeDirection,
 } from '../shared/external-url';
@@ -356,6 +358,36 @@ const library: SuperLibraryApi = Object.freeze({
     return { ok: true as const, value: result.library };
   },
 
+  async previewTree({ path }: { path: string }): Promise<LibraryApiResult<LibraryTreePreview>> {
+    const result = await request({ type: 'library.preview-tree.request', libraryPath: path });
+    if (!result.ok) return failure(result);
+    if (result.type !== 'library.tree-preview') {
+      throw new Error('Unexpected library-preview-tree response.');
+    }
+    return {
+      ok: true as const,
+      value: {
+        libraryPath: result.libraryPath,
+        displayName: result.displayName,
+        folders: result.folders,
+        linkedFolders: result.linkedFolders,
+      },
+    };
+  },
+  async deleteByPath({ path }: { path: string }): Promise<LibraryApiResult<{ libraryId: string; displayName: string }>> {
+    const result = await request({ type: 'library.delete-by-path.request', libraryPath: path });
+    if (!result.ok) return failure(result);
+    if (result.type !== 'library.deleted') {
+      throw new Error('Unexpected delete-library-by-path response.');
+    }
+    return {
+      ok: true as const,
+      value: {
+        libraryId: result.libraryId,
+        displayName: result.displayName,
+      },
+    };
+  },
   async forgetRecent({ path }: { path: string }): Promise<LibraryApiResult<{ path: string }>> {
     const result = await request({ type: 'library.forget-recent.request', libraryPath: path });
     if (!result.ok) return failure(result);
@@ -2461,6 +2493,29 @@ const e2eDiagnostics = Object.freeze({
   },
 });
 
+function parseRevealLibraryPathResult(input: unknown): RevealLibraryPathResult {
+  if (
+    typeof input === 'object' &&
+    input !== null &&
+    'ok' in input &&
+    (input as { ok: unknown }).ok === true
+  ) {
+    return { ok: true };
+  }
+  const code =
+    typeof input === 'object' && input !== null && 'code' in input && typeof (input as { code: unknown }).code === 'string'
+      ? (input as { code: string }).code
+      : 'shell_failure';
+  if (
+    code === 'unauthorized_sender' ||
+    code === 'malformed_request' ||
+    code === 'path_missing' ||
+    code === 'shell_failure'
+  ) {
+    return { ok: false, code };
+  }
+  return { ok: false, code: 'shell_failure' };
+}
 function parseRevealAppLogResult(input: unknown): RevealAppLogResult {
   if (
     typeof input === 'object' &&
@@ -2517,7 +2572,10 @@ const shell: SuperShellApi = Object.freeze({
     const result: unknown = await ipcRenderer.invoke(OPEN_EXTERNAL_URL_CHANNEL, { url });
     return parseOpenExternalUrlResult(result);
   },
-  async revealAppLog() {
+  async revealLibraryPath(pathValue: string) {
+    const result: unknown = await ipcRenderer.invoke(REVEAL_LIBRARY_PATH_CHANNEL, { path: pathValue });
+    return parseRevealLibraryPathResult(result);
+  },  async revealAppLog() {
     const result: unknown = await ipcRenderer.invoke(REVEAL_APP_LOG_CHANNEL);
     return parseRevealAppLogResult(result);
   },

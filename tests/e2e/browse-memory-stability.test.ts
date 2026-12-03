@@ -54,9 +54,7 @@ test('repeated forward/backward jumps reuse summaries without unbounded heap gro
     await page.getByRole('button', { name: '创建资源库', exact: true }).click();
     await page.getByRole('textbox', { name: '名称' }).fill('Memory fixture');
     await page.getByRole('button', { name: '创建', exact: true }).click();
-    await page.getByRole('button', { name: '主菜单' }).click();
-    await page.getByRole('menuitem', { name: '文件', exact: true }).hover();
-    await page.getByRole('menuitem', { name: '导入链接文件夹' }).click();
+    await page.getByRole("button", { name: "导入链接文件夹", exact: true }).click();
     await expect(page.getByRole('heading', { name: '后台媒体任务', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '关闭后台任务', exact: true }).click();
     await page.getByRole('button', { name: 'source', exact: true }).click();

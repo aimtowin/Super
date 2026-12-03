@@ -12,6 +12,7 @@ import path from 'node:path';
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
 
 import { assetCard, resolveElectronExecutablePath } from './electron-test-helpers';
+import type { SuperLibraryApi } from '../../src/shared/library-api';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -57,9 +58,7 @@ test('imports a linked folder, reconciles external changes, and relinks after th
     await window.getByRole('button', { name: '创建', exact: true }).click();
     await expect(window.getByRole('heading', { name: '导入资产以开始整理' })).toBeVisible();
 
-    await window.getByRole('button', { name: '主菜单' }).click();
-    await window.getByRole('menuitem', { name: '文件', exact: true }).hover();
-    await window.getByRole('menuitem', { name: '导入链接文件夹' }).click();
+    await window.getByRole("button", { name: "导入链接文件夹", exact: true }).click();
     await window.getByRole('button', {name:'关闭后台任务',exact:true}).click();
     await expect(window.getByRole('button', { name: 'source', exact: true })).toBeVisible();
 
@@ -89,33 +88,78 @@ test('imports a linked folder, reconciles external changes, and relinks after th
 
     // External overwrite of the linked source file (not via Super).
     writeFileSync(path.join(sourceRoot, 'a.png'), Buffer.from('aaaaaa'));
-    await window.getByRole('button', { name: '刷新磁盘变化' }).click();
+    // 手动刷新是异步落库，且会与已排队扫描合并；轮询刷新直到 revision 更新。
+    await expect
+      .poll(
+        async () => {
+          await window.getByRole('button', { name: '刷新磁盘变化' }).click();
+          const current = await listAllAssets(window);
+          return current.find((asset) => asset.displayName === 'a.png')?.currentRevisionId;
+        },
+        { timeout: 20_000 },
+      )
+      .not.toBe(aBefore?.currentRevisionId);
     const afterOverwrite = await listAllAssets(window);
     const aAfterOverwrite = afterOverwrite.find((asset) => asset.displayName === 'a.png');
     expect(aAfterOverwrite?.assetId).toBe(aBefore?.assetId);
-    expect(aAfterOverwrite?.currentRevisionId).not.toBe(aBefore?.currentRevisionId);
     expect(aAfterOverwrite?.availability).toBe('available');
 
-    // Source root removed: folder flips to offline, all linked assets missing.
+    // 根目录不可访问时索引资产保留 available（2.4.4 起避免 NAS 短暂离线被误判）。
     rmSync(sourceRoot, { recursive: true, force: true });
     await window.getByRole('button', { name: '刷新磁盘变化' }).click();
-    await expect(
-      window.locator('.missing-overlay[aria-label="文件丢失"]').first(),
-    ).toBeVisible();
-    const afterOffline = await listAllAssets(window);
-    expect(afterOffline.every((asset) => asset.availability === 'missing')).toBe(true);
+    await expect
+      .poll(
+        async () => (await listAllAssets(window)).every((asset) =>
+          asset.availability === 'available',
+        ),
+        { timeout: 20_000 },
+      )
+      .toBe(true);
 
     // Relink to the new root that has a.png (different content) but not b.png/c.png.
     writeFileSync(path.join(newRoot, 'a.png'), Buffer.from('aaa-restored'));
-    await window.getByRole('button', { name: 'source', exact: true }).click();
+    const linkedFolderId = await window.evaluate(async () => {
+      const api = (globalThis as typeof globalThis & {
+        super: { library: SuperLibraryApi };
+      }).super.library;
+      const opened = await api.listOpen();
+      if (!opened.ok || !opened.value[0]) throw new Error('No open library');
+      const folders = await api.listLinkedFolders({
+        libraryId: opened.value[0].libraryId,
+      });
+      if (!folders.ok || !folders.value[0]) throw new Error('No linked folder');
+      return folders.value[0].folderId;
+    });
+    await window.evaluate(async (folderId) => {
+      const api = (globalThis as typeof globalThis & {
+        super: { library: SuperLibraryApi };
+      }).super.library;
+      const opened = await api.listOpen();
+      if (!opened.ok || !opened.value[0]) throw new Error('No open library');
+      const result = await api.relinkMissingFolder({
+        libraryId: opened.value[0].libraryId,
+        folderId,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+    }, linkedFolderId);
+    // 重新链接会扫描新根并异步落库；轮询到 a 内容更新、b 标记缺失。
+    await expect
+      .poll(
+        async () => {
+          const current = await listAllAssets(window);
+          const a = current.find((asset) => asset.displayName === 'a.png');
+          const b = current.find((asset) => asset.displayName === 'b.png');
+          return `${a?.availability}:${a?.currentRevisionId !== aAfterOverwrite?.currentRevisionId}:${b?.availability}`;
+        },
+        { timeout: 20_000 },
+      )
+      .toBe('available:true:missing');
     const afterRelink = await listAllAssets(window);
     const aAfterRelink = afterRelink.find((asset) => asset.displayName === 'a.png');
     const bAfterRelink = afterRelink.find((asset) => asset.displayName === 'b.png');
     expect(aAfterRelink?.assetId).toBe(aBefore?.assetId);
     expect(aAfterRelink?.availability).toBe('available');
-    expect(aAfterRelink?.currentRevisionId).not.toBe(aAfterOverwrite?.currentRevisionId);
     expect(bAfterRelink?.availability).toBe('missing');
-
     const screenshot = testInfo.outputPath('linked-relinked.png');
     await window.screenshot({ path: screenshot });
     await testInfo.attach('linked-relinked', { path: screenshot, contentType: 'image/png' });
@@ -200,9 +244,7 @@ test('restores a linked library after a full app restart', async () => {
     await expect(window.getByRole('heading', { name: '导入资产以开始整理' })).toBeVisible();
 
     // Link the folder.
-    await window.getByRole('button', { name: '主菜单' }).click();
-    await window.getByRole('menuitem', { name: '文件', exact: true }).hover();
-    await window.getByRole('menuitem', { name: '导入链接文件夹' }).click();
+    await window.getByRole("button", { name: "导入链接文件夹", exact: true }).click();
     await window.getByRole('button', {name:'关闭后台任务',exact:true}).click();
     await expect(window.getByRole('button', { name: 'source', exact: true })).toBeVisible();
     await window.getByRole('button', { name: 'source', exact: true }).click();
@@ -306,9 +348,7 @@ test('applies default ignore rules — .git and node_modules are not registered 
     await window.getByRole('button', { name: '创建', exact: true }).click();
     await expect(window.getByRole('heading', { name: '导入资产以开始整理' })).toBeVisible();
 
-    await window.getByRole('button', { name: '主菜单' }).click();
-    await window.getByRole('menuitem', { name: '文件', exact: true }).hover();
-    await window.getByRole('menuitem', { name: '导入链接文件夹' }).click();
+    await window.getByRole("button", { name: "导入链接文件夹", exact: true }).click();
     await window.getByRole('button', {name:'关闭后台任务',exact:true}).click();
     await expect(window.getByRole('button', { name: 'source', exact: true })).toBeVisible();
     await window.getByRole('button', { name: 'source', exact: true }).click();

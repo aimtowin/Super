@@ -100,6 +100,21 @@ export type RevealAppLogResult =
   | { ok: true }
   | { ok: false; code: 'unauthorized_sender' | 'log_missing' | 'shell_failure' };
 
+/**
+ * Renderer → Main：在系统文件管理器中定位资源库目录。
+ * 只接受绝对路径且目录必须存在；失败时回传公开错误码而不是路径细节。
+ */
+export type RevealLibraryPathResult =
+  | { ok: true }
+  | {
+      ok: false;
+      code:
+        | 'unauthorized_sender'
+        | 'malformed_request'
+        | 'path_missing'
+        | 'shell_failure';
+    };
+
 export interface SuperShellApi {
   /** 打开外部 HTTP(S) 链接；失败时返回公开错误码（不含 URL）。 */
   openExternalUrl(url: string): Promise<OpenExternalUrlResult>;
@@ -108,6 +123,12 @@ export interface SuperShellApi {
    * Does not expose the path string to the renderer.
    */
   revealAppLog(): Promise<RevealAppLogResult>;
+  /**
+   * Reveal an existing library directory in the OS file manager. Main validates
+   * that the path is absolute and the directory exists; renderer never reads
+   * the filesystem itself.
+   */
+  revealLibraryPath(path: string): Promise<RevealLibraryPathResult>;
   /**
    * Read recent, already-redacted entries from the Main-owned app log. An
    * optional Automation Execution/log ID narrows diagnostics to one run.

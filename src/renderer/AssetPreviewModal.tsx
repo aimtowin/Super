@@ -69,6 +69,10 @@ import { isMacPlatform } from "./commands/command-types";
 import { isSolidWorksExtension } from "../shared/media-formats";
 import { isMarkdownName } from './MarkdownPreview';
 import { ZipViewerSurface } from './ZipViewerSurface';
+import {
+  ViewerThumbnailStrip,
+  type ViewerThumbnailItem,
+} from './ViewerThumbnailStrip';
 
 // The 3D scene composer is ~700 KB and the PDF surface is only needed once the
 // viewer opens. Keeping them out of the startup module graph removes both from
@@ -98,6 +102,14 @@ interface AssetPreviewModalProps {
   onInfoNotice?: (message: string) => void;
   pluginApi?: SuperPluginManagerApi;
   pluginContributionRefreshKey?: string | null;
+  /**
+   * 2.5.1 阶段 6：图片 / 视频 / 图像序列查看器底部的单行缩略图轨道。
+   * 条目顺序由调用方按当前浏览结果提供；未提供时不渲染。
+   */
+  gallery?: {
+    items: readonly ViewerThumbnailItem[];
+    onSelect: (assetId: string) => void;
+  };
 }
 
 export type AssetPreviewModalHandle = {
@@ -187,6 +199,7 @@ export const AssetPreviewModal = forwardRef<
     onInfoNotice,
     pluginApi,
     pluginContributionRefreshKey = null,
+    gallery,
   },
   ref,
 ) {
@@ -852,6 +865,14 @@ export const AssetPreviewModal = forwardRef<
     Boolean(asset.sequence) ||
     asset.mediaType === "image" ||
     asset.mediaType === "video";
+  const isMediaGalleryViewer = viewerTransformable;
+  const galleryKindClass = asset.sequence
+    ? " is-sequence-gallery"
+    : asset.mediaType === "video"
+      ? " is-video-gallery"
+      : asset.mediaType === "image"
+        ? " is-image-gallery"
+        : "";
   const fitShortcut = viewerTransformable ? "Numpad ." : undefined;
   const copyShortcut = isMacPlatform(navigator.userAgent) ? "⌘C" : "Ctrl+C";
 
@@ -963,7 +984,7 @@ export const AssetPreviewModal = forwardRef<
   return (
     <ViewerSurface
       aria-label={t("preview.viewPage", { name: asset.displayName })}
-      className={`workspace-viewer${chromeIdle ? " is-chrome-idle" : ""}${isTextViewer ? " is-text-viewer" : ""}${isDocumentViewer ? " is-document-viewer" : ""}`}
+      className={`workspace-viewer${chromeIdle ? " is-chrome-idle" : ""}${isTextViewer ? " is-text-viewer" : ""}${isDocumentViewer ? " is-document-viewer" : ""}${isMediaGalleryViewer ? " is-gallery-viewer" + galleryKindClass : ""}`}
       onContextMenu={(event) => {
         if (!viewerContextMenuAvailable) return;
         event.preventDefault();
@@ -1284,6 +1305,14 @@ export const AssetPreviewModal = forwardRef<
             pluginApi={pluginApi}
             refreshKey={pluginContributionRefreshKey}
           />
+          {isMediaGalleryViewer && gallery && gallery.items.length > 0 ? (
+            <ViewerThumbnailStrip
+              activeAssetId={asset.assetId}
+              ariaLabel={t("preview.thumbnailStrip")}
+              items={gallery.items}
+              onSelect={gallery.onSelect}
+            />
+          ) : null}
           {!isTextViewer ? (
             <>
               <button

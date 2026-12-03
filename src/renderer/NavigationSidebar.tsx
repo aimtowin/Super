@@ -52,12 +52,8 @@ import {
   managedFolderIdsWithChildren,
 } from "./unified-directory-nav";
 import {
-  isAllAssetsNavActive,
   isManagedFolderNavActive,
   isPluginSidebarViewNavActive,
-  isRootFolderNavActive,
-  isTagManagementNavActive,
-  isTrashNavActive,
 } from "./browse-nav-active";
 import {
   loadNavTreePreferences,
@@ -134,7 +130,11 @@ function NavRow({
     title && title !== label ? `${label} — ${title}` : label;
 
   return (
-    <div className="nav-tree-row">
+    <div
+      className="nav-tree-row"
+      data-nav-depth={depth}
+      style={{ "--nav-depth": depth } as React.CSSProperties}
+    >
       {disclosure ?? <span className="nav-disclosure-spacer" aria-hidden="true" />}
       <button
         className={`nav-row${active ? " is-active" : ""}${dropActive ? " is-drop-target" : ""}`}
@@ -150,7 +150,6 @@ function NavRow({
         onDrop={onDrop}
         onDragEnter={onDragEnter}
         onDragLeave={onDragLeave}
-        style={{ paddingLeft: 7 + depth * 14 }}
         title={hoverTitle}
         type="button"
       >
@@ -235,9 +234,13 @@ function InlineFolderEditRow({
   }, [commitOnce]);
 
   return (
-    <div className="nav-tree-row">
+    <div
+      className="nav-tree-row"
+      data-nav-depth={depth}
+      style={{ "--nav-depth": depth } as React.CSSProperties}
+    >
       <span className="nav-disclosure-spacer" aria-hidden="true" />
-      <div className="nav-inline-edit" style={{ paddingLeft: 7 + depth * 14 }}>
+      <div className="nav-inline-edit">
       <Icon name="folder" size={15} />
       <input
         aria-invalid={state.error ? true : undefined}
@@ -351,9 +354,13 @@ function InlineCollectionEditRow({
   }, [commitOnce]);
 
   return (
-    <div className="nav-tree-row">
+    <div
+      className="nav-tree-row"
+      data-nav-depth={depth}
+      style={{ "--nav-depth": depth } as React.CSSProperties}
+    >
       <span className="nav-disclosure-spacer" aria-hidden="true" />
-      <div className="nav-inline-edit" style={{ paddingLeft: 7 + depth * 14 }}>
+      <div className="nav-inline-edit">
         <Icon name="collection" size={15} />
         <input
           aria-label={ariaLabel ?? t("nav.newCollection")}
@@ -577,6 +584,17 @@ function Section({
 export interface NavigationSidebarProps {
   /** Optional shell controls rendered in the Obsidian-style lower-left footer. */
   footer?: ReactNode;
+  /**
+   * 2.5.1 阶段 2：模块显隐偏好（应用全局）。缺省可见，隐藏只影响外观，
+   * 未显示的模块继续保留其数据、展开状态和快捷键入口。
+   */
+  showDirectoryTree?: boolean;
+  showCollections?: boolean;
+  /** 2.5.1 阶段 5：目录排序由上侧边栏 Ribbon 控制，状态提升到 App。 */
+  sortOrder?: SidebarSort;
+  onSortOrderChange?: (sort: SidebarSort) => void;
+  /** Ribbon「筛选目录树」把焦点移回本侧栏过滤框。 */
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
   // --- Library connection ---
   library: RendererLibrarySummary | null;
 
@@ -589,14 +607,8 @@ export interface NavigationSidebarProps {
   activeTagId: string | null;
   activeCollectionId: string | null;
   activeSmartCollectionId: string | null;
-  showIgnoredItems: boolean;
-  onToggleShowIgnoredItems: () => void;
 
   // --- Data ---
-  allAssetCount: number;
-  /** Assets stored directly under the library root (distinct from all assets). */
-  rootAssetCount: number;
-  trashedAssetCount: number;
   folders: ManagedFolderSummary[];
   collections: CollectionSummary[];
   collectionTree: Map<string | null, CollectionSummary[]>;
@@ -616,11 +628,6 @@ export interface NavigationSidebarProps {
   onSetDraggedCollectionId: (id: string | null) => void;
 
   // --- Navigation callbacks ---
-  onChooseAllAssets: () => void;
-  onEnterTrash: () => void;
-  onTrashContextMenu?: (event: React.MouseEvent) => void;
-  onEnterTagManagement: () => void;
-  onOpenExtensions?: () => void;
   onChoosePluginSidebarView?: (viewId: string) => void;
   onChooseFolder: (folderId: string) => void;
   onResetFolderCreateParent: () => void;
@@ -651,8 +658,6 @@ export interface NavigationSidebarProps {
   ) => void;
   /** Canvas/sidebar folder selection for folder drag (Super-nno6). */
   selectedFolderIds: readonly string[];
-  onAssetsDroppedOnTrash: (assetIds: string[]) => void;
-  onFoldersDroppedOnTrash: (folderIds: string[]) => void;
   onAssetsDroppedOnCollection: (
     collectionId: string,
     assetIds: string[],
@@ -662,7 +667,6 @@ export interface NavigationSidebarProps {
   onManagedAssetCopyModeChange?: (copyMode: boolean) => void;
 
   // --- Linked folder actions ---
-  onImportFolderAsLinked: () => void;
   onRelinkFolder: (folderId: string) => void;
   onConvertLinkedDialog: (dialog: {
     folderId: string;
@@ -679,9 +683,6 @@ export interface NavigationSidebarProps {
   onInlineCollectionRenameChange: (value: string) => void;
   onInlineCollectionRenameCommit: () => void | Promise<void>;
   onInlineCollectionRenameCancel: () => void;
-  // --- Folder creation entry (sidebar 「+」; opens the inline edit row) ---
-  onAddFolder: () => void;
-  onBatchCreateFolders?: () => void;
   /** SMART-007: open sidebar inline smart-collection name row. */
   onAddSmartCollection: () => void;
   /** AI-assisted smart search keeps the manual rule builder available. */
@@ -733,11 +734,16 @@ export interface NavigationSidebarProps {
 export function NavigationSidebar(props: NavigationSidebarProps) {
   const t = useT();
   const [sidebarQuery, setSidebarQuery] = useState('');
-  const [sidebarSort, setSidebarSort] = useState<SidebarSort>(() => {
+  const [localSidebarSort, setLocalSidebarSort] = useState<SidebarSort>(() => {
     try { const stored = localStorage.getItem('super.sidebar-sort.v1'); return stored === 'name-asc' || stored === 'name-desc' ? stored : 'manual'; } catch { return 'manual'; }
   });
   const {
     footer,
+    showDirectoryTree = true,
+    showCollections = true,
+    sortOrder,
+    onSortOrderChange,
+    searchInputRef,
     library,
     assetScope,
     showTrash,
@@ -747,11 +753,6 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
     activeTagId,
     activeCollectionId,
     activeSmartCollectionId,
-    showIgnoredItems,
-    onToggleShowIgnoredItems,
-    allAssetCount,
-    rootAssetCount,
-    trashedAssetCount,
     folders,
     collections,
     collectionTree,
@@ -763,11 +764,6 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
     inlineCollectionRename,
     draggedCollectionId,
     onSetDraggedCollectionId,
-    onChooseAllAssets,
-    onEnterTrash,
-    onTrashContextMenu,
-    onEnterTagManagement,
-    onOpenExtensions,
     onChoosePluginSidebarView,
     onChooseFolder,
     onResetFolderCreateParent,
@@ -780,11 +776,8 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
     onAssetsDroppedOnFolder,
     onFoldersDroppedOnFolder,
     selectedFolderIds,
-    onAssetsDroppedOnTrash,
-    onFoldersDroppedOnTrash,
     onAssetsDroppedOnCollection,
     onManagedAssetCopyModeChange,
-    onImportFolderAsLinked,
     onRelinkFolder,
     onConvertLinkedDialog,
     onAddCollection,
@@ -795,8 +788,6 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
     onInlineCollectionRenameChange,
     onInlineCollectionRenameCommit,
     onInlineCollectionRenameCancel,
-    onAddFolder,
-    onBatchCreateFolders,
     onAddSmartCollection,
     onOpenAiSmartSearch,
     inlineFolderEdit,
@@ -812,6 +803,17 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
     onImportDroppedFiles,
     onCopyManagedToLinked,
   } = props;
+
+  // 2.5.1 阶段 5：排序可由上侧边栏 Ribbon 控制；未提供时保持侧栏本地状态。
+  const sidebarSort = sortOrder ?? localSidebarSort;
+  const setSidebarSort = (value: SidebarSort) => {
+    if (onSortOrderChange) {
+      onSortOrderChange(value);
+      return;
+    }
+    setLocalSidebarSort(value);
+    try { localStorage.setItem('super.sidebar-sort.v1', value); } catch { /* Session still works when storage is unavailable. */ }
+  };
 
   const { appearances: emojiIcons, save: saveEmoji } = useSidebarEmoji(library?.libraryId);
   const [emojiTarget, setEmojiTarget] = useState<{
@@ -1518,121 +1520,11 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
     >
       <nav className="navigation-scroll">
         <div className="sidebar-discovery-controls">
-          <input className="text-field" type="search" aria-label={t("localUpgrade.sidebarSearch")} placeholder={t("localUpgrade.sidebarSearch")} value={sidebarQuery} onChange={event => setSidebarQuery(event.target.value)} />
-          <select className="text-field" aria-label={t("localUpgrade.sidebarSort")} value={sidebarSort} onChange={event => { const value = event.target.value as SidebarSort; setSidebarSort(value); try { localStorage.setItem('super.sidebar-sort.v1', value); } catch { /* Session still works when storage is unavailable. */ } }}>
+          <input className="text-field" type="search" aria-label={t("localUpgrade.sidebarSearch")} placeholder={t("localUpgrade.sidebarSearch")} ref={searchInputRef} value={sidebarQuery} onChange={event => setSidebarQuery(event.target.value)} />
+          <select className="text-field" aria-label={t("localUpgrade.sidebarSort")} value={sidebarSort} onChange={event => { setSidebarSort(event.target.value as SidebarSort); }}>
             <option value="manual">{t("localUpgrade.manualSort")}</option><option value="name-asc">{t("localUpgrade.nameAsc")}</option><option value="name-desc">{t("localUpgrade.nameDesc")}</option>
           </select>
         </div>
-        <NavRow
-          active={library ? isAllAssetsNavActive(browseNavFlags) : true}
-          count={library ? allAssetCount : undefined}
-          disabled={!library}
-          icon="grid"
-          label={t("scope.allAssets")}
-          onClick={() => void onChooseAllAssets()}
-          {...(library
-            ? assetFolderDropHandlers("root", null)
-            : {
-                onDragOver: onExternalDragOver,
-                onDrop: (event: React.DragEvent<HTMLButtonElement>) =>
-                  onExternalDrop(event, null, undefined),
-            })}
-        />
-        <NavRow
-          active={Boolean(library && isRootFolderNavActive(browseNavFlags))}
-          count={library ? rootAssetCount : undefined}
-          disabled={!library}
-          icon="folder"
-          label={t("scope.rootFolder")}
-          onClick={() => void onChooseFolder("root")}
-          {...(library
-            ? assetFolderDropHandlers("root-assets", null)
-            : {
-                onDragOver: onExternalDragOver,
-                onDrop: (event: React.DragEvent<HTMLButtonElement>) =>
-                  onExternalDrop(event, null, undefined),
-              })}
-        />
-        <NavRow
-          active={Boolean(library && isTrashNavActive(browseNavFlags))}
-          count={trashedAssetCount || undefined}
-          disabled={!library}
-          icon="trash"
-          label={t("scope.trash")}
-          onClick={() => void onEnterTrash()}
-          onContextMenu={(event) => {
-            if (!library) return;
-            event.preventDefault();
-            onTrashContextMenu?.(event);
-          }}
-          dropActive={assetDropTarget === "trash"}
-          onDragEnter={(event) => {
-            if (
-              supportsManagedFolderDrag(event.dataTransfer) ||
-              supportsManagedAssetDrag(event.dataTransfer)
-            )
-              setAssetDropTarget("trash");
-          }}
-          onDragLeave={(event) => {
-            if (event.currentTarget.contains(event.relatedTarget as Node | null))
-              return;
-            setAssetDropTarget((current) =>
-              current === "trash" ? null : current,
-            );
-          }}
-          onDragOver={(event) => {
-            if (
-              supportsManagedFolderDrag(event.dataTransfer) ||
-              supportsManagedAssetDrag(event.dataTransfer)
-            ) {
-              // Trash is always a move/delete target; Option does not copy.
-              event.preventDefault();
-              event.dataTransfer.dropEffect = "move";
-              onManagedAssetCopyModeChange?.(false);
-            }
-          }}
-          onDrop={(event) => {
-            const folderIds = parseManagedFolderDrag(event.dataTransfer);
-            setAssetDropTarget(null);
-            if (folderIds && folderIds.length > 0) {
-              event.preventDefault();
-              onFoldersDroppedOnTrash(folderIds);
-              return;
-            }
-            const ids =
-              parseManagedAssetDrag(event.dataTransfer) ??
-              (getManagedAssetDragIds
-                ? [...(getManagedAssetDragIds() ?? [])]
-                : null) ??
-              null;
-            setAssetDropTarget(null);
-            if (ids && ids.length > 0) {
-              event.preventDefault();
-              onAssetsDroppedOnTrash(ids);
-              return;
-            }
-            const files = Array.from(event.dataTransfer.files);
-            if (files.length > 0 && onResolveManagedAssetDrop) {
-              event.preventDefault();
-              void onResolveManagedAssetDrop(files).then((resolvedIds) => {
-                if (resolvedIds.length > 0) onAssetsDroppedOnTrash(resolvedIds);
-              });
-            }
-          }}
-        />
-        <NavRow
-          active={Boolean(library && isTagManagementNavActive(browseNavFlags))}
-          disabled={!library}
-          icon="tag"
-          label={t("nav.tagManagement")}
-          onClick={() => onEnterTagManagement()}
-        />
-        <NavRow
-          disabled={onOpenExtensions === undefined}
-          icon="box"
-          label={t("nav.extensions")}
-          onClick={() => onOpenExtensions?.()}
-        />
         {pluginSidebarViews.map((view) => (
           <NavRow
             active={Boolean(library && isPluginSidebarViewNavActive(browseNavFlags, view.id))}
@@ -1643,29 +1535,23 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
             onClick={() => onChoosePluginSidebarView?.(view.id)}
           />
         ))}
-        <Section
-          title={t("nav.folders")}
-          titleAction={onResetFolderCreateParent}
-          titleActive={Boolean(library && assetScope === "root")}
-          titleDisabled={!library}
-          titleHint={t("nav.resetFolderCreateParent")}
-          action={library ? onAddFolder : undefined}
-          actionLabel={t("nav.addFolder")}
-          toggleAction={library ? onToggleShowIgnoredItems : undefined}
-          toggleActive={showIgnoredItems}
-          toggleLabel={t("nav.showIgnored")}
-          secondaryAction={library ? onImportFolderAsLinked : undefined}
-          secondaryLabel={t("nav.importLinkedFolder")}
-        >
-          {library ? (
-            <>
-              {onBatchCreateFolders && <button className="sidebar-batch-folders" type="button" onClick={onBatchCreateFolders}>{t("localUpgrade.batchFolders")}…</button>}
-              {renderDirectoryEntries()}
-            </>
-          ) : (
-            <p className="nav-empty">{t("nav.openLibraryFoldersHint")}</p>
-          )}
-        </Section>
+        {showDirectoryTree ? (
+          <Section
+            title={t("nav.folders")}
+            titleAction={onResetFolderCreateParent}
+            titleActive={Boolean(library && assetScope === "root")}
+            titleDisabled={!library}
+            titleHint={t("nav.resetFolderCreateParent")}
+          >
+            {library ? (
+              renderDirectoryEntries()
+            ) : (
+              <p className="nav-empty">{t("nav.openLibraryFoldersHint")}</p>
+            )}
+          </Section>
+        ) : null}
+        {showCollections ? (
+        <>
         <Section
           title={t("nav.collections")}
           onHeadingDragOver={event => {
@@ -1754,6 +1640,8 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
             <p className="nav-empty">{t("nav.openLibrarySmartHint")}</p>
           )}
         </Section>
+        </>
+        ) : null}
       </nav>
       {footer ? <div className="navigation-footer">{footer}</div> : null}
       {emojiTarget && emojiTarget.libraryId === library?.libraryId ? (

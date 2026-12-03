@@ -8,6 +8,7 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
+  statSync,
 } from "node:fs";
 
 import {
@@ -121,6 +122,7 @@ import {
   APP_UPDATE_COMPLETED_CHANNEL,
   APP_UPDATE_AVAILABLE_CHANNEL,
   REVEAL_APP_LOG_CHANNEL,
+  REVEAL_LIBRARY_PATH_CHANNEL,
   READ_APP_LOG_CHANNEL,
   SHOW_EDIT_CONTEXT_MENU_CHANNEL,
   SHELL_NOTIFY_CHANNEL,
@@ -229,6 +231,7 @@ import {
   resolveOpenExternalUrlTarget,
   type OpenExternalUrlResult,
   type RevealAppLogResult,
+  type RevealLibraryPathResult,
 } from "../shared/external-url";
 import { libraryExportDefaultName } from "../shared/library-export-name";
 import { parseReadAppLogRequest, type ReadAppLogResult } from "../shared/app-log";
@@ -289,6 +292,10 @@ import {
   rememberRecentLibrary,
   removeRecentLibrary,
 } from "./recent-libraries";
+import type {
+  RecentLibraryEntry,
+  RecentLibraryEntryView,
+} from "../shared/recent-libraries";
 import { AiQueueScheduler } from "./ai-queue-scheduler";
 import { aiSearchFailureReason, planAiSearch } from "./ai-search-planner";
 import {
@@ -674,6 +681,17 @@ function schedulePluginInputCaptureFlush(): void {
   }, 0);
 }
 let windowsTray: WindowsTrayController | undefined;
+
+function withRecentLibraryAvailability(entry: RecentLibraryEntry): RecentLibraryEntryView {
+  let available = false;
+  try {
+    available = statSync(entry.path).isDirectory();
+  } catch {
+    // 目录缺失或不可访问：保持 available=false，索引显示为不可用，
+    // 但历史记录本身保留，用户仍可重试或从列表移除。
+  }
+  return { ...entry, available };
+}
 
 function recentLibraryPath(): string {
   return path.join(app.getPath("userData"), "recent-library.json");
@@ -2621,6 +2639,10 @@ async function commandFor(
       return { type: "library.rename", libraryId: request.libraryId, displayName: request.displayName };
     case "library.delete-from-disk.request":
       return { type: "library.delete-from-disk", libraryId: request.libraryId };
+    case "library.preview-tree.request":
+      return { type: "library.preview-tree", libraryPath: request.libraryPath };
+    case "library.delete-by-path.request":
+      return { type: "library.delete-by-path", libraryPath: request.libraryPath };
     case "library.list.request":
       return { type: "library.list" };
     case "history.status.request":
@@ -4000,7 +4022,9 @@ async function handleLibraryRequest(input: unknown): Promise<RendererResult> {
         type: "library.recent-list",
         libraries: readRecentLibraryEntries(recentLibraryPath(), (error) => {
           logger?.error("recent-library.read", error);
-        }),
+        }).map((entry) => (
+          withRecentLibraryAvailability(entry)
+        )),
       } satisfies RendererResult;
     }
 
@@ -4569,6 +4593,30 @@ async function handleLibraryRequest(input: unknown): Promise<RendererResult> {
         type: "library.open",
         selectedLibraryPath: request.libraryPath,
       };
+    } else if (
+      request.type === "library.preview-tree.request" ||
+      request.type === "library.delete-by-path.request"
+    ) {
+      // 索引左列展开/删除只允许操作 Main 自己登记过的资源库路径。
+      const recentEntries = readRecentLibraryEntries(
+        recentLibraryPath(),
+        (error) => {
+          logger?.error("recent-library.read", error);
+        },
+      );
+      if (
+        !path.isAbsolute(request.libraryPath) ||
+        !recentEntries.some((entry) => entry.path === request.libraryPath)
+      ) {
+        return {
+          ok: false,
+          error: createPublicError("LIBRARY_NOT_FOUND"),
+        } satisfies RendererResult;
+      }
+      command =
+        request.type === "library.preview-tree.request"
+          ? { type: "library.preview-tree", libraryPath: request.libraryPath }
+          : { type: "library.delete-by-path", libraryPath: request.libraryPath };
     } else if (request.type === "asset.import-drop.request") {
       let sourceKind: "files" | "folder";
       try {
@@ -5971,6 +6019,25 @@ async function confirmDesktopAutomationFilePlan(
   return response.response === 1;
 }
 
+async function confirmCriticalLibraryDeletionByPath(libraryPath: string): Promise<boolean> {
+  const manager = criticalConfirmationWindowManager;
+  if (manager === undefined) return false;
+  const english = appLocale === 'en';
+  const displayName = path.basename(libraryPath) || libraryPath;
+  return manager.request({
+    title: english ? 'Confirm critical operation' : '确认危险操作',
+    heading: english ? 'Delete this library from disk?' : '从磁盘删除这个资源库？',
+    message: english
+      ? `The library “${displayName}” and its Super-managed directory will be permanently deleted.`
+      : `资源库“${displayName}”及其 Super 管理的目录将被永久删除。`,
+    detail: english
+      ? 'This cannot be undone. Linked-folder source directories are not included. This confirmation is required every time and cannot be remembered or bypassed by MCP permissions.'
+      : '此操作无法撤销。关联文件夹的源目录不会被删除。每次操作都必须确认；不能记住此决定，也不能通过 MCP 权限或“开启所有权限”绕过。',
+    cancelLabel: english ? 'Cancel' : '取消',
+    confirmLabel: english ? 'Delete from disk' : '从磁盘删除',
+  });
+}
+
 async function confirmCriticalLibraryDeletion(libraryId: string): Promise<boolean> {
   const manager = criticalConfirmationWindowManager;
   const client = workerClient;
@@ -6014,6 +6081,7 @@ async function confirmEnableAllMcpPermissions(label: string): Promise<boolean> {
 
 function criticalRendererRequest(request: RendererRequest): boolean {
   return request.type === 'library.delete-from-disk.request'
+    || request.type === 'library.delete-by-path.request'
     || request.type === 'folder.delete-from-disk.request'
     || request.type === 'asset.delete-from-disk.request'
     || request.type === 'asset.delete-permanent.request'
@@ -6024,6 +6092,9 @@ function criticalRendererRequest(request: RendererRequest): boolean {
 async function confirmCriticalRendererRequest(request: RendererRequest): Promise<boolean> {
   if (request.type === 'library.delete-from-disk.request') {
     return confirmCriticalLibraryDeletion(request.libraryId);
+  }
+  if (request.type === 'library.delete-by-path.request') {
+    return confirmCriticalLibraryDeletionByPath(request.libraryPath);
   }
   const manager = criticalConfirmationWindowManager;
   if (manager === undefined) return false;
@@ -8236,6 +8307,47 @@ async function startApplication(): Promise<void> {
     },
   );
 
+  // Renderer → Main: 资源库索引「在资源管理器中显示」。只接受已存在的绝对目录，
+  // 不把路径回传 Renderer，也不允许借它打开任意文件。
+  ipcMain.handle(
+    REVEAL_LIBRARY_PATH_CHANNEL,
+    (event, input: unknown): RevealLibraryPathResult => {
+      if (!mainWindow || event.sender !== mainWindow.webContents) {
+        logger?.info("ipc.reveal-library-path", "Rejected reveal-library-path request.", {
+          code: "unauthorized_sender",
+        });
+        return { ok: false, code: "unauthorized_sender" };
+      }
+      const requested =
+        typeof input === "object" && input !== null && "path" in input
+          ? (input as { path: unknown }).path
+          : undefined;
+      if (
+        typeof requested !== "string" ||
+        requested.length === 0 ||
+        !path.isAbsolute(requested)
+      ) {
+        return { ok: false, code: "malformed_request" };
+      }
+      let isDirectory: boolean;
+      try {
+        isDirectory = statSync(requested).isDirectory();
+      } catch {
+        logger?.info("ipc.reveal-library-path", "Library directory missing.", {
+          code: "path_missing",
+        });
+        return { ok: false, code: "path_missing" };
+      }
+      if (!isDirectory) return { ok: false, code: "malformed_request" };
+      try {
+        shell.showItemInFolder(requested);
+        return { ok: true };
+      } catch (error) {
+        logger?.error("ipc.reveal-library-path", error, { code: "shell_failure" });
+        return { ok: false, code: "shell_failure" };
+      }
+    },
+  );
   // Reveal superApi.log in the file manager without exposing the path to Renderer.
   ipcMain.handle(
     REVEAL_APP_LOG_CHANNEL,

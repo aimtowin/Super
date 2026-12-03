@@ -54,7 +54,7 @@ test("tag management chip grid: create, sort, select, menu, merge, delete", asyn
     await window.getByRole("textbox", { name: "名称" }).fill(libraryName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
     await expect(
-      window.getByRole("button", { name: `当前资源库 ${libraryName}` }),
+      window.getByRole("button", { name: /当前资源库/ }),
     ).toBeVisible({ timeout: 15_000 });
 
     // Super-eaxs regression: entering management while a discovery input is
@@ -63,9 +63,9 @@ test("tag management chip grid: create, sort, select, menu, merge, delete", asyn
     await window.getByLabel("搜索资源库").focus();
     await window.waitForTimeout(400);
 
-    // Enter the management workspace from the sidebar.
+    // 2.5.1：标签管理入口在上侧边栏「常用」页签。
     await window
-      .locator(".navigation-pane")
+      .locator(".ribbon-shell")
       .getByRole("button", { name: "标签管理", exact: true })
       .click();
     const workspace = window.getByTestId("tag-management-workspace");

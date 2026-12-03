@@ -1,0 +1,532 @@
+/*
+ * Super Lib 2.5.3 — theme appearance additions (preset dropdown, contrast
+ * calibration control, three-colour seed bars, font-size reference line).
+ *
+ * Component-scoped CSS lives here instead of styles.css so the appearance
+ * upgrade stays isolated; every colour reads the semantic --ui-* contract.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Theme preset dropdown (Antigravity-style listbox with seed dots)
+ * ------------------------------------------------------------------ */
+.app-settings-theme-preset {
+  display: grid;
+  width: 100%;
+  gap: var(--ui-space-3);
+}
+
+.app-settings-theme-preset-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  min-width: 0;
+}
+
+.app-settings-theme-preset-label {
+  color: var(--ui-content-secondary);
+  font-size: var(--ui-font-size-caption);
+  white-space: nowrap;
+}
+
+.app-settings-theme-preset-select {
+  position: relative;
+  flex: 0 1 320px;
+  min-width: 240px;
+  max-width: 320px;
+}
+
+.app-settings-theme-preset-trigger {
+  display: flex;
+  width: 100%;
+  height: var(--ui-size-control-lg);
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: 0 var(--ui-space-3);
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-canvas);
+  color: var(--ui-content-primary);
+  font: inherit;
+  font-size: var(--ui-font-size-label);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.app-settings-theme-preset-trigger:hover {
+  border-color: var(--ui-border-focus);
+  background: var(--ui-surface-raised-subtle);
+}
+
+.app-settings-theme-preset-trigger:focus-visible {
+  border-color: var(--ui-border-focus);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ui-action-accent-soft);
+}
+
+.app-settings-theme-preset-trigger.is-open {
+  border-color: var(--ui-border-focus);
+  box-shadow: 0 0 0 3px var(--ui-action-accent-soft);
+}
+
+.app-settings-theme-preset-trigger-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-settings-theme-preset-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--ui-content-tertiary);
+  transform: rotate(90deg);
+  transition: transform 120ms ease, color 120ms ease;
+}
+
+.app-settings-theme-preset-chevron.is-open {
+  color: var(--ui-content-primary);
+  transform: rotate(-90deg);
+}
+
+.app-settings-theme-preset-dots {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.app-settings-theme-preset-dot {
+  width: 11px;
+  height: 11px;
+  border: 1px solid color-mix(in srgb, var(--ui-content-primary) 24%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-surface-canvas) 70%, transparent);
+}
+
+.app-settings-theme-preset-dot + .app-settings-theme-preset-dot {
+  margin-left: -3px;
+}
+
+.app-settings-theme-preset-dot.is-foreground {
+  z-index: 1;
+}
+
+.app-settings-theme-preset-dot.is-accent {
+  z-index: 2;
+}
+
+.app-settings-theme-preset-menu {
+  position: absolute;
+  z-index: var(--ui-layer-popover);
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 288px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-surface);
+  background: var(--ui-surface-overlay);
+  box-shadow: var(--ui-shadow-popover);
+}
+
+.app-settings-theme-preset-option {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: 4px var(--ui-space-2);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-content-primary);
+  font: inherit;
+  font-size: var(--ui-font-size-label);
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-settings-theme-preset-option:hover,
+.app-settings-theme-preset-option:focus-visible {
+  background: var(--ui-surface-hover);
+  outline: none;
+}
+
+.app-settings-theme-preset-option.is-active {
+  background: var(--ui-surface-selected);
+}
+
+.app-settings-theme-preset-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-settings-theme-preset-option-check {
+  flex: none;
+  color: var(--ui-action-accent);
+  font-size: var(--ui-font-size-caption);
+  font-weight: var(--ui-font-weight-semibold, 600);
+}
+
+/* ------------------------------------------------------------------ *
+ * Live miniature preview of the effective theme
+ * ------------------------------------------------------------------ */
+.app-settings-theme-preset-preview {
+  display: grid;
+  grid-template-rows: 14px 1fr;
+  overflow: hidden;
+  height: 132px;
+  border: 1px solid color-mix(in srgb, var(--theme-preview-text) 18%, transparent);
+  border-radius: var(--ui-radius-surface);
+  background: var(--theme-preview-canvas);
+}
+
+.app-settings-theme-preset-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--theme-preview-border);
+  background: var(--theme-preview-pane);
+}
+
+.app-settings-theme-preset-preview-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--theme-preview-secondary) 70%, transparent);
+}
+
+.app-settings-theme-preset-preview-dot:first-child {
+  background: var(--theme-preview-accent);
+}
+
+.app-settings-theme-preset-preview-body {
+  display: grid;
+  grid-template-columns: 26% 1fr;
+  min-height: 0;
+}
+
+.app-settings-theme-preset-preview-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--theme-preview-border);
+  background: var(--theme-preview-pane);
+}
+
+.app-settings-theme-preset-preview-rail-item {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--theme-preview-text) 22%, transparent);
+}
+
+.app-settings-theme-preset-preview-rail-item.is-active {
+  width: 82%;
+  background: var(--theme-preview-accent);
+}
+
+.app-settings-theme-preset-preview-main {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px;
+  background: var(--theme-preview-canvas);
+}
+
+.app-settings-theme-preset-preview-line {
+  display: block;
+  width: 58%;
+  height: 5px;
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--theme-preview-text) 34%, transparent);
+}
+
+.app-settings-theme-preset-preview-line.is-heading {
+  width: 42%;
+  height: 7px;
+  background: color-mix(in srgb, var(--theme-preview-text) 72%, transparent);
+}
+
+.app-settings-theme-preset-preview-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.app-settings-theme-preset-preview-card {
+  display: block;
+  height: 34px;
+  border: 1px solid var(--theme-preview-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--theme-preview-raised);
+}
+
+.app-settings-theme-preset-preview-action {
+  display: block;
+  width: 64px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--theme-preview-accent);
+}
+
+/* ------------------------------------------------------------------ *
+ * Contrast calibration row
+ * ------------------------------------------------------------------ */
+.app-settings-theme-contrast {
+  display: grid;
+  gap: var(--ui-space-3);
+  width: 100%;
+}
+
+.app-settings-theme-contrast-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+}
+
+.app-settings-theme-contrast-value {
+  flex: none;
+  color: var(--ui-content-secondary);
+  font-family: var(--ui-font-family-mono);
+  font-size: var(--ui-font-size-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.app-settings-theme-contrast-value.is-high {
+  color: var(--ui-content-primary);
+}
+
+.app-settings-theme-contrast-value.is-soft {
+  color: var(--ui-content-tertiary);
+}
+
+.app-settings-theme-contrast-scale {
+  width: 100%;
+  max-width: 420px;
+}
+
+.app-settings-theme-contrast-rail {
+  position: relative;
+}
+
+.app-settings-theme-contrast-ticks {
+  position: relative;
+  height: 34px;
+  margin-top: 2px;
+}
+
+.app-settings-theme-contrast-tick {
+  position: absolute;
+  top: 0;
+  left: var(--contrast-tick-position);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-content-tertiary);
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.app-settings-theme-contrast-tick:last-child {
+  align-items: flex-end;
+  transform: translateX(-100%);
+}
+
+.app-settings-theme-contrast-tick-mark {
+  width: 1px;
+  height: 7px;
+  background: var(--ui-border-divider);
+}
+
+.app-settings-theme-contrast-tick-value {
+  font-family: var(--ui-font-family-mono);
+  font-size: calc(10px * var(--app-font-scale));
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.app-settings-theme-contrast-tick-label {
+  font-size: calc(10px * var(--app-font-scale));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.app-settings-theme-contrast-tick:hover,
+.app-settings-theme-contrast-tick:focus-visible,
+.app-settings-theme-contrast-tick.is-active {
+  color: var(--ui-content-primary);
+  outline: none;
+}
+
+.app-settings-theme-contrast-tick:focus-visible .app-settings-theme-contrast-tick-mark,
+.app-settings-theme-contrast-tick.is-active .app-settings-theme-contrast-tick-mark {
+  width: 2px;
+  background: var(--ui-action-accent);
+}
+
+/* ------------------------------------------------------------------ *
+ * Three-colour seed bars (ThemeColorSettings)
+ * ------------------------------------------------------------------ */
+.app-settings-theme-seeds {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 10px 0 8px;
+}
+
+.app-settings-theme-seed-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+
+.app-settings-theme-seed-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-settings-theme-seed-name {
+  color: var(--ui-content-primary);
+  font-size: var(--ui-font-size-label);
+}
+
+.app-settings-theme-seed-hint {
+  color: var(--ui-content-tertiary);
+  font-size: calc(10px * var(--app-font-scale));
+  line-height: 1.2;
+}
+
+.app-settings-theme-seed-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.app-settings-theme-seed-swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ui-content-primary) 14%, transparent);
+  border-radius: 9px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.app-settings-theme-seed-swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.app-settings-theme-seed-swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 8px;
+}
+
+.app-settings-theme-seed-swatch:focus-visible {
+  outline: var(--ui-border-width-focus) solid var(--ui-border-focus);
+  outline-offset: 2px;
+}
+
+.app-settings-theme-seed-hex {
+  width: 108px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-pill);
+  outline: 0;
+  background: var(--ui-surface-canvas);
+  color: var(--ui-content-primary);
+  font-family: var(--ui-font-family-mono);
+  font-size: var(--ui-font-size-caption);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.app-settings-theme-seed-hex:hover {
+  border-color: var(--ui-border-focus);
+}
+
+.app-settings-theme-seed-hex:focus-visible {
+  border-color: var(--ui-border-focus);
+  box-shadow: 0 0 0 3px var(--ui-action-accent-soft);
+}
+
+.app-settings-theme-seed-hex.is-invalid {
+  border-color: var(--ui-border-danger);
+}
+
+.app-settings-theme-color-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  margin: 4px 0 10px;
+}
+
+.app-settings-theme-advanced {
+  margin-top: var(--ui-space-2);
+}
+
+/* ------------------------------------------------------------------ *
+ * Font-size reference line (6-level slider)
+ * ------------------------------------------------------------------ */
+.app-settings-font-size-reference {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--ui-content-tertiary);
+  font-size: calc(10px * var(--app-font-scale));
+  line-height: 1.3;
+}
+
+.app-settings-font-size-reference-values {
+  color: var(--ui-content-secondary);
+  font-family: var(--ui-font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .app-settings-theme-preset-control {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ui-space-2);
+  }
+
+  .app-settings-theme-preset-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .app-settings-theme-seed-row {
+    flex-wrap: wrap;
+  }
+}

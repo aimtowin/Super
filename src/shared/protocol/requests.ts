@@ -224,6 +224,16 @@ export const rendererRequestSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('library.list-recent.request'),
   }),
+  // 2.5.3：只读预览已登记资源库的目录树（索引左列单击展开），以及从索引
+  // 直接删除已登记资源库；两者都必须命中 Main 自己记录的 recent store。
+  z.strictObject({
+    type: z.literal('library.preview-tree.request'),
+    libraryPath: selectedPathSchema,
+  }),
+  z.strictObject({
+    type: z.literal('library.delete-by-path.request'),
+    libraryPath: selectedPathSchema,
+  }),
   // The renderer may only name a library path that Main itself recorded in the
   // recent libraries store; Main re-validates membership before dispatching.
   z.strictObject({
@@ -1351,6 +1361,14 @@ export const workerCommandSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     type: z.literal('library.list'),
+  }),
+  z.strictObject({
+    type: z.literal('library.preview-tree'),
+    libraryPath: selectedPathSchema,
+  }),
+  z.strictObject({
+    type: z.literal('library.delete-by-path'),
+    libraryPath: selectedPathSchema,
   }),
   z.strictObject({
     type: z.literal('library.change-sequence'),

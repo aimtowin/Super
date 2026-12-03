@@ -48,6 +48,11 @@ const config: ForgeConfig = {
   hooks: createBuildProvenanceHooks({ repoRoot: projectRoot }),
   packagerConfig: {
     icon: appIconBase,
+    // 离线/内网环境：允许用本地 Electron 发行 ZIP 打包，避免 Packager 再次
+    // 访问 GitHub 下载 Electron。未设置该环境变量时行为完全不变。
+    ...(process.env.SUPER_ELECTRON_ZIP_DIR
+      ? { electronZipDir: process.env.SUPER_ELECTRON_ZIP_DIR }
+      : {}),
     // File-level delta installers compare package paths by hash. A monolithic
     // ASAR turns a one-line renderer change into a replacement of the entire
     // archive, so keep the production app as individually verifiable files.

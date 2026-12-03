@@ -35,10 +35,20 @@ import {
   clampMenuAcrylicLevel,
 } from "./menu-acrylic-preferences";
 import { SettingsCard, SettingsDisclosure } from "./ui/patterns";
+import {
+  APP_FONT_FAMILY_IDS,
+  appFontFamilyLabelKey,
+  appFontFamilyStack,
+} from "./theme/font-family-preferences";
+import type {
+  ModuleVisibilityModuleId,
+  ModuleVisibilityPreferences,
+} from "./module-visibility-preferences";
 import { Slider, Switch } from "./ui/primitives";
 import {
   BackgroundSettings,
   AppFontColorPicker,
+  ThemeContrastControl,
   ThemeModePicker,
   ThemeProfilePicker,
 } from "./theme/ThemeAppearanceControls";
@@ -46,6 +56,7 @@ import { ThemeColorSettings } from "./theme/ThemeColorSettings";
 import { useTheme } from "./theme/ThemeProvider";
 import {
   APP_FONT_SIZE_LEVELS,
+  APP_FONT_SIZE_REFERENCE_LABEL,
   clampAppFontSizeLevel,
 } from "./theme/font-size-preferences";
 
@@ -299,9 +310,23 @@ export function AssetsSettingsPage({
   );
 }
 
-export function AppearanceSettingsPage(): ReactNode {
+export function AppearanceSettingsPage({
+  moduleVisibility,
+  onToggleModule,
+}: {
+  moduleVisibility: ModuleVisibilityPreferences;
+  onToggleModule: (
+    moduleId: ModuleVisibilityModuleId,
+    visible: boolean,
+  ) => void;
+}): ReactNode {
   const t = useT();
-  const { fontSizeLevel, setFontSizeLevel } = useTheme();
+  const {
+    fontFamilyId,
+    fontSizeLevel,
+    setFontFamilyId,
+    setFontSizeLevel,
+  } = useTheme();
   const { preferences: shadowPrefs, setLevel: setShadowLevel } = useElevation();
   const { preferences: menuAcrylicPrefs, setLevel: setMenuAcrylicLevel } =
     useMenuAcrylic();
@@ -319,6 +344,7 @@ export function AppearanceSettingsPage(): ReactNode {
           <ThemeModePicker />
         </div>
         <ThemeProfilePicker />
+        <ThemeContrastControl />
       </div>
       <div className="app-settings-card-divider" />
       <ThemeColorSettings />
@@ -331,6 +357,45 @@ export function AppearanceSettingsPage(): ReactNode {
       </SettingsDisclosure>
       <div className="app-settings-card-divider" />
       <AppFontColorPicker />
+      <div className="app-settings-card-divider" />
+      <div className="app-settings-row-copy">
+        <strong>{t("settings.appFontFamilySection")}</strong>
+        <span>{t("settings.appFontFamilyHint")}</span>
+      </div>
+      <div
+        aria-label={t("settings.appFontFamilySection")}
+        className="app-settings-font-family-options"
+        role="radiogroup"
+      >
+        {APP_FONT_FAMILY_IDS.map((id) => {
+          const selected = fontFamilyId === id;
+          return (
+            <button
+              aria-checked={selected}
+              className={`app-settings-font-family-option${selected ? " is-active" : ""}`}
+              key={id}
+              onClick={() => setFontFamilyId(id)}
+              role="radio"
+              type="button"
+            >
+              <span
+                aria-hidden="true"
+                className="app-settings-font-family-sample"
+                style={
+                  appFontFamilyStack(id) === null
+                    ? undefined
+                    : { fontFamily: appFontFamilyStack(id) ?? undefined }
+                }
+              >
+                Aa 字体
+              </span>
+              <span className="app-settings-font-family-label">
+                {t(appFontFamilyLabelKey(id))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
       <div className="app-settings-card-divider" />
       <div className="app-settings-row-copy">
         <strong>{t("settings.appFontSizeSection")}</strong>
@@ -370,6 +435,13 @@ export function AppearanceSettingsPage(): ReactNode {
             ))}
           </div>
         </div>
+      </div>
+      <div className="app-settings-font-size-reference">
+        <span>{t("settings.appFontSizeReferenceLabel")}</span>
+        <span className="app-settings-font-size-reference-values">
+          {APP_FONT_SIZE_REFERENCE_LABEL}
+        </span>
+        <span>px</span>
       </div>
       <div className="app-settings-card-divider" />
       <div className="app-settings-row-copy">
@@ -448,6 +520,39 @@ export function AppearanceSettingsPage(): ReactNode {
             ))}
           </div>
         </div>
+      </div>
+      <div className="app-settings-card-divider" />
+      {/* 2.5.1 阶段 5：「自定义模块布局」入口在本页；显隐偏好与 Ribbon 的
+          「窗口与模块」页签共用同一份应用全局状态。 */}
+      <div className="app-settings-row-copy">
+        <strong>{t("settings.moduleLayoutSection")}</strong>
+        <span>{t("settings.moduleLayoutHint")}</span>
+      </div>
+      <div className="app-settings-module-layout">
+        <SettingsToggleRow
+          checked={moduleVisibility.directoryTree}
+          hint={t("settings.moduleLayoutDirectoryTreeHint")}
+          label={t("ribbon.moduleDirectoryTree")}
+          onChange={() =>
+            onToggleModule("directoryTree", !moduleVisibility.directoryTree)
+          }
+        />
+        <SettingsToggleRow
+          checked={moduleVisibility.collections}
+          hint={t("settings.moduleLayoutCollectionsHint")}
+          label={t("ribbon.moduleCollections")}
+          onChange={() =>
+            onToggleModule("collections", !moduleVisibility.collections)
+          }
+        />
+        <SettingsToggleRow
+          checked={moduleVisibility.inspector}
+          hint={t("settings.moduleLayoutInspectorHint")}
+          label={t("ribbon.moduleInspector")}
+          onChange={() =>
+            onToggleModule("inspector", !moduleVisibility.inspector)
+          }
+        />
       </div>
       <div className="app-settings-card-divider" />
       <SettingsToggleRow

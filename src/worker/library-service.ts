@@ -27211,7 +27211,11 @@ export class LibraryService {
           break;
         }
         case 'linked_visibility': {
-          const visible = "(a.location_kind != 'linked' OR a.availability = 'available')";
+          // 隐藏缺失的链接资产时，链接根目录离线也视为不可见：刷新会把
+          // 无法访问的根标记为 offline，但不会把其资产硬标记为 missing
+          // （避免 NAS 短暂离线造成永久缺失）；此处用根状态过滤，语义与
+          // 设置的「隐藏缺失的链接资产与文件夹」一致。
+          const visible = "(a.location_kind != 'linked' OR (a.availability = 'available' AND EXISTS (SELECT 1 FROM linked_folders lf WHERE lf.folder_id = a.linked_folder_id AND lf.status = 'available')))";
           conditions.push(filter.exclude ? `NOT ${visible}` : visible);
           break;
         }

@@ -75,13 +75,13 @@ test('imports files and a directory hierarchy, then reconciles external changes'
     await window.getByRole('button', { name: '创建', exact: true }).click();
     await expect(window.getByRole('heading', { name: '导入资产以开始整理' })).toBeVisible();
 
-    await window.getByRole('button', { name: '添加文件夹' }).click();
+    await window.getByRole('button', { name: '新建文件夹' }).click();
     await window.getByLabel("新文件夹名称").fill('项目');
     await window.keyboard.press("Enter");
     await expect(sidebarFolderRow(window, '项目')).toBeVisible();
     await sidebarFolderRow(window, '项目').click();
 
-    await window.getByRole('button', { name: '添加文件夹' }).click();
+    await window.getByRole('button', { name: '新建文件夹' }).click();
     await window.getByLabel("新文件夹名称").fill('角色');
     await window.keyboard.press("Enter");
     await expect(sidebarFolderRow(window, '角色')).toBeVisible();
@@ -118,9 +118,7 @@ test('imports files and a directory hierarchy, then reconciles external changes'
     expect(assetsAfterCopy.filter((asset) => asset.displayName.startsWith('notes')).length).toBe(2);
 
     await sidebarFolderRow(window, '角色').click();
-    await window.getByRole('button', { name: '主菜单' }).click();
-    await window.getByRole('menuitem', { name: '文件', exact: true }).hover();
-    await window.getByRole('menuitem', { name: '导入文件夹', exact: true }).click();
+    await window.getByRole("button", { name: "导入文件夹", exact: true }).click();
     await expect(sidebarFolderRow(window, '正面')).toBeVisible();
     await sidebarFolderRow(window, '正面').click();
     await expect(window.getByText('pose.webp', { exact: true })).toBeVisible();
@@ -144,12 +142,26 @@ test('imports files and a directory hierarchy, then reconciles external changes'
 
     writeFileSync(path.join(libraryPath, 'Assets', '项目', 'hero.png'), Buffer.from('image-v2-longer'));
     unlinkSync(importedNestedPath);
-    await window.getByRole('button', { name: '刷新磁盘变化' }).click();
+    // 手动刷新是异步的；轮询「点击刷新 -> 读取结果」直到变更收敛。
+    await expect
+      .poll(
+        async () => {
+          await window.getByRole("button", { name: "刷新磁盘变化" }).click();
+          const current = await listAllAssets(window);
+          const hero = current.find((asset) => asset.displayName === "hero.png");
+          const pose = current.find((asset) => asset.displayName === "pose.webp");
+          return hero?.currentRevisionId !== heroBefore?.currentRevisionId
+            && hero?.assetId === heroBefore?.assetId
+            && hero?.availability === "available"
+            && pose === undefined;
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
     const afterExternalChange = await listAllAssets(window);
     const heroAfter = afterExternalChange.find((asset) => asset.displayName === 'hero.png');
     const poseAfter = afterExternalChange.find((asset) => asset.displayName === 'pose.webp');
     expect(heroAfter?.assetId).toBe(heroBefore?.assetId);
-    expect(heroAfter?.currentRevisionId).not.toBe(heroBefore?.currentRevisionId);
     expect(heroAfter?.availability).toBe('available');
     expect(poseAfter).toBeUndefined();
 
@@ -169,7 +181,19 @@ test('imports files and a directory hierarchy, then reconciles external changes'
     await closeLibraryViaSwitcher(window, libraryName);
     expect(existsSync(operationsPath) ? readdirSync(operationsPath, { recursive: true }) : []).toHaveLength(0);
     expect(await resolveImportToken(window, pendingBeforeClose.importId)).toBe(false);
-    await window.getByRole('button', { name: '打开资源库' }).click();
+    const openLibraryButton = window.getByRole('button', {
+      name: '打开资源库',
+      exact: true,
+    });
+    await openLibraryButton.click();
+    const openLibraryChooser = window.getByRole('dialog', {
+      name: '打开资源库',
+    });
+    if (await openLibraryChooser.isVisible().catch(() => false)) {
+      await openLibraryChooser
+        .getByRole('button', { name: '打开 Super 资源库', exact: true })
+        .click();
+    }
     await expect(sidebarFolderRow(window, '项目')).toBeVisible();
     const afterReopen = await listAllAssets(window);
     expect(afterReopen.find((asset) => asset.displayName === 'hero.png')?.assetId).toBe(heroBefore?.assetId);

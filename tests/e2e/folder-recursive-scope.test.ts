@@ -72,7 +72,7 @@ function sidebarFolderRow(window: Page, folderName: string) {
  * and waits until its nav row is rendered.
  */
 async function createFolderViaSidebar(window: Page, folderName: string) {
-  await window.getByRole("button", { name: "添加文件夹" }).click();
+  await window.getByRole("button", { name: "新建文件夹" }).click();
   await commitInlineFolderEdit(window, folderName);
   await expect(sidebarFolderRow(window, folderName)).toBeVisible({
     timeout: 10_000,
@@ -300,7 +300,7 @@ test("managed folder rows can be dragged into Trash", async () => {
       "已移入回收站",
       { timeout: 15_000 },
     );
-    await expect(window.getByRole("button", { name: "撤销" })).toBeVisible({
+    await expect(window.getByRole("button", { name: "撤销", exact: true })).toBeVisible({
       timeout: 5_000,
     });
     await expect(folderRow).toHaveCount(0);
@@ -312,7 +312,7 @@ test("managed folder rows can be dragged into Trash", async () => {
 
     // The folder trash route must publish the same history receipt as asset
     // trash, so the visible toast Undo restores both the folder and its asset.
-    await window.getByRole("button", { name: "撤销" }).click();
+    await window.getByRole("button", { name: "撤销", exact: true }).click();
     await expect(window.locator(".workspace-notice")).toContainText(
       "已撤回上一步操作",
       { timeout: 15_000 },

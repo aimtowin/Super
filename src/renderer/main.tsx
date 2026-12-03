@@ -21,6 +21,10 @@ import {
   applyShadowPreferences,
   loadShadowPreferences,
 } from './shadow-preferences';
+import {
+  applyAppFontFamily,
+  loadAppFontFamilyPreferences,
+} from './theme/font-family-preferences';
 import { ThemeProvider } from './theme';
 import './styles.css';
 import './ui/tokens.css';
@@ -32,6 +36,9 @@ applyShadowPreferences(loadShadowPreferences());
 // Apply menu acrylic before first paint so the shared context-menu surface does
 // not flash from the opaque default while React providers mount.
 applyMenuAcrylicPreferences(loadMenuAcrylicPreferences());
+// Apply the saved global font preset before the first paint (system = no
+// override), so a cold start never flashes the platform stack first.
+applyAppFontFamily(loadAppFontFamilyPreferences().fontFamilyId);
 
 const root = document.getElementById('root');
 

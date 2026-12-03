@@ -124,11 +124,29 @@ export function electronLaunchEnv(
   );
 }
 
-/** Close via top-left library switcher (Inspector no longer exposes close/path). */
+/** Close via the shell's library surface (Ribbon capsule on Windows, switcher elsewhere). */
 export async function closeLibraryViaSwitcher(
   window: Page,
   libraryName: string,
 ): Promise<void> {
+  if (process.platform === 'win32') {
+    // 2.5.3: 顶栏不再提供「关闭资源库」；打开资源库索引会自动退出当前库，
+    // 关闭索引后回到无库品牌页。
+    await window.getByRole('tab', { name: '资源库', exact: true }).click();
+    await window
+      .getByRole('button', { name: '资源库索引', exact: true })
+      .click();
+    const indexPage = window.getByTestId('library-index-page');
+    await indexPage.waitFor({ state: 'visible', timeout: 20_000 });
+    await indexPage
+      .getByRole('button', { name: '关闭资源库索引', exact: true })
+      .click();
+    await window
+      .getByRole('button', { name: /尚未打开资源库/ })
+      .waitFor({ state: 'visible', timeout: 20_000 });
+    void libraryName;
+    return;
+  }
   const switcher = window.getByRole('button', {
     name: `当前资源库 ${libraryName}`,
   });
@@ -139,4 +157,23 @@ export async function closeLibraryViaSwitcher(
   // disappear makes callers observe the completed library lifecycle instead
   // of racing operation-directory cleanup.
   await switcher.waitFor({ state: 'hidden' });
+}
+
+/**
+ * 2.5.2：Windows 上右上角设置齿轮已移除，设置入口改为品牌菜单里按设置左导航
+ * 拆分的分类项；非 Windows 仍使用可见齿轮。
+ */
+export async function openAppSettings(
+  window: Page,
+  categoryName = '常规',
+): Promise<void> {
+  if (process.platform === 'win32') {
+    await window.getByRole('button', { name: /应用菜单/ }).click();
+    const menu = window.getByRole('menu', { name: /应用菜单/ });
+    await menu
+      .getByRole('menuitem', { name: categoryName, exact: true })
+      .click();
+    return;
+  }
+  await window.getByRole('button', { name: '设置', exact: true }).first().click();
 }

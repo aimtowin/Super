@@ -2,7 +2,7 @@ import { _electron as electron, expect, test } from "@playwright/test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { resolveElectronExecutablePath } from "./electron-test-helpers";
+import {resolveElectronExecutablePath, openAppSettings } from "./electron-test-helpers";
 
 test("sidebar Emoji picker persists, resets and respects modal keyboard interactions", async () => {
   const testInfo = test.info();
@@ -33,13 +33,13 @@ test("sidebar Emoji picker persists, resets and respects modal keyboard interact
     await page.getByRole("textbox", { name: "名称", exact: true }).fill("Emoji Test");
     await page.getByRole("button", { name: "创建", exact: true }).click();
     const setTheme = async (name: string) => {
-      await page.getByRole("button", { name: "设置", exact: true }).click();
+      await openAppSettings(page);
       await page.locator("#app-settings-tab-appearance").click();
       await page.getByRole("radio", { name, exact: true }).click();
       await page.keyboard.press("Escape");
     };
     await setTheme("暗色");
-    await page.getByRole("button", { name: "添加文件夹", exact: true }).click();
+    await page.getByRole("button", { name: "新建文件夹", exact: true }).click();
     await page.locator(".nav-inline-edit input").fill("图标测试文件夹");
     await page.locator(".nav-inline-edit input").press("Enter");
     const row = () => page.locator('.nav-row[data-nav-folder-kind="managed"]').filter({ hasText: "图标测试文件夹" });
@@ -66,8 +66,14 @@ test("sidebar Emoji picker persists, resets and respects modal keyboard interact
     await expect(row()).toBeFocused();
     await app.close();
     app = await launch(); page = await app.firstWindow();
-    // Recent-library reopen is explicit when the app starts on the library index.
+    // 2.5.1：无库启动显示品牌空页；「打开资源库」先打开选择器，再走
+    // Super 资源库路径（原生选择器由 E2E 环境变量模拟）。
     await page.getByRole("button", { name: "打开资源库", exact: true }).click();
+    const openChooser = page.getByRole("dialog", { name: "打开资源库" });
+    await expect(openChooser).toBeVisible();
+    await openChooser
+      .getByRole("button", { name: "打开 Super 资源库", exact: true })
+      .click();
     await expect(row().locator(".sidebar-emoji-glyph")).toHaveText("👩🏽‍💻");
     await setTheme("亮色");
     await openPicker();

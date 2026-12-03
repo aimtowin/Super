@@ -99,7 +99,7 @@ test('moves an asset through the Desktop Console plan and updates its folder loc
     await window.getByRole('button', { name: '创建资源库' }).click();
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
-    await window.getByRole('button', { name: '添加文件夹' }).click();
+    await window.getByRole('button', { name: '新建文件夹' }).click();
     await window.getByLabel('新文件夹名称').fill('Automation Target');
     await window.keyboard.press('Enter');
     await window.getByRole('button', { name: '导入文件', exact: true }).first().click();
@@ -162,7 +162,7 @@ test('undoes a scripted asset move from the Desktop Console', async () => {
     await window.getByRole('button', { name: '创建资源库' }).click();
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
-    await window.getByRole('button', { name: '添加文件夹' }).click();
+    await window.getByRole('button', { name: '新建文件夹' }).click();
     await window.getByLabel('新文件夹名称').fill('Automation Undo Target');
     await window.keyboard.press('Enter');
     await window.getByRole('button', { name: '导入文件', exact: true }).first().click();

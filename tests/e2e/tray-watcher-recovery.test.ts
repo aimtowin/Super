@@ -29,9 +29,7 @@ test('tray restore serves directory reads while coalesced file changes are recon
     await window.getByRole('textbox', { name: '名称' }).fill('Tray recovery');
     await window.getByRole('button', { name: '创建', exact: true }).click();
     await expect(window.getByRole('heading', { name: '导入资产以开始整理' })).toBeVisible();
-    await window.getByRole('button', { name: '主菜单' }).click();
-    await window.getByRole('menuitem', { name: '文件', exact: true }).hover();
-    await window.getByRole('menuitem', { name: '导入链接文件夹' }).click();
+    await window.getByRole("button", { name: "导入链接文件夹", exact: true }).click();
     await expect(window.getByRole('button', { name: 'source', exact: true })).toBeVisible();
     // Linking deliberately opens the task monitor; dismiss it through the
     // same Escape action a user uses before navigating the workspace.

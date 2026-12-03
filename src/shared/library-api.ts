@@ -74,7 +74,7 @@ import type {
   NameConflictDecision,
   SuspectedDuplicateDecision,
 } from './protocol/requests';
-import type { RecentLibraryEntry } from './recent-libraries';
+import type { RecentLibraryEntryView } from './recent-libraries';
 import type { AiApiFormat } from './ai-endpoints';
 import type { AiReliabilitySettings } from './ai-reliability';
 import type { FbxConversionResult } from './fbx-conversion';
@@ -230,6 +230,14 @@ export interface PluginJobStatus {
   jobs: PluginJobRecord[];
 }
 
+/** 2.5.3：索引左列展开用的只读目录树预览。 */
+export interface LibraryTreePreview {
+  libraryPath: string;
+  displayName: string;
+  folders: ManagedFolderSummary[];
+  linkedFolders: LinkedFolderSummary[];
+}
+
 export interface SuperLibraryApi {
   getEmbeddedGeneration(input: {libraryId: string; assetId: string}): Promise<LibraryApiResult<EmbeddedGenerationInfo | null>>;
   inspectFolder(input: {libraryId: string; folderId: string}): Promise<LibraryApiResult<FolderInspection>>;
@@ -251,10 +259,16 @@ export interface SuperLibraryApi {
   inspectBillfish(): Promise<LibraryApiResult<{ displayName: string }>>;
   cancelInspectBillfish(): Promise<LibraryApiResult<void>>;
   openBillfish(input: { displayName: string }): Promise<LibraryApiResult<RendererLibrarySummary>>;
-  listRecent(): Promise<LibraryApiResult<RecentLibraryEntry[]>>;
+  listRecent(): Promise<LibraryApiResult<RecentLibraryEntryView[]>>;
   openRecent(input: { path: string }): Promise<LibraryApiResult<RendererLibrarySummary>>;
   /** Remove a path from the recent list without deleting disk (Super-ucx). */
   forgetRecent(input: { path: string }): Promise<LibraryApiResult<{ path: string }>>;
+  /** Read-only folder tree for a library Main has recorded (2.5.3 index). */
+  previewTree(input: { path: string }): Promise<LibraryApiResult<LibraryTreePreview>>;
+  /** Permanently delete a recorded library root by path (2.5.3 index menu). */
+  deleteByPath(input: {
+    path: string;
+  }): Promise<LibraryApiResult<{ libraryId: string; displayName: string }>>;
   close(input: { libraryId: string }): Promise<LibraryApiResult<{ libraryId: string }>>;
   rename(input: { libraryId: string; displayName: string }): Promise<LibraryApiResult<RendererLibrarySummary>>;
   /** Close then permanently delete the library root on disk (Super-9i8). */

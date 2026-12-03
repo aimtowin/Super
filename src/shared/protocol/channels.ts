@@ -41,6 +41,8 @@ export const SHELL_NOTIFY_CHANNEL = 'super:shell:notify' as const;
  */
 export const COMMAND_COMPLETED_CHANNEL = 'super:command:completed' as const;
 export const REVEAL_APP_LOG_CHANNEL = 'super:shell:reveal-app-log' as const;
+/** Renderer → Main: 在系统文件管理器中定位一个已存在资源库目录（不把路径回传给 Renderer）。 */
+export const REVEAL_LIBRARY_PATH_CHANNEL = 'super:shell:reveal-library-path' as const;
 export const READ_APP_LOG_CHANNEL = 'super:shell:read-app-log' as const;
 export const SHOW_EDIT_CONTEXT_MENU_CHANNEL =
   'super:shell:show-edit-context-menu' as const;
