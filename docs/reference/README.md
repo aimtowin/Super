@@ -8,7 +8,7 @@
 | --- | --- |
 | [当前已知问题](known-issues-2.3.18.md) | 成品构建缺口、Console 依赖缺失等仍成立的问题（页首标注适用版本区间） |
 | [文档与配图审计](documentation-audit-2.5.3.md) | 本次文档重做的差距表、分类判定与处置清单（历史快照，含统计口径） |
-| [更新源迁移记录](2026-10-22-update-source-migration-complete.md) | 2026-10-22 起更新源改为服务器 IP 直连的事实与影响 |
+| [更新源迁移记录](../releases/2026-10-22-update-source-migration-complete.md) | 2026-10-22 起更新源改为服务器 IP 直连的事实与影响 |
 | [发布工具耗时复核](release-throughput-2026-10-12.md) | 本地增量与哈希耗时实测；优化源码未同步到公开 main |
 
 ## 历史快照
