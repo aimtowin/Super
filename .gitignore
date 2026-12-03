@@ -61,6 +61,7 @@ docs/internal/
 # 对外发布的事实结论写入 docs/releases/*-validation.md 与 docs/qa/*.md；
 # 面向用户的界面配图使用 docs/assets/ui/live-2.x/。
 docs/qa/evidence/
+docs/qa/**/*.png
 
 # Local conversation export and private deployment handoff; keep files on disk.
 /SuperLib_对话决策与版本修复对照表_2026-10-09.html
