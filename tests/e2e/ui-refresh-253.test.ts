@@ -232,6 +232,8 @@ test("2.5.3: 1:1 library index, my libraries tree and new context menu", async (
     }
     await page.screenshot({ path: "docs/qa/evidence/superlib-2.5.3/stage253-index-tree.png" });
     await page.keyboard.press("Escape");
+    // 第一次 Esc 关闭右键菜单，第二次关闭浮窗索引并回到品牌空页。
+    await page.keyboard.press("Escape");
     // Esc 关闭浮窗索引，回到品牌空页；再打开后双击进入资源库。
     await expect(index).toHaveCount(0);
     await expect(page.getByTestId("brand-empty-page")).toBeVisible();
