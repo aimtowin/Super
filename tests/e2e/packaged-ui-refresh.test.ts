@@ -35,7 +35,7 @@ test("packaged UI smoke", async () => {
       return box.width / box.height;
     });
     expect(packagedRatio).toBeCloseTo(1, 2);
-    await expect(packagedIndex.locator(".library-index-footer")).toContainText("2.5.3");
+    await expect(packagedIndex.locator(".library-index-footer")).toContainText("2.5.4");
     await packagedIndex
       .getByRole("button", { name: "关闭资源库索引", exact: true })
       .click();
@@ -57,7 +57,7 @@ test("packaged UI smoke", async () => {
     for (const label of ["常规", "资产", "外观", "浏览", "AI", "MCP", "同步"]) {
       await expect(menu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
     }
-    await page.screenshot({ path: "docs/qa/evidence/superlib-2.5.3/packaged-brand-menu.png" });
+    await page.screenshot({ path: "docs/qa/evidence/superlib-2.5.4/packaged-brand-menu.png" });
     await menu.getByRole("menuitem", { name: "外观", exact: true }).click();
     const settings = page.getByRole("dialog", { name: "通用设置" });
     await settings.getByRole("tab", { name: "外观", exact: true }).click();
@@ -73,7 +73,7 @@ test("packaged UI smoke", async () => {
         }),
       )
       .toBe("Noto Sans SC Variable");
-    await page.screenshot({ path: "docs/qa/evidence/superlib-2.5.3/packaged-font-noto.png" });
+    await page.screenshot({ path: "docs/qa/evidence/superlib-2.5.4/packaged-font-noto.png" });
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
     await app.close().catch(() => undefined);

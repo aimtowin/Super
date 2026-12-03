@@ -40,7 +40,8 @@ export type AppSettingsCategoryId =
   | "ai"
   | "mcp"
   | "safety"
-  | "sync";
+  | "sync"
+  | "plugins";
 
 /**
  * Stable settings information architecture. It deliberately lists only
@@ -57,7 +58,8 @@ export type AppSettingsCategory = {
     | "settings.categoryBrowse"
     | "settings.categoryAi"
     | "settings.categoryMcp"
-    | "settings.categorySync";
+    | "settings.categorySync"
+    | "settings.categoryPlugins";
 };
 
 export const APP_SETTINGS_CATEGORIES: readonly AppSettingsCategory[] = [
@@ -95,6 +97,11 @@ export const APP_SETTINGS_CATEGORIES: readonly AppSettingsCategory[] = [
     id: "sync",
     icon: "refresh",
     labelKey: "settings.categorySync",
+  },
+  {
+    id: "plugins",
+    icon: "box",
+    labelKey: "settings.categoryPlugins",
   },
 ];
 

@@ -559,7 +559,22 @@
 
 /* ---- 右键菜单 ---------------------------------------------------------- */
 
-.context-menu.library-index-menu {
+.context-menu/* 2.5.4：危险菜单项常态标红（全局样式只在 hover/键盘聚焦时变红）。 */
+.library-index-menu .context-menu-item.is-danger {
+  color: var(--ui-status-danger);
+}
+
+.library-index-menu .context-menu-item.is-danger .context-menu-item-icon {
+  color: var(--ui-status-danger);
+}
+
+.library-index-menu .context-menu-item.is-danger:hover:not(:disabled),
+.library-index-menu .context-menu-item.is-danger:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-status-danger) 12%, transparent);
+  color: var(--ui-status-danger);
+}
+
+.library-index-menu {
   min-width: 232px;
   max-width: 300px;
 }

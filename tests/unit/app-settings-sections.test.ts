@@ -29,8 +29,8 @@ describe("app-settings-sections (Super-97l / Super-9es / Super-i07)", () => {
   });
 
   it("uses stable, user-facing settings categories", () => {
-    // 2.5.1 阶段 3：拓展管理从设置分类迁出为独立窗口（B 方案），导航只保留
-    // 下方可展开的「拓展设置」；其余分类顺序保持稳定。
+    // 2.5.4：「插件」成为一级设置分类（插件设置列表并入该分类页），其余分类
+    // 顺序保持稳定；插件分类排在同步之后。
     expect(APP_SETTINGS_CATEGORIES.map((category) => category.id)).toEqual([
       "general",
       "assets",
@@ -39,10 +39,11 @@ describe("app-settings-sections (Super-97l / Super-9es / Super-i07)", () => {
       "ai",
       "mcp",
       "sync",
+      "plugins",
     ]);
     expect(isAppSettingsCategoryId("assets")).toBe(true);
     expect(isAppSettingsCategoryId("ai")).toBe(true);
-    expect(isAppSettingsCategoryId("plugins")).toBe(false);
+    expect(isAppSettingsCategoryId("plugins")).toBe(true);
     expect(isAppSettingsCategoryId("sync")).toBe(true);
     expect(isAppSettingsCategoryId("internal-telemetry")).toBe(false);
   });

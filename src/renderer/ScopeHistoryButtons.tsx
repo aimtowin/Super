@@ -29,7 +29,7 @@ export function ScopeHistoryButtons({
         type="button"
         {...iconActionAttrs(t("scope.back"))}
       >
-        <Icon name="chevron-left" size={14} />
+        <Icon name="chevron-left" size={19} />
       </button>
       <button
         className="scope-history-button"
@@ -38,7 +38,7 @@ export function ScopeHistoryButtons({
         type="button"
         {...iconActionAttrs(t("scope.forward"))}
       >
-        <Icon name="chevron-right" size={14} />
+        <Icon name="chevron-right" size={19} />
       </button>
     </div>
   );

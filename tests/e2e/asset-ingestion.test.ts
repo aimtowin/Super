@@ -118,7 +118,10 @@ test('imports files and a directory hierarchy, then reconciles external changes'
     expect(assetsAfterCopy.filter((asset) => asset.displayName.startsWith('notes')).length).toBe(2);
 
     await sidebarFolderRow(window, '角色').click();
-    await window.getByRole("button", { name: "导入文件夹", exact: true }).click();
+    await window
+      .locator(".ribbon-shell")
+      .getByRole("button", { name: "导入文件夹", exact: true })
+      .click();
     await expect(sidebarFolderRow(window, '正面')).toBeVisible();
     await sidebarFolderRow(window, '正面').click();
     await expect(window.getByText('pose.webp', { exact: true })).toBeVisible();

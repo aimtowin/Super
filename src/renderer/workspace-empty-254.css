@@ -1,0 +1,19 @@
+/* ===========================================================================
+   Super Lib 2.5.4：空白工作区欢迎页
+   关闭最后一个工作区后展示的落地页。品牌空页（.brand-empty-page）自身已
+   负责字标 / 副标题 / 雕花 / 胶囊按钮的视觉；本文件只补齐它在工作区列中的
+   占位与高度，不覆盖 styles.css 与 library-index-v2.css 的既有规则。
+   =========================================================================== */
+
+.empty-workspace-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+/* .workspace 是纵向 flex 列；空页自身也占满标签行以下的剩余高度并居中。 */
+.empty-workspace-page > .brand-empty-page {
+  flex: 1 1 auto;
+}

@@ -169,6 +169,15 @@ function buildFlatTree(
   }));
 }
 
+/** 首次展开某个库时只显示一级目录：所有 depth >= 1 且有子节点的条目先折叠。 */
+function initialCollapsedForTree(
+  snapshot: LibraryTreeSnapshot,
+): readonly string[] {
+  return buildFlatTree(snapshot)
+    .filter((node) => node.depth >= 1 && node.hasChildren)
+    .map((node) => node.id);
+}
+
 /** 折叠节点后仍应显示的层级行。 */
 function visibleTreeRows(
   flat: readonly FlatTreeFolder[],
@@ -616,6 +625,11 @@ export function LibraryIndexPage({
       void loadLibraryTree(path)
         .then((snapshot) => {
           if (treeLoadTokensRef.current.get(path) !== token) return;
+      setCollapsedNodes((current) =>
+        current[path] === undefined
+          ? { ...current, [path]: initialCollapsedForTree(snapshot) }
+          : current,
+      );
           libraryTreeCache.set(path, snapshot);
           setTreeStates((current) => ({
             ...current,
@@ -640,6 +654,13 @@ export function LibraryIndexPage({
       rememberedExpandedLibraryPath = path;
       setExpandedPath(path);
       const state = treeStates[path];
+      if (state?.status === "ready") {
+        setCollapsedNodes((current) =>
+          current[path] === undefined
+            ? { ...current, [path]: initialCollapsedForTree(state.snapshot) }
+            : current,
+        );
+      }
       if (
         loadLibraryTree !== undefined &&
         (state === undefined || state.status === "error")

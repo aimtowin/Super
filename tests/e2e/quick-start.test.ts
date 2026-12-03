@@ -64,8 +64,11 @@ test("first-run guide: cancel, create, import, tour, settings, replay and persis
     await expect(guide).toBeVisible();
     await expect(page.locator('.asset-card').filter({ hasText: "first-asset.txt" })).toHaveCount(1);
     await guide.getByRole("button", { name: "继续 / 稍后添加" }).click();
-    await expect(guide.getByText("在左侧切换范围")).toBeVisible();
+    // 2.5.4：tour 先介绍上侧边栏，再到左侧导航。
+    await expect(guide.getByText("从顶部上侧边栏开始")).toBeVisible();
     await expect(page.locator(".quick-start-highlight")).toBeVisible();
+    await guide.getByRole("button", { name: "下一步", exact: true }).click();
+    await expect(guide.getByText("在左侧切换范围")).toBeVisible();
     await expectContained(page);
     await page.screenshot({ path: test.info().outputPath("tour-dark.png"), animations: "disabled" });
     for (let i = 0; i < 4; i++) await guide.getByRole("button", { name: "下一步", exact: true }).click();

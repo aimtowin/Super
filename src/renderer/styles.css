@@ -2568,6 +2568,16 @@ body.platform-darwin .app-shell.left-collapsed .toolbar-workspace-cluster {
   isolation: isolate;
 }
 
+/* 2.5.4：关闭最后一个工作区后，只保留标签行与新工作区欢迎页。 */
+.workspace.is-empty-workspace > :not(.workspace-tabs-bar):not(.layout-transition-overlay):not(.empty-workspace-page) {
+  display: none;
+}
+
+.workspace.is-empty-workspace > .empty-workspace-page {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .layout-transition-overlay {
   position: absolute;
   inset: 0;
@@ -3678,6 +3688,27 @@ input[type="range"] {
 }
 
 .empty-recent-label,
+.confirm-action-dialog {
+  width: min(440px, calc(100vw - 48px));
+}
+
+.confirm-action-message {
+  margin: 4px 0 8px;
+  color: var(--secondary);
+  font-size: calc(12.5px * var(--app-font-scale));
+  line-height: 1.65;
+}
+
+.confirm-action-dialog .primary-button.is-danger {
+  border-color: color-mix(in srgb, var(--ui-status-danger) 46%, var(--divider));
+  background: color-mix(in srgb, var(--ui-status-danger) 16%, var(--raised));
+  color: var(--ui-status-danger);
+}
+
+.confirm-action-dialog .primary-button.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-status-danger) 24%, var(--raised));
+}
+
 .create-dialog-existing-label {
   margin-bottom: 8px;
   color: var(--secondary);
@@ -14133,11 +14164,11 @@ select.ai-config-input.ai-config-languages {
 .ribbon-shell {
   grid-column: 1 / -1;
   min-width: 0;
-  --ribbon-tier1-height: 42px;
-  --ribbon-tier2-height: 78px;
-  --ribbon-collapsed-height: 40px;
+  --ribbon-tier1-height: 50px;
+  --ribbon-tier2-height: 94px;
+  --ribbon-collapsed-height: 48px;
   --ribbon-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ribbon-brand-width: 96px;
+  --ribbon-brand-width: 116px;
   position: relative;
   z-index: var(--ui-layer-shell, 200);
   display: flex;
@@ -14185,7 +14216,7 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-shell.is-collapsed .ribbon-brand-zone {
-  width: 60px;
+  width: 72px;
   height: var(--ribbon-collapsed-height);
 }
 
@@ -14213,13 +14244,13 @@ select.ai-config-input.ai-config-languages {
 .ribbon-app-btn {
   position: relative;
   display: flex;
-  width: 80px;
-  height: 80px;
+  width: 96px;
+  height: 96px;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
-  border-radius: 12px;
+  border-radius: 14px;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--pane) 88%, white 12%),
@@ -14242,9 +14273,9 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-shell.is-collapsed .ribbon-app-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
 }
 
 .ribbon-app-btn::after {
@@ -14268,16 +14299,16 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-app-btn img {
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   transition: transform 0.2s var(--ribbon-ease), width 0.24s var(--ribbon-ease),
     height 0.24s var(--ribbon-ease);
 }
 
 .ribbon-shell.is-collapsed .ribbon-app-btn img {
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
 }
 
 .ribbon-app-btn:hover {
@@ -14310,7 +14341,7 @@ select.ai-config-input.ai-config-languages {
   height: var(--ribbon-tier1-height);
   align-items: stretch;
   justify-content: space-between;
-  padding-left: 104px;
+  padding-left: 126px;
   /* 与品牌区分层：第一层略亮，第二层向内压暗，形成 2.5.2 的立体层次。 */
   background: linear-gradient(
     180deg,
@@ -14324,7 +14355,7 @@ select.ai-config-input.ai-config-languages {
 
 .ribbon-shell.is-collapsed .ribbon-tier1 {
   height: var(--ribbon-collapsed-height);
-  padding-left: 66px;
+  padding-left: 78px;
 }
 
 .ribbon-tabs {
@@ -14341,7 +14372,7 @@ select.ai-config-input.ai-config-languages {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 35px;
+  height: 42px;
   border: 1px solid var(--divider-soft);
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
@@ -14370,7 +14401,7 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-shell.is-collapsed .ribbon-tab-indicator {
-  height: 28px;
+  height: 34px;
   border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
   border-radius: 7px;
   background: color-mix(in srgb, var(--accent) 15%, transparent);
@@ -14389,16 +14420,16 @@ select.ai-config-input.ai-config-languages {
   display: inline-flex;
   position: relative;
   z-index: 2;
-  height: 35px;
+  height: 42px;
   align-items: center;
-  padding: 0 17px;
+  padding: 0 20px;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: 9px 9px 0 0;
   background: transparent;
   color: var(--secondary);
   font-family: inherit;
-  font-size: calc(13px * var(--app-font-scale));
+  font-size: calc(15.5px * var(--app-font-scale));
   font-weight: 520;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -14419,9 +14450,9 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-shell.is-collapsed .ribbon-tab {
-  height: 28px;
+  height: 34px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .ribbon-shell.is-collapsed .ribbon-tab.is-active {
@@ -14435,14 +14466,14 @@ select.ai-config-input.ai-config-languages {
 
 .ribbon-fold-btn {
   display: inline-flex;
-  width: 34px;
-  height: 28px;
+  width: 41px;
+  height: 34px;
   align-items: center;
   justify-content: center;
-  margin: 0 0 5px 8px;
+  margin: 0 0 8px 10px;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--divider) 82%, transparent);
-  border-radius: 7px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--raised) 72%, transparent);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--canvas) 28%, transparent);
   color: var(--secondary);
@@ -14452,8 +14483,8 @@ select.ai-config-input.ai-config-languages {
 
 .ribbon-shell.is-collapsed .ribbon-fold-btn {
   margin-bottom: 0;
-  width: 36px;
-  height: 30px;
+  width: 43px;
+  height: 36px;
 }
 
 .ribbon-fold-btn .icon {
@@ -14472,11 +14503,11 @@ select.ai-config-input.ai-config-languages {
 
 .ribbon-fold-btn .icon {
   transition: transform 0.24s var(--ribbon-ease);
-  transform: rotate(-90deg);
+  transform: rotate(0deg);
 }
 
 .ribbon-shell.is-collapsed .ribbon-fold-btn .icon {
-  transform: rotate(90deg);
+  transform: rotate(180deg);
 }
 
 .ribbon-drag-spacer {
@@ -14639,7 +14670,7 @@ select.ai-config-input.ai-config-languages {
   min-width: 0;
   flex: 1 1 auto;
   align-items: stretch;
-  padding-left: 104px;
+  padding-left: 126px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
@@ -14681,7 +14712,7 @@ select.ai-config-input.ai-config-languages {
 /* 第二层右侧常驻区：1:1 库胶囊，不随命令带横向滚动。 */
 .ribbon-tier2-aside {
   display: grid;
-  width: 58px;
+  width: 70px;
   flex: none;
   place-items: center;
   border-left: 1px solid var(--divider-soft);
@@ -14695,8 +14726,8 @@ select.ai-config-input.ai-config-languages {
 .ribbon-library-square {
   position: relative;
   display: inline-flex;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -14727,7 +14758,7 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-library-initial {
-  font-size: calc(15px * var(--app-font-scale));
+  font-size: calc(18px * var(--app-font-scale));
   font-weight: 640;
   line-height: 1;
 }
@@ -14754,7 +14785,7 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-shell.is-collapsed .ribbon-tier2-scroll {
-  padding-left: 66px;
+  padding-left: 78px;
 }
 
 .ribbon-panel {
@@ -14772,8 +14803,8 @@ select.ai-config-input.ai-config-languages {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 6px 12px 2px;
+  justify-content: center;
+  padding: 8px 14px;
   flex-shrink: 0;
 }
 
@@ -14793,10 +14824,10 @@ select.ai-config-input.ai-config-languages {
 
 .ribbon-group-body {
   display: flex;
-  min-height: 46px;
+  min-height: 56px;
   flex: 1;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .ribbon-group-label {
@@ -14810,19 +14841,19 @@ select.ai-config-input.ai-config-languages {
 
 .ribbon-big-btn {
   display: inline-flex;
-  height: 46px;
-  min-width: 54px;
+  height: 55px;
+  min-width: 65px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 4px 8px 3px;
+  gap: 4px;
+  padding: 5px 10px 4px;
   border: 1px solid transparent;
-  border-radius: 6.5px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: calc(11px * var(--app-font-scale));
+  font-size: calc(13.2px * var(--app-font-scale));
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -14861,21 +14892,21 @@ select.ai-config-input.ai-config-languages {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
 }
 
 .ribbon-mini-btn {
   display: inline-flex;
-  height: 22px;
+  height: 27px;
   align-items: center;
-  gap: 5.5px;
-  padding: 0 7px;
+  gap: 6.5px;
+  padding: 0 8.5px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--secondary);
   font-family: inherit;
-  font-size: calc(11.5px * var(--app-font-scale));
+  font-size: calc(13.8px * var(--app-font-scale));
   font-weight: 450;
   white-space: nowrap;
   cursor: pointer;
@@ -14924,6 +14955,59 @@ select.ai-config-input.ai-config-languages {
   opacity: 0.55;
 }
 
+.ribbon-square-btn {
+  display: inline-flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--divider-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pane) 76%, var(--canvas));
+  color: var(--secondary);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease,
+    transform 0.16s var(--ribbon-ease);
+}
+
+.ribbon-square-btn:hover:not(:disabled) {
+  border-color: var(--divider);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.ribbon-square-btn.is-accent,
+.ribbon-square-btn.is-active {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.ribbon-square-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ribbon-square-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ribbon-square-btn:focus-visible {
+  outline: 2px solid var(--ui-border-focus);
+  outline-offset: 1px;
+}
+
+/* 编辑/选择三列使用同一列宽，按钮左右对齐，避免长短标签参差。 */
+.ribbon-group-edit .ribbon-stack {
+  min-width: 9em;
+}
+
+.ribbon-group-edit .ribbon-mini-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
 .ribbon-mini-btn.is-active .ribbon-state-pip {
   background: var(--accent);
   box-shadow: 0 0 6px var(--accent);
@@ -14933,27 +15017,27 @@ select.ai-config-input.ai-config-languages {
 /* 视图导航胶囊 */
 .ribbon-scope-dock {
   display: inline-flex;
-  height: 36px;
+  height: 43px;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 3px;
+  padding: 4px;
   border: 1px solid var(--divider-soft);
-  border-radius: 8px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--pane) 74%, var(--canvas));
 }
 
 .ribbon-scope-tab {
   display: inline-flex;
-  height: 28px;
+  height: 34px;
   align-items: center;
-  gap: 5px;
-  padding: 0 9px;
+  gap: 6px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--secondary);
   font-family: inherit;
-  font-size: calc(12px * var(--app-font-scale));
+  font-size: calc(14.4px * var(--app-font-scale));
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -15334,9 +15418,43 @@ select.ai-config-input.ai-config-languages {
   flex: none;
   align-items: center;
   gap: 12px;
-  min-height: 34px;
-  padding: 3px 12px;
+  min-height: 40px;
+  padding: 4px 12px;
   border-bottom: 1px solid var(--divider-soft);
+}
+
+/* 2.5.4：略微加高工作区/搜索行，并让开头的前进/后退按钮更有存在感。 */
+.workspace-tabs-bar .scope-history {
+  gap: 5px;
+}
+
+.workspace-tabs-bar .scope-history-button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--divider-soft);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--raised) 76%, transparent);
+  color: var(--secondary);
+}
+
+.workspace-tabs-bar .scope-history-button:hover:not(:disabled) {
+  border-color: var(--divider);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.workspace-tabs-bar .scope-history-button:disabled {
+  border-color: var(--divider-soft);
+  background: transparent;
+  opacity: 0.32;
+}
+
+.workspace-tabs-bar .search-control-wrap {
+  height: 34px;
+}
+
+.workspace-tabs-bar .workspace-tabs button {
+  padding: 6px 9px;
 }
 
 .workspace-tabs-bar .workspace-tabs {

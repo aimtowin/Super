@@ -176,7 +176,7 @@ function RibbonBigButton({
       onClick={onClick}
       type="button"
     >
-      <Icon name={icon} size={17} />
+      <Icon name={icon} size={20} />
       <span>{label}</span>
     </button>
   );
@@ -211,7 +211,7 @@ function RibbonMiniButton({
       type="button"
     >
       {pip ? <span aria-hidden="true" className="ribbon-state-pip" /> : null}
-      {icon ? <Icon name={icon} size={13} /> : null}
+      {icon ? <Icon name={icon} size={16} /> : null}
       <span>{label}</span>
     </button>
   );
@@ -227,20 +227,54 @@ function libraryMonogram(name: string | null): string {
 function RibbonGroup({
   label,
   children,
+  className,
 }: {
   label: string;
   children: ReactNode;
+  className?: string;
 }): ReactNode {
   return (
-    <div className="ribbon-group">
+    <div aria-label={label} className={`ribbon-group${className ? ` ${className}` : ""}`} role="group">
       <div className="ribbon-group-body">{children}</div>
-      <div className="ribbon-group-label">{label}</div>
     </div>
   );
 }
 
 function RibbonStack({ children }: { children: ReactNode }): ReactNode {
   return <div className="ribbon-stack">{children}</div>;
+}
+
+/** 2.5.4：1:1 图标胶囊，完整说明只在右下角悬浮提示中出现。 */
+function RibbonSquareButton({
+  icon,
+  label,
+  hint,
+  disabled,
+  accent,
+  active,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+  accent?: boolean;
+  active?: boolean;
+  onClick: () => void;
+}): ReactNode {
+  return (
+    <button
+      aria-label={label}
+      aria-pressed={active}
+      className={`ribbon-square-btn${accent ? " is-accent" : ""}${active ? " is-active" : ""}`}
+      data-hover-tip={hint ?? label}
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      <Icon name={icon} size={22} />
+    </button>
+  );
 }
 
 function useRibbonPopover(): {
@@ -453,9 +487,10 @@ function HomePanel(props: RibbonHomePanelProps): ReactNode {
           />
         </RibbonStack>
         <RibbonStack>
-          <RibbonMiniButton
+          <RibbonSquareButton
+            accent={false}
             disabled={!libraryReady}
-            hint={t("localUpgrade.sidebarSort")}
+            hint={t("ribbon.sortTreeHint", { mode: sortLabel })}
             icon={props.sidebarSort === "name-desc" ? "sort-desc" : "sort-asc"}
             label={t("ribbon.sortTree", { mode: sortLabel })}
             onClick={props.onCycleSidebarSort}
@@ -463,7 +498,7 @@ function HomePanel(props: RibbonHomePanelProps): ReactNode {
         </RibbonStack>
       </RibbonGroup>
 
-      <RibbonGroup label={t("ribbon.groupEdit")}>
+      <RibbonGroup className="ribbon-group-edit" label={t("ribbon.groupEdit")}>
         <RibbonStack>
           <RibbonMiniButton
             disabled={!props.canUndo}
@@ -517,7 +552,7 @@ function HomePanel(props: RibbonHomePanelProps): ReactNode {
       </RibbonGroup>
 
       <RibbonGroup label={t("ribbon.groupSmart")}>
-        <RibbonBigButton
+        <RibbonSquareButton
           accent
           disabled={!libraryReady || !props.aiReady}
           hint={props.aiReady ? t("ribbon.aiFindHint") : t("command.reason.aiNotConfigured")}
@@ -957,7 +992,7 @@ export function Ribbon({ chrome, home, library, window: windowPanel }: RibbonPro
             onClick={chrome.onToggleCollapsed}
             type="button"
           >
-            <Icon name="chevron" size={15} />
+            <Icon name="chevron" size={18} />
           </button>
         </div>
 

@@ -10,6 +10,7 @@ import {
   type PluginIframeViewDescriptor,
 } from './plugin-iframe-view-host';
 import { useT } from './i18n';
+import { SettingsCard } from './ui/patterns';
 
 export type PluginSettingsPageDescriptor = PluginIframeViewDescriptor;
 
@@ -52,6 +53,10 @@ export function usePluginSettingsPages(
   return shouldLoad ? items : [];
 }
 
+/**
+ * 插件贡献的「设置页」列表（iframe）。独立使用时也沿用设置中心母版卡片与
+ * 行文案，避免出现另一套列表视觉。
+ */
 export function PluginSettingsPages({
   pluginApi,
   libraryId,
@@ -74,7 +79,7 @@ export function PluginSettingsPages({
   if (items.length === 0) return null;
 
   return (
-    <section className="app-settings-card plugin-settings-pages-card">
+    <SettingsCard className="plugin-settings-pages-card">
       <div className="app-settings-row-copy">
         <strong>{t('settings.pluginCustomPagesTitle')}</strong>
         <span>{t('settings.pluginCustomPagesHint')}</span>
@@ -107,6 +112,6 @@ export function PluginSettingsPages({
           />
         )}
       </div>
-    </section>
+    </SettingsCard>
   );
 }

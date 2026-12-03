@@ -39,27 +39,27 @@ test('activates the fixed trusted Host probe and writes library storage', async 
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
 
-    // 2.5.1 阶段 3：拓展管理是独立窗口，入口在 Ribbon「常用」。
+    // 2.5.1 阶段 3：插件管理是独立窗口，入口在 Ribbon「常用」。
     await window
       .locator(".ribbon-shell")
-      .getByRole("button", { name: "拓展", exact: true })
+      .getByRole("button", { name: "插件", exact: true })
       .click();
-    const dialog = window.getByRole("dialog", { name: "拓展", exact: true });
-    await expect(dialog.getByText('暂未安装拓展。', { exact: true }).first()).toBeVisible();
-    await dialog.getByRole('button', { name: '安装拓展' }).click();
-    const installDialog = window.getByRole('dialog', { name: '安装拓展', exact: true });
+    const dialog = window.getByRole("dialog", { name: "插件管理", exact: true });
+    await expect(dialog.getByText('暂未安装插件。', { exact: true }).first()).toBeVisible();
+    await dialog.getByRole('button', { name: '安装插件' }).click();
+    const installDialog = window.getByRole('dialog', { name: '安装插件', exact: true });
     await expect(installDialog).toBeVisible();
     await installDialog.getByLabel('安装范围').selectOption('library');
     await installDialog.getByRole('button', { name: '本地安装' }).click();
     await expect(dialog.getByText(/Trusted Host Probe\s*-\s*v1\.0\.0/)).toBeVisible({ timeout: 30_000 });
-    const enableToggle = dialog.getByRole('checkbox', { name: '启用拓展' });
+    const enableToggle = dialog.getByRole('checkbox', { name: '启用插件' });
     await expect(enableToggle).toBeEnabled();
     await expect(enableToggle).not.toBeChecked();
-    await expect(dialog.getByText(/拓展处于非受限模式，拥有完全的Node\.js能力/)).toHaveCount(0);
+    await expect(dialog.getByText(/插件处于非受限模式，拥有完全的Node\.js能力/)).toHaveCount(0);
     // 2.5.1：启用确认改为应用内风险对话框。
     await dialog.locator('label.plugin-settings-enable-toggle').click({ force: true });
     const consentDialog = window.getByRole('dialog', {
-      name: '启用拓展',
+      name: '启用插件',
       exact: true,
     });
     await expect(consentDialog).toBeVisible();
@@ -69,7 +69,7 @@ test('activates the fixed trusted Host probe and writes library storage', async 
       .getByRole('button', { name: '确定启用', exact: true })
       .click();
     await expect(enableToggle).toBeChecked();
-    await expect(dialog.getByText(/拓展处于非受限模式，拥有完全的Node\.js能力/)).toBeVisible();
+    await expect(dialog.getByText(/插件处于非受限模式，拥有完全的Node\.js能力/)).toBeVisible();
     await dialog.getByRole('button', { name: '关闭' }).click();
 
     const libraryDirectory = path.join(temporaryRoot, libraryName);

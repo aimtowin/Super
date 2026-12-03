@@ -69,6 +69,8 @@ import { ExportDialog } from "./ExportDialog";
 import { ImportDialog } from "./ImportDialog";
 import { ImportLibraryChooserDialog, OpenLibraryChooserDialog } from "./ImportLibraryChooserDialog";
 import { QuickStartGuide } from "./QuickStartGuide";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
+import { EmptyWorkspacePage } from "./EmptyWorkspacePage";
 import { useQuickStart } from "./use-quick-start";
 import {
   NavigationSidebar,
@@ -429,7 +431,7 @@ import { InspectorPanel } from "./InspectorPanel";
 import { addSearchHistory, loadSearchHistory } from "./search-history";
 import { BatchFoldersDialog } from "./BatchFoldersDialog";
 import { WorkspacePreviewContext, type WorkspacePreviewSession } from "./workspace-preview-session";
-import { closeWorkspace, MAX_WORKSPACES, useWorkspaces, useWorkspaceValue } from "./use-workspaces";
+import { closeWorkspace, MAX_WORKSPACES, nextWorkspaceName, useWorkspaces, useWorkspaceValue } from "./use-workspaces";
 import {
   assetCaptionAlignClass,
   CARD_SIZE_MAX,
@@ -524,8 +526,10 @@ const NETWORK_LIBRARY_RELOAD_INTERVAL_MS = 750;
  * changes, so the UI announces the pending check instead of staying silent.
  */
 const DISK_SYNC_RESUME_NOTICE_AFTER_MS = 60_000;
-/** Safety net: retire the status line if no completion notice ever arrives. */
-const DISK_SYNC_PROGRESS_TIMEOUT_MS = 20_000;
+/** Safety net: retire the status line if no completion notice ever arrives.
+ *  2.5.4: a large cold scan can legitimately exceed 20s; keep the status line
+ *  for 90s so a long-but-healthy reconciliation is not mistaken for a timeout. */
+const DISK_SYNC_PROGRESS_TIMEOUT_MS = 90_000;
 
 type RendererWindow = Window & {
   super?: {
@@ -904,6 +908,7 @@ function AppInner() {
   const rightPaneVisible = rightOpen && rightPaneNeeded && hasLibrary;
   // 2.5.1 阶段 4：资源库索引页与品牌空页。
   const [libraryIndexOpen, setLibraryIndexOpen] = useState(false);
+  const [removeLibraryConfirmOpen, setRemoveLibraryConfirmOpen] = useState(false);
   // 2.5.3：索引打开会自动退出当前库；记住刚刚退出的库用于「当前」箭头与保护。
   const [indexActiveLibraryPath, setIndexActiveLibraryPath] = useState<string | null>(null);
   const [indexActiveLibraryName, setIndexActiveLibraryName] = useState<string | null>(null);
@@ -10425,10 +10430,14 @@ function AppInner() {
     setPreviewRestoring(false); previewRestoringRef.current = false;
     previewScrollSnapshotRef.current = null;
     const active = workspaces.registry.items.find(item => item.id === workspaces.registry.activeId)!;
+    if (active.empty === true) {
+      // 2.5.4：空白工作区不触发内容 reload，避免自动 setter 清掉 empty 标记。
+      pendingWorkspaceScroll.current = null;
+      return;
+    }
     pendingWorkspaceScroll.current = {id: active.id, ...active.scroll};
     collectionRecursiveRef.current = collectionRecursive; folderRecursiveRef.current = folderRecursive;
     closeContextMenu();
-    setWorkspaceHydrated(null);
     void reloadCurrentContentRef.current({ awaitHydration: true }).then(() => setWorkspaceHydrated(active.id));
     // Other dependencies change during ordinary navigation; this is a tab-only transition.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -10453,10 +10462,16 @@ function AppInner() {
       if (removeId) return closeWorkspace(current, removeId);
       if (id) return items.some(item => item.id === id) ? {...current, activeId: id} : current;
       if (items.length >= MAX_WORKSPACES) return current;
-      const next = {id: crypto.randomUUID(), name: String(items.length + 1), values: {}, scroll: {left: 0, top: 0}};
+      const next = {id: crypto.randomUUID(), name: nextWorkspaceName(items), values: {}, scroll: {left: 0, top: 0}};
       return {activeId: next.id, items: [...items, next]};
     });
   }
+
+  const activeWorkspaceEmpty =
+    library !== null &&
+    workspaces.registry.items.find(
+      (item) => item.id === workspaces.registry.activeId,
+    )?.empty === true;
 
   return (
     <>
@@ -10492,7 +10507,7 @@ function AppInner() {
         ...panelResizeShellStyle,
         ...(IS_WINDOWS_PLATFORM
           ? {
-              "--shell-toolbar-height": ribbonPrefs.collapsed ? "40px" : "120px",
+              "--shell-toolbar-height": ribbonPrefs.collapsed ? "48px" : "144px",
             }
           : {}),
       } as React.CSSProperties}
@@ -10721,7 +10736,7 @@ function AppInner() {
               setLibrarySettingsOpen(true);
             },
             onOpenRemoteSync: () => setOpenSyncLibraryOpen(true),
-            onRemoveLibrary: () => void removeLibrary(),
+            onRemoveLibrary: () => setRemoveLibraryConfirmOpen(true),
           }}
           window={{
             busy,
@@ -10883,7 +10898,7 @@ function AppInner() {
               libraryName={library?.displayName ?? null}
               libraryOpen={Boolean(library)}
               onCloseLibrary={() => void closeLibrary()}
-              onRemoveLibrary={() => void removeLibrary()}
+              onRemoveLibrary={() => setRemoveLibraryConfirmOpen(true)}
               onDeleteLibraryFromDisk={() => requestDeleteLibraryFromDisk()}
               onOpenLibrarySettings={() => {
                 setAppSettingsOpen(false);
@@ -11039,7 +11054,7 @@ function AppInner() {
         }
       />
       <section
-        className={`workspace${library ? "" : " is-no-library"}${libraryIndexOpen ? " is-library-index" : ""}`}
+        className={`workspace${library ? "" : " is-no-library"}${libraryIndexOpen ? " is-library-index" : ""}${activeWorkspaceEmpty ? " is-empty-workspace" : ""}`}
         ref={workspaceRef}
       >
         {/* 2.5.2：面板开关 / 窗口拖拽导致的重排期间显示轻量过渡，避免瀑布流跳变。 */}
@@ -11136,7 +11151,7 @@ function AppInner() {
               {workspaces.registry.items.map(item => <div className="workspace-tab" key={item.id}>
                 <button type="button" role="tab" aria-selected={item.id === workspaces.registry.activeId} disabled={busy}
                   onClick={() => void changeWorkspace(item.id)}>{t("localUpgrade.workspace")} {item.name}</button>
-                <button type="button" disabled={busy || workspaces.registry.items.length === 1}
+                <button type="button" disabled={busy}
                   aria-label={t("localUpgrade.closeWorkspace")} onClick={() => void changeWorkspace(undefined,item.id)}>×</button>
               </div>)}
               <button type="button" disabled={busy || workspaces.registry.items.length >= MAX_WORKSPACES}
@@ -11167,6 +11182,14 @@ function AppInner() {
             ) : null}
           </div>
         )}
+        {activeWorkspaceEmpty ? (
+          <EmptyWorkspacePage
+            busy={busy}
+            onCreateWorkspace={() => void changeWorkspace()}
+            primaryLabel={t("emptyWorkspace.newWorkspace")}
+            subtitle={t("emptyWorkspace.subtitle")}
+          />
+        ) : null}
         <div
           className={`workspace-bar${previewAsset ? " is-viewing" : previewRestoring ? " is-restoring" : ""}`}
         >
@@ -11294,7 +11317,9 @@ function AppInner() {
                 )}
               />
             ) : null}
-            <span>{workspaceTitle()}</span>
+            {!IS_WINDOWS_PLATFORM ? (
+              <span>{workspaceTitle()}</span>
+            ) : null}
             <span className="item-count">
               {library
                 ? showTagManagement
@@ -13049,7 +13074,26 @@ function AppInner() {
         pluginApi={(window as RendererWindow).super?.plugins}
         refreshKey={pluginContributionRefreshKey}
       />
+      <ConfirmActionDialog
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("shell.removeLibraryConfirmAction")}
+        danger
+        message={t("shell.removeLibraryConfirmMessage", {
+          name: library?.displayName ?? t("shell.myLibrary"),
+        })}
+        onCancel={() => setRemoveLibraryConfirmOpen(false)}
+        onConfirm={() => {
+          setRemoveLibraryConfirmOpen(false);
+          void removeLibrary();
+        }}
+        open={removeLibraryConfirmOpen}
+        title={t("shell.removeLibraryConfirmTitle")}
+      />
       <AppSettingsDialog
+        onOpenPluginManager={() => {
+          setAppSettingsOpen(false);
+          setPluginManagerOpen(true);
+        }}
         onQuickStart={() => { setAppSettingsOpen(false); quickStart.start(); }}
         activeCategory={appSettingsCategory}
         aiConfigPanel={

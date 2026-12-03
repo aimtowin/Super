@@ -70,6 +70,9 @@ export class SyncAutoScheduler {
   /** 进行中的自动同步（libraryId → promise），避免同一库叠加。 */
   #running = new Map<string, Promise<void>>();
   #unsubscribeAssetsChanged: (() => void) | undefined;
+  /** 2.5.4：1s tick 与慢速 WebDAV 探测可能重叠；整轮与单库都去重，避免重复请求/假超时。 */
+  #pollPassInFlight = false;
+  #remotePollInFlight = new Set<string>();
 
   constructor(options: SyncAutoSchedulerOptions) {
     this.#options = options;
@@ -125,35 +128,44 @@ export class SyncAutoScheduler {
   }
 
   async #pollRemoteChanges(): Promise<void> {
-    const bindings = this.#options.readBindings();
-    const now = Date.now();
-    for (const [libraryId, binding] of Object.entries(bindings)) {
-      if (!binding.enabled) continue;
-      // 每库独立轮询间隔（用户可设置；大库建议更长，见 UI 提示）。
-      const intervalMs = binding.pollIntervalMs ?? this.#pollIntervalMs;
-      const last = this.#lastPolledAt.get(libraryId) ?? 0;
-      if (now - last < intervalMs) continue;
-      this.#lastPolledAt.set(libraryId, now);
-      const credentials = this.#options.resolveCredentials(binding.serverId);
-      if (!credentials) continue;
-      const directoryName = effectiveDirectoryName(binding);
-      try {
-        const result = await this.#options.workerClient.request({
-          type: 'sync.poll-remote',
-          libraryId,
-          deviceId: this.#options.deviceId(),
-          baseUrl: credentials.baseUrl,
-          username: credentials.username,
-          password: credentials.password,
-          allowInsecureTls: credentials.allowInsecureTls,
-          ...(directoryName === undefined ? {} : { directoryName }),
-        });
-        if (result.ok && result.type === 'sync.poll-remote.result' && result.changed) {
-          await this.#autoSync(libraryId, 'remote-change');
+    if (this.#pollPassInFlight) return;
+    this.#pollPassInFlight = true;
+    try {
+      const bindings = this.#options.readBindings();
+      const now = Date.now();
+      for (const [libraryId, binding] of Object.entries(bindings)) {
+        if (!binding.enabled || this.#remotePollInFlight.has(libraryId)) continue;
+        // 每库独立轮询间隔（用户可设置；大库建议更长，见 UI 提示）。
+        const intervalMs = binding.pollIntervalMs ?? this.#pollIntervalMs;
+        const last = this.#lastPolledAt.get(libraryId) ?? 0;
+        if (now - last < intervalMs) continue;
+        this.#lastPolledAt.set(libraryId, now);
+        const credentials = this.#options.resolveCredentials(binding.serverId);
+        if (!credentials) continue;
+        const directoryName = effectiveDirectoryName(binding);
+        this.#remotePollInFlight.add(libraryId);
+        try {
+          const result = await this.#options.workerClient.request({
+            type: 'sync.poll-remote',
+            libraryId,
+            deviceId: this.#options.deviceId(),
+            baseUrl: credentials.baseUrl,
+            username: credentials.username,
+            password: credentials.password,
+            allowInsecureTls: credentials.allowInsecureTls,
+            ...(directoryName === undefined ? {} : { directoryName }),
+          });
+          if (result.ok && result.type === 'sync.poll-remote.result' && result.changed) {
+            await this.#autoSync(libraryId, 'remote-change');
+          }
+        } catch (error) {
+          this.#options.logger.error('sync-auto.poll', error, { libraryId });
+        } finally {
+          this.#remotePollInFlight.delete(libraryId);
         }
-      } catch (error) {
-        this.#options.logger.error('sync-auto.poll', error, { libraryId });
       }
+    } finally {
+      this.#pollPassInFlight = false;
     }
   }
 

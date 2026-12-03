@@ -1,0 +1,267 @@
+/* ---------------------------------------------------------------------------
+ * Super Lib 2.5.4 — 插件设置 / 插件管理 母版对齐样式
+ *
+ * 只放在本文件：settings.css 不承载 2.5.4 插件相关规则。
+ * 由 src/renderer/plugin-settings-detail.tsx（设置中心「插件」页与独立插件管理
+ * 窗口共用）import，因此两个入口拿到同一套对齐规则。
+ *
+ * 设计原则：
+ * - 复用 app-settings-card / app-settings-row-copy / app-settings-hint /
+ *   app-settings-empty-hint 等设置页既有样式，这里只补插件页特有的列表与
+ *   容器对齐，不另造一套视觉。
+ * - 选择器最小前缀为 .plugin-settings-detail-page / .plugin-manager-dialog /
+ *   .app-settings-plugin-*，避免影响设置页其他分类。
+ * ------------------------------------------------------------------------- */
+
+/* ---- 设置中心「插件」分类：插件设置条目列表 ---------------------------- */
+
+.app-settings-plugin-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.app-settings-plugin-list-item {
+  min-width: 0;
+}
+
+.app-settings-plugin-entry {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--divider) 88%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--raised) 55%, var(--pane));
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.app-settings-plugin-entry:hover {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--divider));
+  background: color-mix(in srgb, var(--accent) 7%, var(--raised));
+}
+
+.app-settings-plugin-entry:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.app-settings-plugin-entry-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.app-settings-plugin-entry-copy strong,
+.app-settings-plugin-entry-copy span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-settings-plugin-entry-copy strong {
+  color: var(--text);
+  font-size: calc(13px * var(--app-font-scale));
+  font-weight: 580;
+  line-height: 1.35;
+}
+
+.app-settings-plugin-entry-copy span {
+  color: var(--tertiary);
+  font-size: calc(11px * var(--app-font-scale));
+  line-height: 1.4;
+}
+
+.app-settings-plugin-entry > .icon {
+  flex: 0 0 auto;
+  color: var(--secondary);
+}
+
+.app-settings-plugin-empty {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.app-settings-plugin-detail-header {
+  display: flex;
+  margin-top: -6px;
+}
+
+.app-settings-plugin-back,
+.plugin-manager-dialog .plugin-manager-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+}
+
+/* ---- 插件设置详情（设置中心母版内） ---------------------------------- */
+
+.plugin-settings-detail-page {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.plugin-settings-detail-page .plugin-settings-detail-card {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+}
+
+/* 宿主清单设置字段：贴到卡片标题下，替换旧的裸列表 + 顶部悬浮分隔线。 */
+.plugin-settings-detail-page .plugin-settings-detail-card > .plugin-host-settings-fields {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--divider) 88%, transparent);
+}
+
+.plugin-settings-detail-page .plugin-settings-detail-card .ui-field {
+  min-width: 0;
+  gap: 4px;
+}
+
+.plugin-settings-detail-page .plugin-settings-detail-card .ui-field + .ui-field {
+  margin-top: 0;
+}
+
+.plugin-settings-detail-page .plugin-settings-detail-empty {
+  display: grid;
+  gap: 6px;
+}
+
+/* 插件自定义页面 iframe：与设置卡片同宽、圆角与内边距一致。 */
+.plugin-settings-detail-page .plugin-settings-pages-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plugin-settings-detail-page .plugin-settings-pages-card .plugin-settings-page-tabs {
+  margin-top: 2px;
+}
+
+.plugin-settings-detail-page .plugin-settings-pages-card .plugin-settings-page-frame {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  margin-top: 2px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+/* ---- 独立「插件管理」窗口 ------------------------------------------------- */
+
+.plugin-manager-dialog .plugin-manager-body {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.plugin-manager-dialog .plugin-manager-detail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plugin-manager-dialog .plugin-manager-detail-header {
+  display: flex;
+  min-width: 0;
+}
+
+/* 插件管理页：卡片与设置页母版保持同一间距节奏。 */
+.plugin-manager-dialog .plugin-settings-page {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.plugin-manager-dialog .plugin-settings-overview,
+.plugin-manager-dialog .plugin-settings-scope-card {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.plugin-manager-dialog .plugin-settings-overview-header {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.plugin-manager-dialog .plugin-settings-overview-header .app-settings-row-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.plugin-manager-dialog .plugin-settings-overview-header .app-settings-row-copy > span {
+  max-width: 68ch;
+  line-height: 1.5;
+}
+
+/* 管理卡片内标题行与右侧操作按钮对齐，窄宽度下允许换行。 */
+.plugin-manager-dialog .plugin-settings-package-header,
+.plugin-manager-dialog .plugin-settings-package-title-row,
+.plugin-manager-dialog .plugin-settings-package-title {
+  min-width: 0;
+}
+
+.plugin-manager-dialog .plugin-settings-package-title-row {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.plugin-manager-dialog .plugin-settings-package-title {
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plugin-manager-dialog .plugin-settings-package-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plugin-manager-dialog .plugin-settings-package-description {
+  overflow-wrap: anywhere;
+}
+
+.plugin-manager-dialog .plugin-settings-package-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.plugin-manager-dialog .plugin-settings-resolution {
+  justify-content: flex-start;
+}
+
+/* ---- 2.5.4 增量：设置页导航移除底部重复设置组后的余白 ------------------ */
+
+.app-settings-nav-list {
+  margin-top: 0;
+}

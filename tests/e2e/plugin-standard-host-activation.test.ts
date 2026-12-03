@@ -39,15 +39,15 @@ test('activates the fixed standard Host probe and writes library storage', async
     await window.getByRole('textbox', { name: '名称' }).fill(libraryName);
     await window.getByRole('button', { name: '创建', exact: true }).click();
 
-    // 2.5.1 阶段 3：拓展管理是独立窗口，入口在 Ribbon「常用」。
+    // 2.5.1 阶段 3：插件管理是独立窗口，入口在 Ribbon「常用」。
     await window
       .locator(".ribbon-shell")
-      .getByRole("button", { name: "拓展", exact: true })
+      .getByRole("button", { name: "插件", exact: true })
       .click();
-    const dialog = window.getByRole("dialog", { name: "拓展", exact: true });
-    await expect(dialog.getByText('暂未安装拓展。', { exact: true }).first()).toBeVisible();
-    await dialog.getByRole('button', { name: '安装拓展' }).click();
-    const installDialog = window.getByRole('dialog', { name: '安装拓展', exact: true });
+    const dialog = window.getByRole("dialog", { name: "插件管理", exact: true });
+    await expect(dialog.getByText('暂未安装插件。', { exact: true }).first()).toBeVisible();
+    await dialog.getByRole('button', { name: '安装插件' }).click();
+    const installDialog = window.getByRole('dialog', { name: '安装插件', exact: true });
     await expect(installDialog).toBeVisible();
     await installDialog.getByLabel('安装范围').selectOption('library');
     await installDialog.getByRole('button', { name: '本地安装' }).click();
@@ -59,14 +59,14 @@ test('activates the fixed standard Host probe and writes library storage', async
     // its label so Playwright follows the same hit target as a user.
     await dialog.locator('label.plugin-settings-enable-toggle').click();
     const enableConfirm = window.getByRole('dialog', {
-      name: '启用拓展',
+      name: '启用插件',
       exact: true,
     });
     await expect(enableConfirm).toBeVisible();
     await enableConfirm
       .getByRole('button', { name: '确定启用', exact: true })
       .click();
-    await expect(dialog.getByRole('checkbox', { name: '启用拓展' })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: '启用插件' })).toBeChecked();
     await dialog.getByRole('button', { name: '关闭' }).click();
 
     const libraryDirectory = path.join(temporaryRoot, libraryName);

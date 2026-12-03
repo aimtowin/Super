@@ -20,14 +20,21 @@ export interface PluginManagerDialogProps {
 }
 
 /**
- * 2.5.1 阶段 3：拓展管理从「设置 > 拓展」分类迁出，成为独立的管理窗口。
+ * 2.5.4：独立「插件管理」窗口。
  *
- * 阶段 5 的「常用」页签「拓展」按钮直接打开本窗口；设置对话框只保留底部
- * 可展开的「拓展设置」及各拓展贡献的配置页。安装、更新、卸载、启停、
- * 信任与权限流程全部复用原 PluginSettingsPage，不删除任何能力。
+ * 安装、信任、启停、更新、回滚与 Safe Mode 全部复用 PluginSettingsPage；
+ * 带设置界面的插件可在窗口内进入设置详情。窗口标题与按钮文案统一使用
+ * 「插件管理 / 插件」（i18n catalog）。
+ *
+ * The window body is a session component: closing the manager unmounts the
+ * per-plugin detail state so reopening always lands on the installation list.
  */
-export function PluginManagerDialog({
-  open,
+export function PluginManagerDialog(props: PluginManagerDialogProps): ReactNode {
+  if (!props.open) return null;
+  return <PluginManagerDialogSession {...props} />;
+}
+
+function PluginManagerDialogSession({
   libraryId,
   pluginApi,
   refreshKey,
@@ -37,14 +44,8 @@ export function PluginManagerDialog({
   const [activePluginId, setActivePluginId] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
   const navToken = `${refreshKey ?? ""}:${refreshToken}`;
-  const entries = usePluginSettingsNavEntries(
-    pluginApi,
-    libraryId,
-    open ? navToken : null,
-  );
+  const entries = usePluginSettingsNavEntries(pluginApi, libraryId, navToken);
   const activeEntry = entries.find((entry) => entry.pluginId === activePluginId);
-
-  if (!open) return null;
 
   return (
     <div
@@ -86,19 +87,20 @@ export function PluginManagerDialog({
             />
           ) : (
             <div className="plugin-manager-detail">
-              <button
-                className="secondary-button plugin-manager-back"
-                onClick={() => setActivePluginId(null)}
-                type="button"
-              >
-                <Icon name="chevron-left" size={14} />
-                {t("settings.pluginsTitle")}
-              </button>
+              <div className="plugin-manager-detail-header">
+                <button
+                  className="secondary-button plugin-manager-back"
+                  onClick={() => setActivePluginId(null)}
+                  type="button"
+                >
+                  <Icon name="chevron-left" size={14} />
+                  {t("settings.pluginManagerBack")}
+                </button>
+              </div>
               <PluginSettingsDetailPage
                 libraryId={libraryId}
                 pluginApi={pluginApi}
                 pluginId={activePluginId}
-                pluginName={activeEntry?.name ?? activePluginId}
                 refreshKey={navToken}
               />
             </div>

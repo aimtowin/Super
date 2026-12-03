@@ -13,7 +13,7 @@ import {dismissQuickStart,
  * Super Lib 2.5.1 前端焕新视觉验收采集（非门禁断言套件）。
  *
  * 每个阶段在真实 Electron 主窗口中生成对照截图，保存到
- * docs/qa/evidence/superlib-2.5.3/，供人工与代理按计划资料逐项核对。
+ * docs/qa/evidence/superlib-2.5.4/，供人工与代理按计划资料逐项核对。
  */
 test.describe.configure({ timeout: 240_000 });
 
@@ -22,7 +22,7 @@ const OUT_DIR = path.join(
   "docs",
   "qa",
   "evidence",
-  "superlib-2.5.3",
+  "superlib-2.5.4",
 );
 
 /**
@@ -238,25 +238,25 @@ test("stage 3: legacy menus are gone and the extension manager owns its dialog",
     await expect(page.locator(".main-menu-trigger")).toHaveCount(0);
     await expect(page.locator(".library-switcher-trigger")).toHaveCount(0);
 
-    // 设置导航保留底部「拓展设置」，移除上方「拓展」分类。
+    // 2.5.4：设置左导航新增一级「插件」，底部重复分组移除。
     await openAppSettings(page);
     const settings = page.getByRole("dialog", { name: "通用设置" });
     await expect(settings).toBeVisible();
-    await expect(settings.getByRole("tab", { name: "拓展", exact: true })).toHaveCount(0);
+    await expect(settings.getByRole("tab", { name: "插件", exact: true })).toBeVisible();
     await expect(settings.getByRole("tab", { name: "常规", exact: true })).toBeVisible();
     await expect(
-      settings.getByRole("button", { name: "拓展设置", exact: true }),
-    ).toBeVisible();
-    await shot(page, "stage3-settings-without-extensions-category");
+      settings.getByRole("button", { name: "插件设置", exact: true }),
+    ).toHaveCount(0);
+    await shot(page, "stage3-settings-plugins-category");
     await page.keyboard.press("Escape");
     await expect(settings).toBeHidden();
 
-    // 独立拓展管理窗口保留安装、更新、启停与安全模式等全部能力。
+    // 独立插件管理窗口保留安装、更新、启停与安全模式等全部能力。
     await page.getByRole("tab", { name: "常用", exact: true }).click();
-    await page.getByRole("button", { name: "拓展", exact: true }).click();
-    const manager = page.getByRole("dialog", { name: "拓展", exact: true });
+    await page.getByRole("button", { name: "插件", exact: true }).click();
+    const manager = page.getByRole("dialog", { name: "插件管理", exact: true });
     await expect(manager).toBeVisible();
-    await expect(manager.getByRole("button", { name: "安装拓展", exact: true })).toBeVisible();
+    await expect(manager.getByRole("button", { name: "安装插件", exact: true })).toBeVisible();
     await expect(manager.locator(".plugin-settings-safe-mode")).toBeVisible();
     await shot(page, "stage3-extension-manager");
     await manager.getByRole("button", { name: "关闭", exact: true }).click();
@@ -505,6 +505,7 @@ test("stage 5: Windows ribbon tabs, collapse, brand popover and light theme", as
     const expandedBox = await tier1.boundingBox();
     await ribbon.getByRole("button", { name: "折叠功能区", exact: true }).click();
     await expect(page.locator(".ribbon-shell")).toHaveAttribute("data-ribbon-collapsed", "true");
+    await page.waitForTimeout(350);
     const collapsedBox = await tier1.boundingBox();
     expect(collapsedBox!.height).toBeLessThan(expandedBox!.height);
     await shot(page, "stage5-ribbon-collapsed");

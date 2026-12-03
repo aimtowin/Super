@@ -44,6 +44,7 @@ import type {
   ModuleVisibilityModuleId,
   ModuleVisibilityPreferences,
 } from "./module-visibility-preferences";
+import type { PluginSettingsNavEntry } from "./plugin-settings-detail";
 import { Slider, Switch } from "./ui/primitives";
 import {
   BackgroundSettings,
@@ -731,5 +732,94 @@ export function AiSettingsPage({
         onChange={onToggleShowAiBadges}
       />
     </SettingsCard>
+  );
+}
+
+export type PluginsSettingsPageProps = {
+  /** Installed plugins that expose settings UI (host fields or iframe pages). */
+  entries: readonly PluginSettingsNavEntry[];
+  onOpenPluginManager?: () => void;
+  onOpenPluginSettings: (pluginId: string) => void;
+  pluginApiAvailable?: boolean;
+};
+
+/**
+ * 2.5.4「插件」设置分类：插件设置列表 + 打开插件管理窗口的入口。
+ *
+ * 安装、信任、启停、更新与回滚仍由独立插件管理窗口负责；本页只负责把带设置
+ * 界面的插件收进设置中心母版，点击条目后在同一页内打开该插件的设置详情。
+ */
+export function PluginsSettingsPage({
+  entries,
+  onOpenPluginManager,
+  onOpenPluginSettings,
+  pluginApiAvailable = true,
+}: PluginsSettingsPageProps): ReactNode {
+  const t = useT();
+  return (
+    <>
+      <SettingsCard>
+        <div className="app-settings-action-row">
+          <div className="app-settings-row-copy">
+            <strong>{t("settings.pluginsTitle")}</strong>
+            <span>{t("settings.pluginsManagerDescription")}</span>
+          </div>
+          <button
+            className="secondary-button"
+            disabled={onOpenPluginManager === undefined}
+            onClick={() => onOpenPluginManager?.()}
+            type="button"
+          >
+            {t("settings.pluginsOpenManager")}
+          </button>
+        </div>
+      </SettingsCard>
+      <SettingsCard>
+        <div className="app-settings-row-copy">
+          <strong>{t("settings.pluginsSettingsAvailableTitle")}</strong>
+          <span>{t("settings.pluginsSettingsAvailableHint")}</span>
+        </div>
+        {!pluginApiAvailable ? (
+          <p className="app-settings-empty-hint">
+            {t("settings.pluginUnavailable")}
+          </p>
+        ) : entries.length === 0 ? (
+          <div className="app-settings-plugin-empty">
+            <p className="app-settings-empty-hint">
+              {t("settings.pluginSettingsNavEmpty")}
+            </p>
+            <p className="app-settings-help-note">
+              {t("settings.pluginSettingsEmptyHint")}
+            </p>
+          </div>
+        ) : (
+          <div
+            aria-label={t("settings.pluginsSettingsAvailableTitle")}
+            className="app-settings-plugin-list"
+            role="list"
+          >
+            {entries.map((entry) => (
+              <div
+                className="app-settings-plugin-list-item"
+                key={entry.pluginId}
+                role="listitem"
+              >
+                <button
+                  className="app-settings-plugin-entry"
+                  onClick={() => onOpenPluginSettings(entry.pluginId)}
+                  type="button"
+                >
+                  <span className="app-settings-plugin-entry-copy">
+                    <strong>{entry.name}</strong>
+                    <span>{entry.pluginId}</span>
+                  </span>
+                  <Icon name="chevron-right" size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </SettingsCard>
+    </>
   );
 }

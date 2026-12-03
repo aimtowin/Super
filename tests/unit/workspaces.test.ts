@@ -17,6 +17,10 @@ describe('independent bounded workspaces', () => {
     expect(firstHistory.current).toEqual({kind:'folder',folderId:'first'});
     state = closeWorkspace(state,'other');
     expect(state.activeId).toBe('main');
-    expect(closeWorkspace(state,'main')).toBe(state);
+    // 2.5.4：最后一个工作区也可关闭；替换为空白工作区而不是忽略关闭动作。
+    const blank = closeWorkspace(state,'main');
+    expect(blank.activeId).not.toBe('main');
+    expect(blank.items).toHaveLength(1);
+    expect(blank.items[0]!.empty).toBe(true);
   });
 });

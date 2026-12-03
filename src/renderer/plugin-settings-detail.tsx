@@ -10,6 +10,8 @@ import { PluginHostSettingsFields } from './plugin-host-settings-fields';
 import { usePluginSettingsPages } from './plugin-settings-pages';
 import { PluginIframeViewHost } from './plugin-iframe-view-host';
 import { useT } from './i18n';
+import { SettingsCard } from './ui/patterns';
+import './plugin-settings-254.css';
 
 export type PluginSettingsNavEntry = {
   readonly pluginId: string;
@@ -77,17 +79,23 @@ export function usePluginSettingsNavEntries(
   }, [packages, pages, shouldLoad]);
 }
 
+/**
+ * 2.5.4: 插件设置详情放在设置中心母版内渲染。
+ *
+ * - 宿主清单设置与插件自定义 iframe 页都使用 SettingsCard / app-settings-card
+ *   作为分组容器，字段控件复用 ui-field 与设置页行样式，不再输出脱离母版的
+ *   裸列表或独立卡片。
+ * - 插件名称由调用方（设置页标题或插件管理窗口标题）负责，本组件不再重复。
+ */
 export function PluginSettingsDetailPage({
   pluginApi,
   libraryId,
   pluginId,
-  pluginName,
   refreshKey,
 }: {
   pluginApi: SuperPluginManagerApi | undefined;
   libraryId: string | undefined;
   pluginId: string;
-  pluginName: string;
   refreshKey: string | null;
 }): ReactNode {
   const t = useT();
@@ -145,27 +153,44 @@ export function PluginSettingsDetailPage({
     };
   }, [hasPluginApi, pluginApi, libraryId, pluginId, refreshKey]);
 
+  const showEmpty = !hasPluginApi || (scopes.length === 0 && pages.length === 0);
+
   return (
     <div className="plugin-settings-detail-page">
-      <p className="app-settings-hint">{pluginName}</p>
       {(hasPluginApi ? scopes : []).map((scope) => (
-        <PluginHostSettingsFields
-          api={pluginApi}
+        <SettingsCard
+          className="plugin-settings-detail-card"
           key={`${pluginId}:${scope}`}
-          libraryId={libraryId}
-          pluginId={pluginId}
-          scope={scope}
-          uiDescriptor={uiDescriptor}
-        />
+        >
+          <div className="app-settings-row-copy">
+            <strong>
+              {scope === 'user'
+                ? t('settings.pluginScopeUser')
+                : t('settings.pluginScopeLibrary')}
+            </strong>
+            <span>{t('settings.pluginHostSettingsHint')}</span>
+          </div>
+          <PluginHostSettingsFields
+            api={pluginApi}
+            libraryId={libraryId}
+            pluginId={pluginId}
+            scope={scope}
+            uiDescriptor={uiDescriptor}
+          />
+        </SettingsCard>
       ))}
       {pages.length === 0 ? null : (
-        <section className="app-settings-card plugin-settings-pages-card">
+        <SettingsCard className="plugin-settings-pages-card">
           <div className="app-settings-row-copy">
             <strong>{t('settings.pluginCustomPagesTitle')}</strong>
             <span>{t('settings.pluginCustomPagesHint')}</span>
           </div>
           {pages.length > 1 ? (
-            <div className="plugin-settings-page-tabs" role="tablist">
+            <div
+              aria-label={t('settings.pluginCustomPagesTitle')}
+              className="plugin-settings-page-tabs"
+              role="tablist"
+            >
               {pages.map((page) => (
                 <button
                   aria-selected={page.id === activePage?.id}
@@ -188,10 +213,15 @@ export function PluginSettingsDetailPage({
               view={activePage}
             />
           )}
-        </section>
+        </SettingsCard>
       )}
-      {(!hasPluginApi || scopes.length === 0) && pages.length === 0 ? (
-        <p className="app-settings-hint">{t('settings.pluginSettingsEmpty')}</p>
+      {showEmpty ? (
+        <SettingsCard className="plugin-settings-detail-empty">
+          <p className="app-settings-empty-hint">{t('settings.pluginSettingsEmpty')}</p>
+          <p className="app-settings-help-note">
+            {t('settings.pluginSettingsEmptyHint')}
+          </p>
+        </SettingsCard>
       ) : null}
     </div>
   );

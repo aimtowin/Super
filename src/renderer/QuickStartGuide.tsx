@@ -20,8 +20,16 @@ type Props = {
   onHelp: (kind: "manual" | "feedback") => void;
 };
 
-const areas = [".navigation-pane", ".workspace-canvas-host", ".inspector-pane", ".toolbar-workspace-search"];
-const areaKeys = ["navigation", "browse", "inspector", "search"] as const;
+// 2.5.4：先讲上侧边栏（Ribbon），再讲侧栏/画布/检查器/搜索。
+const areas = [
+  ".ribbon-shell",
+  ".navigation-pane",
+  ".workspace-canvas-host",
+  ".inspector-pane",
+  ".toolbar-workspace-search",
+];
+const areaKeys = ["ribbon", "navigation", "browse", "inspector", "search"] as const;
+const TOUR_STEPS = areas.length;
 
 /**
  * 可折叠的详细说明行。2.5.3 的引导在原有 4 步流程内补充资源库索引、查看器、
@@ -133,7 +141,7 @@ export function QuickStartGuide(props: Props) {
 
   const stepKeys = ["welcome", "import", "tour", "personalize"] as const;
   const key = stepKeys[props.step] ?? "welcome";
-  const next = () => { if (tour && area < 3) setArea(area + 1); else { setArea(0); props.onNext(); } };
+  const next = () => { if (tour && area < TOUR_STEPS - 1) setArea(area + 1); else { setArea(0); props.onNext(); } };
   return createPortal(
     <div ref={hostRef} className={`quick-start-layer${tour ? " is-tour" : ""}`} hidden={!visible}>
       {visible && <>
@@ -156,7 +164,7 @@ export function QuickStartGuide(props: Props) {
         >
           <div className="quick-start-intro">
             {props.step === 0 && <img className="quick-start-logo" src={appIcon} alt="Super Lib" />}
-            <span className="quick-start-eyebrow">{tour ? `${area + 1} / 4 · ${t("quickStart.workspace")}` : "SUPER LIB"}</span>
+            <span className="quick-start-eyebrow">{tour ? `${area + 1} / ${TOUR_STEPS} · ${t("quickStart.workspace")}` : "SUPER LIB"}</span>
             <h3>{t(tour ? `quickStart.${areaKeys[area]}.title` : `quickStart.${key}.title`)}</h3>
             <p>{t(tour ? `quickStart.${areaKeys[area]}.body` : `quickStart.${key}.body`)}</p>
           </div>
@@ -180,6 +188,7 @@ export function QuickStartGuide(props: Props) {
             </div>
             <div className="quick-start-details-group">
               <p className="quick-start-details-title">{t("quickStart.detailsTitle")}</p>
+              <QuickStartDetail title={t("quickStart.detailRibbonTitle")}>{t("quickStart.detailRibbonBody")}</QuickStartDetail>
               <QuickStartDetail title={t("quickStart.detailIndexTitle")}>{t("quickStart.detailIndexBody")}</QuickStartDetail>
               <QuickStartDetail title={t("quickStart.detailViewerTitle")}>{t("quickStart.detailViewerBody")}</QuickStartDetail>
             </div>
@@ -192,6 +201,7 @@ export function QuickStartGuide(props: Props) {
             <p className="quick-start-note">{t("quickStart.optional")}</p>
             <div className="quick-start-details-group">
               <p className="quick-start-details-title">{t("quickStart.detailsTitle")}</p>
+              <QuickStartDetail title={t("quickStart.detailRibbonTitle")}>{t("quickStart.detailRibbonBody")}</QuickStartDetail>
               <QuickStartDetail title={t("quickStart.detailIndexTitle")}>{t("quickStart.detailIndexBody")}</QuickStartDetail>
               <QuickStartDetail title={t("quickStart.detailAppearanceTitle")}>{t("quickStart.detailAppearanceBody")}</QuickStartDetail>
               <QuickStartDetail title={t("quickStart.detailExtensionsTitle")}>{t("quickStart.detailExtensionsBody")}</QuickStartDetail>

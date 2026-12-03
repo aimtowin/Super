@@ -7,6 +7,7 @@ import {
   AppearanceSettingsPage,
   BrowseSettingsPage,
   GeneralSettingsPage,
+  PluginsSettingsPage,
 } from "./AppSettingsPages";
 import { McpSettingsPage } from "./McpSettingsPage";
 import { SyncSettingsPage, type SyncServerSettingsCallbacks } from "./SyncSettingsPage";
@@ -52,6 +53,11 @@ export interface AppSettingsDialogProps {
   onOpenAppLog?: () => void;
   onQuickStart?: () => void;
   onOpenExtensionReleases?: () => void;
+  /**
+   * 2.5.4: 插件管理改由独立窗口承载。设置中心的「插件」分类只列出带设置界面的
+   * 插件并提供入口按钮；未接线时按钮禁用而不是隐藏，避免布局跳动。
+   */
+  onOpenPluginManager?: () => void;
   pluginApi?: SuperPluginManagerApi;
   pluginContributionRefreshKey?: string | null;
   libraryId?: string;
@@ -68,9 +74,22 @@ export interface AppSettingsDialogProps {
  * Consolidated application preferences. The category rail deliberately keeps
  * stable settings discoverable without turning direct-manipulation workspace
  * state (panel widths, tree expansion) into another configuration screen.
+ *
+ * 2.5.4: the「插件」category is a first-class settings page. Its per-plugin
+ * settings list lives inside the page (the old bottom plugin-settings group was
+ * removed); selecting a plugin opens the shared detail inside the same
+ * settings master layout and a back control returns to the list.
+ *
+ * The dialog body is a session component so closing the dialog unmounts the
+ * per-plugin navigation state instead of persisting a stale detail selection
+ * into the next open.
  */
-export function AppSettingsDialog({
-  open,
+export function AppSettingsDialog(props: AppSettingsDialogProps): ReactNode {
+  if (!props.open) return null;
+  return <AppSettingsDialogSession {...props} />;
+}
+
+function AppSettingsDialogSession({
   activeCategory,
   onClose,
   onActiveCategoryChange,
@@ -90,6 +109,7 @@ export function AppSettingsDialog({
   onOpenAppLog,
   onQuickStart,
   onOpenExtensionReleases,
+  onOpenPluginManager,
   pluginApi,
   pluginContributionRefreshKey,
   libraryId,
@@ -105,7 +125,7 @@ export function AppSettingsDialog({
   const pluginSettingsEntries = usePluginSettingsNavEntries(
     pluginApi,
     libraryId,
-    open ? pluginSettingsRefreshToken : null,
+    pluginSettingsRefreshToken,
   );
   const activePluginEntry = useMemo(
     () => pluginSettingsEntries.find((entry) => entry.pluginId === pluginSettingsPluginId),
@@ -114,9 +134,11 @@ export function AppSettingsDialog({
   const activeCategoryDefinition = APP_SETTINGS_CATEGORIES.find(
     (category) => category.id === activeCategory,
   )!;
-  const showingPluginSettings = pluginSettingsPluginId !== null;
+  const showingPluginSettings =
+    activeCategory === "plugins" && pluginSettingsPluginId !== null;
 
   function handleClose() {
+    setPluginSettingsPluginId(null);
     onClose();
   }
 
@@ -130,7 +152,9 @@ export function AppSettingsDialog({
     setPluginSettingsRefreshKey((value) => value + 1);
   }
 
-  if (!open) return null;
+  function closePluginSettings() {
+    setPluginSettingsPluginId(null);
+  }
 
   return (
     <div
@@ -159,39 +183,23 @@ export function AppSettingsDialog({
       >
         <div className="app-settings-frame">
           <AppSettingsNavigation
-            activeCategory={showingPluginSettings ? null : activeCategory}
-            activePluginSettingsId={pluginSettingsPluginId}
-            pluginSettingsEntries={pluginSettingsEntries}
+            activeCategory={activeCategory}
             onSelectCategory={selectCategory}
-            onSelectPluginSettings={openPluginSettings}
           />
           <main
-            aria-labelledby={showingPluginSettings
-              ? "app-settings-plugin-settings-heading"
-              : `app-settings-tab-${activeCategory}`}
+            aria-labelledby="app-settings-page-heading"
             className="app-settings-content"
-            id={showingPluginSettings
-              ? "app-settings-page-plugin-settings"
-              : `app-settings-page-${activeCategory}`}
+            id={`app-settings-page-${activeCategory}`}
             role="tabpanel"
           >
             <div className="app-settings-page-heading">
-              <h3 id={showingPluginSettings ? "app-settings-plugin-settings-heading" : undefined}>
+              <h3 id="app-settings-page-heading">
                 {showingPluginSettings
-                  ? (activePluginEntry?.name ?? t("settings.categoryPluginSettings"))
+                  ? (activePluginEntry?.name ?? pluginSettingsPluginId)
                   : t(activeCategoryDefinition.labelKey)}
               </h3>
             </div>
-            {showingPluginSettings && pluginSettingsPluginId !== null ? (
-              <PluginSettingsDetailPage
-                libraryId={libraryId}
-                pluginApi={pluginApi}
-                pluginId={pluginSettingsPluginId}
-                pluginName={activePluginEntry?.name ?? pluginSettingsPluginId}
-                refreshKey={pluginSettingsRefreshToken}
-              />
-            ) : null}
-            {!showingPluginSettings && activeCategory === "general" ? (
+            {activeCategory === "general" ? (
               <GeneralSettingsPage
                 onQuickStart={onQuickStart}
                 onOpenAppLog={onOpenAppLog}
@@ -200,19 +208,19 @@ export function AppSettingsDialog({
                 onToggleRememberWindowState={onToggleRememberWindowState}
               />
             ) : null}
-            {!showingPluginSettings && activeCategory === "assets" ? (
+            {activeCategory === "assets" ? (
               <AssetsSettingsPage
                 autoDetectImageSequences={autoDetectImageSequences}
                 onToggleAutoDetectImageSequences={onToggleAutoDetectImageSequences}
               />
             ) : null}
-            {!showingPluginSettings && activeCategory === "appearance" ? (
+            {activeCategory === "appearance" ? (
               <AppearanceSettingsPage
                 moduleVisibility={moduleVisibility}
                 onToggleModule={onToggleModule}
               />
             ) : null}
-            {!showingPluginSettings && activeCategory === "browse" ? (
+            {activeCategory === "browse" ? (
               <BrowseSettingsPage
                 canvasPrefs={canvasPrefs}
                 onSetCaptionAlign={onSetCaptionAlign}
@@ -222,16 +230,44 @@ export function AppSettingsDialog({
                 onToggleHoverVideoSound={onToggleHoverVideoSound}
               />
             ) : null}
-            {!showingPluginSettings && activeCategory === "ai" ? (
+            {activeCategory === "ai" ? (
               <AiSettingsPage
                 aiUiPrefs={aiUiPrefs}
                 aiConfigPanel={aiConfigPanel}
                 onToggleShowAiBadges={onToggleShowAiBadges}
               />
             ) : null}
-            {!showingPluginSettings && activeCategory === "mcp" ? <McpSettingsPage api={mcpApi} onOpenAppLog={onOpenAppLog} /> : null}
-            {!showingPluginSettings && activeCategory === "sync" ? (
+            {activeCategory === "mcp" ? <McpSettingsPage api={mcpApi} onOpenAppLog={onOpenAppLog} /> : null}
+            {activeCategory === "sync" ? (
               <SyncSettingsPage callbacks={syncServerCallbacks} />
+            ) : null}
+            {activeCategory === "plugins" && !showingPluginSettings ? (
+              <PluginsSettingsPage
+                entries={pluginSettingsEntries}
+                onOpenPluginManager={onOpenPluginManager}
+                onOpenPluginSettings={openPluginSettings}
+                pluginApiAvailable={pluginApi !== undefined}
+              />
+            ) : null}
+            {activeCategory === "plugins" && showingPluginSettings && pluginSettingsPluginId !== null ? (
+              <>
+                <div className="app-settings-plugin-detail-header">
+                  <button
+                    className="secondary-button app-settings-plugin-back"
+                    onClick={closePluginSettings}
+                    type="button"
+                  >
+                    <Icon name="chevron-left" size={14} />
+                    {t("settings.pluginSettingsBack")}
+                  </button>
+                </div>
+                <PluginSettingsDetailPage
+                  libraryId={libraryId}
+                  pluginApi={pluginApi}
+                  pluginId={pluginSettingsPluginId}
+                  refreshKey={pluginSettingsRefreshToken}
+                />
+              </>
             ) : null}
           </main>
         </div>

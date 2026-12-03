@@ -57,6 +57,11 @@ CLAUDE.md
 .github/
 docs/internal/
 
+# QA 原始证据：可能包含本机绝对路径、临时库名与测试提示。只保留在本地，
+# 对外发布的事实结论写入 docs/releases/*-validation.md 与 docs/qa/*.md；
+# 面向用户的界面配图使用 docs/assets/ui/live-2.x/。
+docs/qa/evidence/
+
 # Local conversation export and private deployment handoff; keep files on disk.
 /SuperLib_对话决策与版本修复对照表_2026-10-09.html
 /docs/plans/2026-09-22-development-pause-and-ecs-handoff.md

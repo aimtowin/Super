@@ -472,7 +472,7 @@ export function PluginSettingsPage({
     setGithubProgress(undefined);
   }, [api, githubOperationId, githubProgress]);
 
-  // 2.5.1 阶段 3：恢复本地拓展安装入口（b931aaa 引入服务器目录时移除了
+  // 2.5.1 阶段 3：恢复本地插件安装入口（b931aaa 引入服务器目录时移除了
   // 本地 / GitHub 两种安装视图，导致既有安装与测试流程不可达）。
   const installScoped = useCallback(async (
     request: Extract<PluginManagerRequest, { type: 'plugin-manager.install-local' }>,
@@ -930,7 +930,6 @@ export function PluginSettingsPage({
       <section className="app-settings-card plugin-settings-overview">
         <div className="app-settings-action-row plugin-settings-overview-header">
           <div className="app-settings-row-copy">
-            <strong>{t('settings.pluginsTitle')}</strong>
             <span>{t('settings.pluginsHint')}</span>
           </div>
           <button
