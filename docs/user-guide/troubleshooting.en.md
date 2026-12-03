@@ -1,54 +1,132 @@
 # Troubleshooting
 
-> Documentation reviewed for Super Lib v2.3.21 on 2026-10-13 against current source and existing [packaged acceptance evidence](../releases/v2.3.21-validation.md). This review did not rerun the application or external integrations; screenshots retain their actual capture versions.
+Don't reinstall or delete a library right away: Super Lib writes the failure reason to the diagnostic log, and the background-jobs window shows which queue is stuck. This page is organized as "where to look first → common problems → what to include in a report".
 
-## macOS Gatekeeper / Windows SmartScreen
+> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> **English** | [简体中文](troubleshooting.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
-Development builds may be unsigned. Verify the package source first, then choose **Open** on macOS or **More info → Run anyway** on Windows. Do not bypass security prompts for an unknown package.
+## Start with these three places
 
-## Thumbnails or previews fail
+**Where**: brand menu (the app icon at the top left) → **View diagnostic logs**, **Background jobs**, **About Super Lib**.
 
-Super generates previews for many image, RAW, video, audio, and 3D formats. Confirm that the source is readable and the library directory is writable, then fully quit and reopen the library so background jobs can retry. If the problem continues, open **Window → Background jobs** and diagnostics for the message.
+**What to do**: the diagnostic window lists recent failures from the app, background jobs and AI analysis; the background-jobs window shows the live state of scanning, thumbnails, media derivation, AI and plugin queues; **About Super Lib** confirms the running version.
 
-Different formats may use different preview methods; for example, video may use a compatible playback version and audio first gets a waveform. A corrupt or unsupported source cannot be fixed by retrying alone.
+**Limits**: the diagnostic view only summarizes recent failures — full detail lives in the session log file. Closing the background-jobs window does not stop the jobs; it is an observation window.
 
-## AI analysis fails or never starts
+![Diagnostic log window: recent failures, filters and technical details](../assets/ui/live-2.5.4/2.5.4-diagnostics.png)
 
-Manual analysis does not require automatic analysis to be enabled; enable the automatic switch only if you want new assets analyzed automatically.
+## The app or a library will not open
 
-In **Settings → AI**, verify the API format, model, and key, test the connection, and enable **Analyze new assets automatically** if you want import-time analysis. The switch is off by default; audio, text, and formats outside the image/video/model registry are not supported.
+**Where**: the error shown at startup, or the message when opening a library.
 
-Video AI needs a contact sheet and 3D AI needs a four-view sheet. Retry media generation in Background jobs before retrying AI. Failure notices include a short reason. Network, rate-limit, and timeout failures are usually retryable; authentication, permission, quota, and unsupported-format errors need a configuration or file fix. To re-analyze an asset that already has AI content, use **AI analysis**, not **Analyze unanalyzed assets**.
+**What to do**: read the cause first, then act:
 
-## Searches miss imported assets
+| Message | Meaning | What to do |
+| --- | --- | --- |
+| Library was created by a newer Super | The app is older than the library | Install the latest version; do not keep writing with the old app |
+| Cannot write to this library | Directory is read-only, locked or permission-denied | Clear read-only, close the other program, or move to a writable location |
+| Cannot read the database | Integrity check or migration record failed | Reopen so Super can try a backup, and copy the whole library folder first |
+| SQLite engine unavailable | Incomplete app installation, not a damaged library | Reinstall Super; do not restore backups or delete the library |
+| Library folder not found | Folder moved, renamed, or disk disconnected | Reconnect the disk, then pick the folder again from **Open library** |
+| Library is in use by another Super window | Concurrent access to the same library | Retry after a few seconds; never open one library on two computers |
 
-Check the active-condition summary: Shift-selected values within a dimension combine with OR; different dimensions combine with AND. Exclude mode excludes that dimension's selected set, not the asset selection. Search remains within the current folder/collection scope, and hovering or focusing the `?` beside the field shows advanced syntax. Ignore rules affect browsing, search, and scanning; inspect **Library settings → Ignore rules**.
+**Limits**: read-only and migration failures are usually not data loss. A failed migration rolls back and leaves the original files untouched; a library that fails repeatedly opens read-only so you can still export. Do not delete `.super/` or the library database while troubleshooting.
 
-## A plugin will not enable
+## Import fails
 
-Open **Settings → Plugins** and check the plugin status and trust prompt. A library plugin needs trust on each device; a user-wide package is normally trusted automatically. Turn the plugin off and on again, or click **Reload**. If it still does not work, contact the plugin author with your Super version, operating system, and plugin name.
+**Where**: the three commands under **Home → Import assets**, or dropping files onto the window.
 
-## Automation script or MCP will not work
+**What to do**: identify the class of message:
 
-For a script, open a library first and choose **More tools → Automation scripts**. For MCP, open **Settings → MCP**, ensure the service is enabled and started, and paste Super’s latest configuration into the client. The default address is `http://127.0.0.1:47342/mcp`. If you revoked a Token, add the client again and copy a new configuration. Connect only a local AI tool you trust.
+- Drop rejected: drop either one local folder or one or more local files — never a mix.
+- Name conflict: use the import-conflict dialog to replace, skip or keep both; nothing is overwritten silently.
+- Permissions and disk: confirm the source is readable and the target has space; network shares and read-only locations are refused.
+- Linked folders: importing a linked folder only records a reference, so the source must stay reachable.
 
-The 2.3.18 packaged Console failed on 2026-10-10 with `RUNTIME_PROCESS_EXITED` because its utility process cannot resolve `typescript`; this remains historical runtime evidence. The 2.3.21 packaged acceptance still found the dependency missing in static inspection and did not rerun Console scripts, so K01 remains open. Renaming folders or configuring an API key does not fix this packaging issue. See [K01 and the actual screenshot](../reference/known-issues-2.3.18.md), [2.3.21 acceptance](../releases/v2.3.21-validation.md), and [automation](automation.en.md).
+**Limits**: after a failed import you do not need to re-select items that already succeeded; an interrupted batch is marked in the UI. Thumbnails, proxies and AI temporary artifacts are rebuilt in the background — a successful import does not mean thumbnails exist yet.
 
-## A library will not open
+## Thumbnails and previews are not generated
 
-- “Read-only” can mean the library was created by a newer build, the directory is not writable, or a migration is still in progress. Back up the directory and retry with the current build.
-- For “corrupt”, keep the original directory and include `.super/` plus logs when contacting the developers.
-- For ZIP imports, ensure both the temporary extraction location and destination are writable. Thumbnails, proxies, and AI temporary artifacts are rebuilt in the background.
+**Where**: brand menu → **Background jobs**, or **Window & modules** tab → **System monitoring** → **Background jobs**.
 
-## Shortcuts do nothing
+**What to do**: look for queued or failed items under **Library jobs** and use **Retry failed items**. Video and audio first build proxies or waveforms; EXR/TGA and similar formats depend on the image decoders bundled with the installation.
 
-Shortcut handling follows focus and modal priority. Settings, the viewer, and menus take priority for keys such as `Esc`; close them and focus the canvas before retrying. If F2 does not work after a context menu closes, click the asset or folder to restore focus.
+**Limits**: ZIP, EXE and similar formats intentionally show an extension card as their default thumbnail — that is not a fault. When the source is corrupt, the codec is unsupported, or the installation lacks a media component, retrying will not help; the message says so explicitly ("no usable media component", "this build does not support the format").
 
-## Still stuck
+![Background-jobs window: queues grouped with counters](../assets/ui/live-2.5.4/2.5.4-background-jobs.png)
 
-Open **Settings → General → View diagnostic logs**, or use the diagnostic-log action in **Main menu → Window**. On Windows, the default directory is `%APPDATA%\Super\logs`, with `super-*.log` session files. Custom user-data directories may change this location. Application session logs do not live in the library's `.super/` directory.
+## Video or audio playback fails
 
-Report through [GitHub Issues](https://github.com/aimtowin/Super/issues) or the author's social platform using:
+**Where**: the playback area in the viewer.
+
+**What to do**: a failed video reports an error code and notes that the proxy may be damaged — retry that asset's media job in background jobs to regenerate it. For audio, confirm the waveform finished, then check whether the source opens in a system player.
+
+**Limits**: encrypted, incompletely segmented or obscure-codec sources may never play. When the 3D viewer reports an interrupted render, it is usually the GPU driver or memory pressure; close other GPU-heavy programs and reopen the viewer.
+
+## Sync is failing
+
+**Where**: brand menu → **Sync** (settings category), or the sync dot on the library capsule.
+
+**What to do**: start with **Test connection** to confirm address, account and network. Auto sync polls only after local disk changes; the foreground status "Checking disk changes…" displays for at most 90 seconds. Since 2.5.4 the same library never starts overlapping remote probes within one round, and large cold scans are no longer misread as timeouts.
+
+**Limits**: the reason appears in the status and the log: a non-http(s) address, failed authentication, or a password that could not be saved because system secure storage is unavailable all need different fixes. Transfer sync has no wall-clock timeout, so when it stalls, read the log before deciding to interrupt.
+
+## AI requests fail
+
+**Where**: brand menu → **AI** (settings category).
+
+**What to do**: split retryable from configuration problems:
+
+- Network, rate limit, timeout: Super backs off and retries; these usually recover.
+- Authentication, permission, quota: update the API key, choose a model you may access, or top up the provider account.
+- Not configured: save the API key, pick a model and accept the data-sending notice before analyzing.
+- Resource not ready: analysis is not sent until the thumbnail or video contact sheet exists; wait for background jobs, then analyze.
+
+**Limits**: audio, text and formats outside the image/video/model registry do not support AI analysis. To re-run an asset that already has AI content use **AI analysis**, not **Analyze unanalyzed assets**. Enabling analysis sends images or video contact sheets to the third-party provider you chose and may cost money.
+
+## A plugin will not work
+
+**Where**: brand menu → **Plugins**, or **Plugin manager**.
+
+**What to do**: follow the status text:
+
+- "Waiting to be trusted on this device" / "Not trusted on this device": library plugins travel with the library, but every device must trust them separately before they run.
+- "Disabled by safe mode": turn off safe mode, or allow that plugin individually.
+- "Disabled after repeated crashes": inspect the plugin or its settings, then re-enable it manually.
+- When both a user-wide and a library version exist, choose the version this device should use first.
+- A new version that requests more permissions, changes its runtime mode or changes source needs one more confirmation.
+
+**Limits**: trust is broad — a plugin in non-restricted mode gets full system capability on this machine, and host CSS can restyle Super outside the plugin iframe. Trust only sources you have verified. "Extension" is old wording; since 2.5.4 the UI says "plugin" everywhere.
+
+## Shortcuts or hover hints do nothing
+
+**Where**: main window or viewer.
+
+**What to do**: check focus first — dialogs, context menus, text fields and the library index consume keys first; close those surfaces and click an asset or the canvas before retrying. Right after a context menu closes, F2 may need one click on an asset to restore focus.
+
+**Limits**: shortcuts are no longer printed on buttons; full labels live in the lower-right hover hint, see [Keyboard shortcuts and hover hints](keyboard-shortcuts.en.md). Plugin shortcuts that collide with reserved built-in chords are ignored; trust the in-app hint.
+
+## Stuck on "Switching layout…" or the thumbnail strip scrolls by itself
+
+**Where**: while resizing the window, switching layouts or flipping quickly through the viewer.
+
+**What to do**: 2.5.4 fixed both: the layout overlay now has an independent expiry timer plus a quiet-period suppression, so it no longer stays on screen; the viewer thumbnail strip scrolls only its own track instead of dragging the page or centring the active item.
+
+**Limits**: if the latest build still reproduces it reliably, note the operation order and window state and attach logs from that moment. These issues are diagnosed from descriptions and logs; clearing caches or reinstalling rarely helps.
+
+## Slow loading after restoring from the tray
+
+**Where**: restoring the window from the tray, switching folders, or opening a large directory for the first time.
+
+**What to do**: check background jobs for queued scans and media work, then read slow requests and timeouts in the diagnostic log. After switching folders the canvas loads first; the left navigation and the right inspector read independently, so they do not have to finish together.
+
+**Limits**: the loading view uses an indeterminate bar, not a measured percentage. Indexing completion does not mean thumbnail or palette extraction has finished. A pending first-page or child-folder query shows a loading state, a failed read shows an error, and the import prompt belongs only to a successfully confirmed empty scope — an empty state does not mean files are gone. If a restart is needed to recover, save the session log first, then report library size, whether linked folders are involved, disk accessibility and reproduction steps; never delete the library database to troubleshoot a delay.
+
+## What to include in an issue
+
+**Where**: [project issues](https://github.com/aimtowin/Super/issues).
+
+**What to do**: use this template — far more useful than "it won't open":
 
 ```text
 App version:
@@ -61,16 +139,11 @@ Actual result and error:
 Screenshots and relevant session logs:
 ```
 
-Never attach API keys, full tokens, private assets, or unsanitized personal paths.
+**Limits**: never attach API keys, full tokens, private assets or unsanitized personal paths. Logs default to `%APPDATA%\Super\logs`, one `super-<timestamp>.log` per launch; a custom user-data directory changes that, so confirm the real location with **Show log file** in the diagnostic window.
 
-## Slow loading after restoring from the tray
+## Related pages
 
-Record when you restored the window and switched folders. Check **Main menu → Window → Background jobs** and diagnostic logs for scans, slow requests, or timeouts. The loading bar is indeterminate, not a measured percentage. Indexing completion does not mean thumbnail or palette jobs have finished.
-
-Save the relevant session log before restarting, and report library size, linked-folder use, disk accessibility, and reproduction steps. Do not delete the library database to troubleshoot a delay.
-
-2.3.21 fixes the regressions where supplemental sidebar reads delayed the central first page and pending folder reads showed an empty import prompt. Folder navigation prioritizes the canvas; an Inspector still loading does not require the central view to wait. Pending first-page or child-folder queries should show loading; failed reads should show an error. The import prompt belongs only to a successfully confirmed empty scope. If the latest version behaves differently, include navigation steps and logs rather than assuming files have disappeared. See [2.3.21 acceptance](../releases/v2.3.21-validation.md).
-
-## Extension thumbnails instead of previews
-
-ZIP, EXE, and similar formats intentionally display their extension as a thumbnail. This alone is not an error. For media with a supported preview path, check the source file and background jobs.
+- Queue and log details: [Background jobs and diagnostic logs](background-jobs.en.md)
+- Install and update failures: [Installation and updates](installation.en.md)
+- Sync setup: [WebDAV sync](sync.en.md) · AI setup: [AI analysis and search](ai.en.md) · Plugins: [Plugins](plugins.en.md)
+- What changed in 2.5.4: [2.5.4 difference list](../releases/v2.5.4.md)

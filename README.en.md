@@ -4,7 +4,7 @@
 
 </div>
 
-# Super Lib
+# Super Lib v2.5.4
 
 <div align="center">
 
@@ -12,58 +12,83 @@
 
 </div>
 
-Super Lib is a free local asset manager for creative work. Browse images, videos, audio, and models in one workspace, organize them with folders, tags, color filters, and collections, and optionally add AI analysis and a custom appearance.
+Super Lib is a free local asset manager for creative work. Keep images, video, audio and models in one workspace, organize them with folders, tags, color filters and collections, and optionally add AI analysis and a custom appearance.
 
-> **[Illustrated feature catalogue (Chinese)](docs/user-guide/features.md)**
-> Each user-facing feature includes an entry point, instructions and limitations. Captures are labeled: released 2.3.17, isolated 2.3.18 development, or actual 2.3.19 package, all using fixture libraries. English task guides remain available below.
+2.5.4 finishes the shell refinement: the top ribbon grows to 144px and drops the command-group captions, sorting and AI search become 1:1 icon buttons, "extension" is renamed to "plugin" throughout, the settings rail grows to eight categories, the library index expands one directory level per click, closing the last workspace opens a blank welcome page, and the intermittent "switching layout" overlay that could stay on screen is fixed.
 
-[Download for Windows](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [Releases and other downloads](https://github.com/aimtowin/Super/releases/latest) · [Quick start](docs/user-guide/quick-start.en.md) · [Report a bug](https://github.com/aimtowin/Super/issues)
+> **[User guide](docs/user-guide/README.en.md)** · **[Interface tour](docs/user-guide/interface.en.md)** · **[Feature map](docs/user-guide/features.en.md)**
+> Every UI image is captured from the packaged Windows x64 **2.5.4** build inside an isolated demo library at 2x resolution, with no personal assets or local paths.
 
-![Super Lib 2.3.17 with an isolated demo library, canvas, navigation and Inspector](docs/assets/ui/live-2.3.17/04-workspace.png)
+[Download for Windows](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [Releases and other downloads](https://github.com/aimtowin/Super/releases/latest) · [2.5.4 release notes](docs/releases/v2.5.4.md) · [Quick start](docs/user-guide/quick-start.en.md)
+
+![Super Lib 2.5.4: top ribbon, demo library canvas and inspector](docs/assets/ui/live-2.5.4/2.5.4-workspace.png)
 
 ## Start with a local library
 
 1. Download and install `SuperSetup.exe`, then open Super Lib.
-2. Create a library at a location on a local disk. An SSD is recommended; leave room for assets and preview caches.
-3. Optionally configure a provider in **Settings → AI** and customize themes, backgrounds, and text size in **Settings → Appearance**. Both steps can be skipped.
-4. Import assets or link an existing folder, then start browsing and organizing.
+2. On the brand page choose **Create library** and pick a location on a local disk. An SSD is recommended; leave room for assets and preview caches.
+3. Optionally open the brand menu from the app icon in the top-left corner to configure **Appearance**, **AI** and other categories. Both steps can be skipped.
+4. Import assets or link an existing folder, then start browsing, filtering and organizing.
 
 Super Lib itself is free. Optional third-party AI services may charge according to their own pricing.
 
+## Interface at a glance
+
+- **Top ribbon**: 144px tall when expanded — three tabs (Home / Library / Window & Modules) and a command band; 48px collapsed. The command band scrolls horizontally and its scrollbar appears on hover.
+- **Brand menu**: opened from the app icon in the top-left corner. Eight settings categories (General, Assets, Appearance, Browse, AI, MCP, Sync, Plugins) plus Plugin manager, Background jobs, About Super Lib, View diagnostics and Check for updates.
+- **Library capsule**: the 1:1 square button at the right of the second tier shows the current library initial and sync state; open it to switch between recent libraries.
+- **Library index**: a 1:1 floating panel. The left column lists every registered library; a single click expands one directory level, a double click opens the library. The context menu offers copy library ID, rename, move, reveal in File Explorer, remove from list and delete from disk (with confirmation).
+- **Settings center**: eight categories on the left, content on the right; the Plugins category hosts the plugin manager entry and the installed plugin list.
+
+![Top ribbon: three tabs, command band and library capsule](docs/assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+
 ## Highlights
 
-- **Multiple asset types**: manage images, video, audio, 3D models, text, and other recognized files. Unsupported preview types can still be catalogued and opened externally.
-- **Organization and discovery**: folders, tags, ratings, favorites, descriptions, palettes, collections, filters, sorting, and full-text search within the current scope.
-- **Local first**: managed imports copy assets into a library, while linked folders reference an external directory in place. Library data stays local and can be synchronized between devices through WebDAV when needed.
-- **Browsing and preview**: thumbnails, video previews, metadata, the viewer, and background derivative work are designed not to block browsing.
-- **Structure and personalization**: Markdown source/render switching, read-only ZIP member browsing and library-image folder covers; proximity viewer controls, fullscreen navigation and reversible hiding of missing links. See the [2.3.19 guide](docs/user-guide/basics.en.md#2319-viewers-and-organization).
-- **Floating references**: keep the current image or PDF in a movable, resizable, always-on-top window while the main window minimizes. See [Floating preview](docs/user-guide/basics.en.md#floating-image-preview).
-- **One hover-hint location**: control and asset-name hints appear in the lower-right bubble without duplicate near-pointer tooltips. See [Corner hint bubble](docs/user-guide/basics.en.md#hover-hints).
-- **Readable filters and custom icons**: include/exclude modes with condition summaries, plus Emoji icons for folders, linked folders, collections and smart collections.
-- **Automation and extensibility**: plugins, controlled automation scripts, and local MCP connections are supported. Writes are bounded by permissions, execution plans, and risk confirmation.
-- **AI analysis and search**: generate descriptions and tags for supported media, then use natural language to find analyzed assets and create temporary smart collections. AI is optional and requires your own provider configuration.
-- **Appearance**: 13 dark/light theme presets (45 semantic tokens), 0–100 global contrast, 3-color seed derivation, custom backgrounds, and six application text-size levels (default level 4).
+- **Asset types**: images, video, audio, 3D models, text and other recognized files; unsupported preview types can still be catalogued and opened externally.
+- **Organization and discovery**: folders, tags, ratings, favorites, descriptions, palettes, collections, smart collections, filters, sorting and scoped full-text search.
+- **Local first**: managed imports copy assets into the library, linked folders reference an external directory in place. Data stays local and can be synchronized between devices over WebDAV.
+- **Browsing and preview**: thumbnails, video previews, inspector, viewers and background derivative work are designed not to block browsing.
+- **Viewers**: dedicated views for images, video, audio, 3D, PDF, text and HTML; the thumbnail strip only scrolls itself; images and PDFs can be kept in an always-on-top reference window.
+- **One hover-hint location**: control, sidebar and asset-name hints appear in the lower-right bubble as "action + shortcut".
+- **Readable filters and icons**: include/exclude modes with condition summaries; Emoji icons for folders, linked folders, collections and smart collections.
+- **Automation and extensibility**: plugins (installed from a local folder, GitHub or a server), controlled automation scripts and local MCP connections; write access is bounded by permissions, execution plans and risk confirmation.
+- **AI analysis and search**: generate descriptions and tags for supported media, then find analyzed assets in natural language and create temporary smart collections. AI is optional and needs your own provider configuration.
+- **Appearance**: 13 theme presets (each with light and dark), a 0–100 global contrast control, three seed colors with live derivation, wallpapers and six application text-size levels.
 - **External libraries**: supported external libraries can be opened directly.
 
 ## Install and use
 
-The current release is `v2.5.3`; see the [2.5.x upgrade overview (Chinese)](docs/releases/2.5.x-overview.md) and [2.5.3 release notes](docs/releases/v2.5.3.md). The update source is reached by server IP (`https://43.142.93.106`); 2.5.0–2.5.2 clients can incrementally update to 2.5.3 (about 3.4 MB from 2.5.1/2.5.2 and 4.2 MB from 2.5.0), with full-package fallback for earlier builds. Download `SuperSetup.exe` for a first installation; 2.3.21 and older clients must install a 2.4.x+ build manually once. Availability on other platforms depends on the files actually attached to a release.
+The current source version is `v2.5.4`; see the [2.5.4 validation record](docs/releases/v2.5.4-validation.md) for verification scope and the [2.5.4 release notes](docs/releases/v2.5.4.md) for the itemized changes. The update source is reached by server IP (`https://43.142.93.106`); clients on 2.5.0 / 2.5.1 / 2.5.2 / 2.5.3 can update incrementally to 2.5.4 (3.3–4.4 MB per delta), other versions fall back to the full package. Download `SuperSetup.exe` for a first installation; 2.3.21 and older must install one build manually. Availability on other platforms depends on the files attached to a release.
 
-See the [2.5.3 notes](docs/releases/v2.5.3.md) for the collapsible Ribbon shell, 1:1 glowing-glass Library Index, and 13-preset theme color engine, plus the [2.5.0 notes](docs/releases/v2.5.0.md) and [2.5.0 validation record](docs/releases/v2.5.0-validation.md) for earlier startup-update and extension milestones. Earlier release records remain available in `docs/releases/`.
+Libraries live at the location you choose. Importing copies assets into the library; linking references files at their existing location, which must remain accessible. See [Quick start](docs/user-guide/quick-start.en.md) and [Installation and updates](docs/user-guide/installation.en.md).
 
-Libraries live at the location you choose. Importing copies assets into the library; linking references files at their existing location, which must remain accessible. See the [quick start](docs/user-guide/quick-start.en.md).
+## Documentation
 
-For installation, import, browsing, sync, AI, plugins, and troubleshooting guidance, see the [user guide](docs/user-guide/README.en.md).
+| Document | Contents |
+| --- | --- |
+| [User guide](docs/user-guide/README.en.md) | Every chapter and the recommended reading order |
+| [Interface tour](docs/user-guide/interface.en.md) | Ribbon, brand menu, library capsule, library index, settings center, Esc and hover hints |
+| [Feature map](docs/user-guide/features.en.md) | All feature areas on one page, each linked to its chapter |
+| [Documentation index](docs/README.md) | Full navigation across usage, advanced, release evidence and history |
+| [2.5.4 release notes](docs/releases/v2.5.4.md) · [Validation](docs/releases/v2.5.4-validation.md) · [2.5.x announcement](docs/releases/2.5.x-announcement.md) | Changes, verification scope and the 2.5 line |
+| [Extension author manual](docs/manual/README.md) | Plugin, script and MCP development guides and API reference |
+| [Glossary](docs/glossary.md) | Library, workspace, plugin, automation and sync terms |
+
+Third-party components, media runtimes and asset licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files shipped with each component.
+
+Maintainers can run `node scripts/docs/audit-docs.mjs` and `node --test scripts/docs/audit-docs.test.mjs` to check documentation references and image integrity; repository layout and cleanup boundaries are described in the [repository guide](docs/REPOSITORY_GUIDE.md).
+
+[Development story](docs/DEVELOPMENT_STORY.md) · [Open-source credits](docs/DEVELOPMENT_STORY.md#致谢)
 
 ## Feedback and license
 
-Report bugs through [GitHub Issues](https://github.com/aimtowin/Super/issues) or through the social platform where the author shares Super Lib. Include your app version, reproduction steps, expected and actual behavior, and relevant screenshots. See [troubleshooting](docs/user-guide/troubleshooting.en.md).
+Report bugs in [GitHub Issues](https://github.com/aimtowin/Super/issues) or through the author's social channels. Include the application version, steps, expected result, actual result and screenshots when useful; see [Troubleshooting](docs/user-guide/troubleshooting.en.md) for the exact format.
 
-Super Lib is free to use. Repository code is licensed under the [MIT License](LICENSE); third-party component and asset notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Super Lib is free to use. Repository code is under the [MIT LICENSE](LICENSE); third-party components and assets are covered by [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Build locally
 
-Node.js 24 is required (see `.nvmrc`). Native development targets macOS arm64 and Windows x64; do not build from an SMB/NAS-mounted path.
+Node.js 24 is required (see `.nvmrc`). Native development targets macOS arm64 and Windows x64; do not build inside an SMB/NAS mount.
 
 ```bash
 npm ci --registry=https://registry.npmjs.org
@@ -72,8 +97,6 @@ npm start
 ```
 
 Common verification and packaging commands:
-
-Packaging prerequisite: a clean checkout currently lacks `docs/internal/skills/super-automation/automation-api.d.ts`, which the packaged-runtime gate requires, and there is no usable public generation CLI. Without a matching declaration, `npm run package` fails its final gate. Do not bypass the gate or treat a private local declaration as a published SDK. Successful development startup or type checking does not establish a reproducible release build; see the [build preparation gap](docs/reference/known-issues-2.3.18.md#clean-checkout-build-gap).
 
 ```bash
 npm run lint
@@ -84,27 +107,6 @@ npm run package
 npm run make:inno
 ```
 
-On Windows, `npm run make:inno` creates `out/make/inno/SuperSetup.exe`. Repository scripts and the [extension author manual](docs/manual/README.md) define the current build, delivery, and extension boundaries.
+Packaging precondition: a clean checkout does not contain `docs/internal/skills/super-automation/automation-api.d.ts`, which the packaged-artifact gate requires, and there is no public generator CLI. Without a matching declaration `npm run package` fails the gate; do not skip the check or treat an old local file as a public SDK. See [build readiness gap](docs/reference/known-issues-2.3.18.md#clean-checkout-build-gap).
 
-## Documentation
-
-See the [2.5.x overview](docs/releases/2.5.x-overview.md) and [2.5.3 notes](docs/releases/v2.5.3.md) for current delivery; the earlier [2.5.0 notes](docs/releases/v2.5.0.md), [2.5.0 validation record](docs/releases/v2.5.0-validation.md), [2.4.2 notes](docs/releases/v2.4.2.md), [2.4.2 validation record](docs/releases/v2.4.2-validation.md), and [2.4.1 validation record](docs/releases/v2.4.1-validation.md) retain those releases' evidence. The [October 10 completion report](docs/reference/completion-results-2026-10-10.md), earlier batch reports and pre-fix snapshots retain their historical context.
-
-| Document | Content |
-| --- | --- |
-| [Known issues](docs/reference/known-issues-2.3.18.md) · [Current documentation review](docs/reference/documentation-review-2.3.21.md) | Packaged Console failure, clean-checkout build preparation and verification boundaries |
-| [Local release-tool timings (Chinese)](docs/reference/release-throughput-2026-10-12.md) | A local-only benchmark; optimized source is not yet in public main, and no new release or public CLI is implied |
-| [Illustrated feature catalogue (Chinese)](docs/user-guide/features.md) | Real screenshots, entry points, instructions and limits for each user feature |
-| [Post-development decisions and milestones (Chinese)](docs/POST_DEVELOPMENT_DECISIONS.md) | Decisions, 52 version milestones, 349 conversation entries, and outstanding work |
-| [Phase 1 fixes (Chinese)](docs/reference/followup-phase1-results-2026-10-09.md) · [Phased upgrades](docs/plans/2026-10-09-followup-upgrades.md) | Historical checkpoint for eight reproduced fixes; current delivery status is in the completion results and release validation |
-| [Pre-fix defect snapshot (Chinese)](docs/plans/confirmed-unfixed-2026-10-09.md) | Historical reproductions and safety warnings for the released 2.3.17 build |
-| [Quick start](docs/user-guide/quick-start.en.md) | Installation, local library creation, optional setup, and first import |
-| [Appearance](docs/user-guide/appearance.en.md) | Color modes, backgrounds, text size, and screenshots |
-| [User guide](docs/user-guide/README.en.md) | Install, import, browse, search, tags, collections, sync, AI, plugins, and troubleshooting |
-| [Extension author manual](docs/manual/README.md) | Plugin, automation-script, and MCP development guides and API references |
-| [Product brief (historical planning)](docs/product-brief.md) | Product direction and early scope; use the user guide for current instructions |
-| [Glossary](docs/glossary.md) | Definitions for libraries, automation, plugins, sync, and more |
-
-License notices for third-party components, media runtimes, and assets are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the license files shipped with each component.
-
-[Development story](docs/DEVELOPMENT_STORY.en.md) · [Open-source acknowledgements](docs/DEVELOPMENT_STORY.en.md#acknowledgements)
+`npm run make:inno` produces `out/make/inno/SuperSetup.exe` on Windows. Build, delivery and extension boundaries follow the repository scripts and the [extension author manual](docs/manual/README.md).

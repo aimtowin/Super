@@ -15,4 +15,4 @@
 | [zip-readonly.png](zip-readonly.png) | ZIP 只读成员浏览与文本预览 | `b4160e6aca361e23b1ad9544917eb3b67ab382e529fe9a8b231f8983a38a5b77` |
 | [folder-cover.png](folder-cover.png) | 从库内图片选择文件夹封面 | `736fc2b434da775c23f3de8b53d67edd7c26442e713cae0faabd49a7081ed122` |
 
-图文入口：[全功能介绍](../../../user-guide/features.md#2319-查看器与资源组织)。[发行验收](../../../releases/v2.3.19-validation.md)记录发布结果和限制。
+图文入口：[2.3.19 更新说明](../../../releases/v2.3.19.md)（当前界面的图文说明见[功能地图](../../../user-guide/features.md)）。[发行验收](../../../releases/v2.3.19-validation.md)记录发布结果和限制。

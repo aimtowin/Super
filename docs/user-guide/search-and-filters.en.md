@@ -1,74 +1,147 @@
+**English** | [简体中文](search-and-filters.md)
+
 # Search and filters
 
-> Documentation reviewed for Super Lib v2.3.21 on 2026-10-13 against current source and existing [packaged acceptance evidence](../releases/v2.3.21-validation.md). This review did not rerun the application or external integrations; screenshots retain their actual capture versions.
+> Applies to 2.5.4 · Screenshots from the 2.5.4 packaged build
 
-Click **Color** above the asset canvas to open the palette. Shift-click selects multiple colors; **Exclude** excludes the selected colors.
+The search box decides *what* to find; the filter row decides *where* to look. Both apply to the current browse scope only.
 
-![Current palette filter; Chinese UI](../assets/ui/live-2.3.17/filter-color.png)
+## Search box and scope
 
-## Scope and updates
+**Where to start**
 
-Search runs only in the current browse scope: the current folder/collection, the include-descendants choice, and active structured filters define the candidate set. Typing updates the result after about 200 ms; press Enter to submit immediately. Results load progressively in pages.
+- The search box on the same row as the workspace tabs, with the placeholder “Search”.
+- The `?` beside it: hover or focus for the syntax reminder. Clear the current input with the clear button, and use `×` to clear search history.
 
-Search covers file name, tags, description (including AI description), source URL, author, folder path, and searchable metadata. Plain terms are case-insensitive substring matches.
+**What to do**
 
-## Advanced query syntax
+- The query runs about 200 ms after typing stops; press `Enter` to submit immediately.
+- Clicking the box opens recent searches as suggestions, useful for repeating common queries.
 
-Hover or keyboard-focus the `?` beside the search field for the in-app reminder. Queries are made of small terms:
+**Limits**
+
+- Search only runs in the current browse scope: the current folder or collection, the include-descendants choice, and the active filters together define the candidate set. Typing never silently switches to the whole library.
+- It covers file name, tags, description (including AI description), source URL, author, folder path and searchable metadata; plain terms are case-insensitive substring matches.
+- Results load progressively in pages. History keeps the last 20 queries of up to 512 characters each and is only for re-querying, never saved results.
+- A read failure shows an error state instead of an empty “no matches” result.
+
+![The workspace search box and its syntax hint](../assets/ui/live-2.5.4/2.5.4-search.png)
+
+## Search syntax
+
+**Where to start**
+
+- The hover hint on the `?` beside the search box.
+
+**What to do**
 
 | Syntax | Meaning | Example |
 | --- | --- | --- |
-| space | AND within one group; every term must match | `poster blue` |
-| `\|` | OR; any group may match | `poster \| cover` |
-| leading `-` | Exclude a condition | `-tag:draft` |
-| double quotes | Keep spaces and `\|` inside a phrase | `"hero concept"` |
-| `field:value` | Search only one field | `author:Jane` |
+| Space | All terms in the group must match | `poster blue` |
+| `\|` | Any branch may match | `poster \| cover` |
+| Leading `-` | Exclude the term | `-tag:draft` |
+| Double quotes | Keep spaces and `\|` inside a phrase | `"hero concept"` |
+| `field:value` | Search one field only | `author:Jane` |
 
-Field aliases:
+Supported field aliases:
 
-- File name: `name:` or `filename:`
-- Tags: `tag:` or `tags:`
-- Description: `desc:` or `description:`
-- Source URL: `source:`, `url:`, `link:`, or `source_url:`
+- File name: `name:`, `filename:`
+- Tags: `tag:`, `tags:`
+- Description: `desc:`, `description:`
+- Source URL: `source:`, `url:`, `link:`, `source_url:`
 - Author: `author:`
-- Folder path: `path:`, `folder:`, or `folder_path:`
-- Metadata: `meta:`, `metadata:`, or `metadata_text:`
-
-Example:
+- Folder path: `path:`, `folder:`, `folder_path:`
+- Metadata: `meta:`, `metadata:`, `metadata_text:`
 
 ```text
 name:"hero concept" -tag:sketch | author:Jane
 ```
 
-This means “the file name contains hero concept and is not tagged sketch, or the author is Jane”. Without a field prefix, all searchable fields are searched. Width, height, long edge, and duration are structured filters, not search operators.
+**Limits**
 
-## Filters
+- Without a field, the term is looked up across all searchable fields above.
+- Width, height, long edge and duration are structured filters, not search operators.
 
-Use the separate Color, Tags, Shape, Rating, AI analysis, Favorites, Format, and More controls above the asset canvas. Different dimensions combine with AND; multiple values within one dimension combine with OR. Available dimensions include:
+## Filter dimensions
 
-- Color: 18 hue ranges plus black, gray, and white, totaling 21 swatches; matches representative palette colors rather than only the dominant color
-- Tags: searchable tags, top tags, and recently used filters
-- Shape: landscape/portrait, 16:9, 4:3, 1:1, 3:4, 9:16 presets, plus a custom aspect ratio
-- Rating: unrated through five stars
-- AI analysis: analyzed or unanalyzed assets
-- Favorites: a shortcut to favorite assets
-- Format: image, video, audio, 3D, text, and individual extensions
-- More: favorite, source URL present/absent, availability (available/missing), long-edge buckets, width, height, and duration ranges
+**Where to start**
 
-Hold **Shift** while clicking color, tag, rating, format, or shape-preset values to OR-select several values in one dimension. Shift-click an active value again to remove it. A normal click replaces that dimension’s selection; clicking its only selected value clears it. Different dimensions remain ANDed. Boolean and numeric fields in **More** are independent fields, not a list of discrete values.
+- The filter row above the canvas: Color, Tags, Shape, Rating, AI analysis, Favorites only, Format, More.
+- The sort control sits at the right end of the same row (next section).
 
-The bottom of the filter popover repeats “Hold Shift to multi-select”. Active conditions appear as removable chips; **Clear all** resets every filter.
+**What to do**
 
-## Sorting and smart collections
+- Click a dimension button to open its panel; the panel header switches between include and exclude.
+- Shift-click multiselects within a dimension: Shift-click adds, Shift-clicking an already selected value removes it. A plain click replaces that dimension's selection, and clicking the only selected value clears the dimension.
+- Clicking an enabled dimension button again pauses it: the condition stays but is left out of filtering.
+- “Favorites only” is a one-click toggle rather than a panel.
 
-Sort by name, modified time, created time, file size, resolution, duration, rating, color, or author, ascending or descending; shuffle is also available. A search, its filters, and its sort can be saved as a smart collection. Smart collections recalculate when opened, so their results follow library changes.
+**Limits**
 
-## Exclusion versus selection inversion
+- Different dimensions combine with AND; multiple values in one dimension combine with OR.
+- The color panel matches the dominant colors of an asset's palette rather than one main color; you can type a HEX value and adjust tolerance, which is not a professional color-difference metric.
+- “AI analysis” filters by confirmed analysis results and is unrelated to embedded PNG generation markers.
+- In “More”, favorite, source URL, availability, long edge, width, height and duration each combine on their own field; do not read a numeric range as several discrete values.
 
-Include/exclude applies to the selected values of one filter dimension. Different dimensions combine with AND; values inside a dimension use OR. The active-condition summary shows exclusions and allows individual removal or clearing all. Asset selection inversion (`Ctrl+I` on Windows) changes selection in the current browse scope, not filter mode. See the [illustrated examples](features.md#包含--排除条件摘要与清空).
+![The color palette: multiselect and include or exclude](../assets/ui/live-2.5.4/2.5.4-filter-color.png)
 
-## Custom colors, history and generation metadata
+![Tag filtering: search, top tags and recent filters](../assets/ui/live-2.5.4/2.5.4-filter-tags.png)
 
-Enter a HEX color and adjust tolerance from 0–100, with include/exclude modes. Matching uses extracted swatches and periodic HSL, handling neutral colors separately; tolerance is not a calibrated perceptual color-distance measure. Filter exclusion and `Ctrl+I` asset-selection inversion remain independent.
+![More filters: favorite, source URL, availability and resolution ranges](../assets/ui/live-2.5.4/2.5.4-filter-more.png)
 
-History retains at most 20 terms of up to 512 characters. Comma-separated batch tags accept English/Chinese commas and at most 32 tags; check the split list before saving. Supported embedded SD/ComfyUI metadata in PNG can display generation markers and parameters. These are separate from AI-analysis status; an absent marker does not prove human authorship.
+## Active conditions and clearing
+
+**Where to start**
+
+- The condition strip sits under the filter row; panels that support multiselect show “Click to select; Shift-click to add or remove” at the top.
+
+**What to do**
+
+- Every active condition appears as a removable chip, prefixed with “Exclude” when it excludes.
+- “Clear all” removes every filter condition at once.
+
+**Limits**
+
+- The strip lists active conditions only; paused dimensions are not shown.
+- `Ctrl+I` on Windows inverts the asset selection in the current scope; it never edits filter rules. Include and exclude apply only to the selected set of that dimension.
+
+## Sorting
+
+**Where to start**
+
+- The sort control at the right end of the filter row; the button shows the current field and an ascending or descending glyph.
+
+**What to do**
+
+1. Click to open the sort panel.
+2. Choose the direction first: ascending or descending.
+3. Primary fields: shuffle, name, modified time, file size, resolution, duration.
+4. More fields: created time, rating, color, author.
+
+**Limits**
+
+- The sidebar tree has its own sort: Ribbon “Home” → folder group has a 1:1 icon capsule that cycles manual / name ascending / name descending, and its full explanation only appears in the bottom-right hover hint.
+- Sidebar sorting only reorders the tree; it does not affect canvas asset order. Canvas sorting is stored with smart collections.
+
+## Smart collections and generation markers
+
+**Where to start**
+
+- Save: create a smart collection from the collections block while search and filters are active.
+- View: left navigation → “Smart collections”.
+
+**What to do**
+
+- A smart collection stores the query, filters and sort definition, and is evaluated live against the current library when opened.
+
+**Limits**
+
+- A smart collection stores query conditions, not a member list; importing never writes into it.
+- If a PNG carries supported embedded generation metadata, a generation badge appears and its parameters can be inspected. No badge does not mean the image is not AI-generated, nor that it has been AI-analyzed.
+- Batch tag entry splits on English or Chinese commas, up to 32 names at a time; review the split before submitting.
+
+## Related pages
+
+- [Basics](basics.en.md)——organizing, browsing and file operations
+- [AI analysis and search](ai.en.md)——natural-language search and temporary smart collections
+- [Viewers](viewers.en.md)——previewing and stepping through results

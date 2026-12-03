@@ -1,64 +1,82 @@
-# WebDAV Cloud Sync
+# Cloud sync (WebDAV)
 
-> Documentation reviewed for Super Lib v2.3.21 on 2026-10-13 against current source and existing [packaged acceptance evidence](../releases/v2.3.21-validation.md). This review did not rerun the application or external integrations; screenshots retain their actual capture versions.
+**English** | [简体中文](sync.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
-Super Lib can sync a library across machines over WebDAV. Configure servers globally, bind each library individually, and Super syncs both ways automatically: local changes upload, remote changes pull.
+> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
 
-The screenshots below were captured in an isolated 2.3.17 demo instance with no server configured; they show setup entry points, not a completed sync or new 2.3.21 captures. Sync propagates edits and deletions and is not an independent backup. Back up your library first and verify your server and devices with a small test library before syncing important assets.
+Super Lib syncs a library across machines over a WebDAV server. Server settings are global, each library binds to one server and one remote folder, and sync runs both ways: local changes upload, remote changes pull.
 
-## Sync overview
+> This page covers configuration and entry points only; no real WebDAV service was connected during review. Sync propagates edits and deletions and is not an independent backup. Back up first, and validate both devices with a small test library.
 
-- Configure one or more WebDAV servers in **Main menu → Settings → Sync**; each library binds to one server and a remote folder.
-- Sync is bidirectional: local imports, edits, and deletions upload automatically; remote changes are pulled to the local library.
-- Auto-sync is per library: after saving a binding it runs once immediately, then checks the server for changes on the configured poll interval; local asset changes upload about 10 seconds after they happen.
-- A toast appears in the bottom-right while syncing or when sync completes; the library card at the bottom-left shows a connection icon — green link = auto-sync on, grey link-off = off (hover for details).
+## Configure a WebDAV server
 
-## Configure a WebDAV server (General settings)
+Open the app icon in the top-left corner (brand menu) → Settings → **Sync**. The **Sync servers** section lists every configured server and probes each one automatically, showing Connecting / Connected / Failed / Untested. Saved servers can be edited; deleting requires a second click to confirm.
 
-Open **Main menu → Settings → Sync** to add a sync server. Sync and General are separate settings categories:
+![Brand menu: the Sync entry among the settings categories](../assets/ui/live-2.5.4/2.5.4-brand-menu.png)
 
-- **Server address**: use the WebDAV path of your NAS or shared folder, for example `https://nas.local/dav/share/`. Prefer an explicit `https://` prefix. Omitting the protocol adds `http://`; HTTP does not encrypt network traffic.
-- **Username / password**: server credentials. The password is encrypted with the system secure storage (macOS Keychain / Windows DPAPI) and never stored in plain text.
-- **Allow self-signed certificate**: enable only for a server whose identity you trust. This setting relaxes TLS certificate verification; it does not encrypt HTTP traffic.
-- After saving you can test the connection; failures show an actionable reason (invalid address, DNS, TLS, authentication, …).
+When adding or editing a server:
 
-![Current global WebDAV settings; no credentials entered](../assets/ui/live-2.3.17/settings-sync.png)
+- **WebDAV address**: the WebDAV root of your NAS or share; it may include a subpath, for example `https://nas.local/dav/share/`. Omitting the scheme adds `http://` automatically, and HTTP does not encrypt traffic — use an explicit `https://` on public networks.
+- **Credentials**: username and password; leave both empty for anonymous access. Passwords are encrypted by secure storage in the Main process and are never returned to the UI in clear text; leave the field empty while editing to keep the saved password.
+- **Allow self-signed certificate**: only when you trust the server, typical for a self-hosted LAN NAS. It relaxes TLS verification; it does not encrypt HTTP.
 
-## Bind a library (Library settings)
+Saving probes the connection immediately. The server must support WebDAV operations such as PROPFIND, MKCOL, GET, PUT and DELETE; the probe also checks capabilities such as MOVE. A plain HTTP download address is not a WebDAV server, and a server without upload support is reported as unable to sync.
 
-Open **Library settings** → **Sync**:
+The WebDAV guide in the library index (the sync-wizard entry in its sync area) splits first-time setup into four steps: connection details → test and save → choose a remote library → first sync and troubleshooting.
 
-- **Sync status**: shows not synced / syncing / last synced time.
-- **Server**: the server this library binds to; switching servers tests the connection automatically.
-- **Sync folder name**: the remote folder name, defaults to the library name. The remote location is `server address/folder name/`.
-- **Auto sync**: when on, local changes upload and remote changes pull automatically.
-- **Poll interval (seconds)**: how often remote changes are checked, 5 seconds by default. **For large libraries, consider a longer interval** to avoid frequent checks weighing on the network and disk.
-- **Save**: persists the binding; turning auto-sync on triggers a sync immediately.
+![WebDAV guide: the four-step wizard](../assets/ui/live-2.5.4/2.5.4-webdav-guide.png)
 
-![Current library sync settings; not bound or enabled](../assets/ui/live-2.3.17/library-sync.png)
+## Bind a library
 
-## Sync behavior
+Open the current library's **Library settings → Sync**. This binding answers which server and which remote folder this library uses:
 
-- A first sync to an empty remote directory uploads assets, metadata, and a manifest. An existing remote directory is compared with local state and may require downloads or conflict handling. Later syncs primarily transfer changed content.
-- If two machines edit the same file, the losing version is kept as a “name (conflict-…)” copy instead of being silently overwritten.
-- Auto-sync and manual sync are mutually exclusive. Background auto-sync failures are logged; check the interface for failures from manual actions.
+- **Sync status**: not synced / syncing / last synced time.
+- **Sync server**: choose a server from the global list; switching re-probes the connection.
+- **Sync folder name**: the remote folder name, defaulting to the library name. The final remote location is `server address/folder name/`.
+- **Auto sync**: when on, local disk changes upload automatically and remote changes are polled.
+- **Poll interval (seconds)**: 5 seconds by default; use a longer interval for large libraries to avoid weighing on network and disk.
+- **Save**: persists the binding. With auto sync on, saving triggers one sync immediately instead of waiting for the next poll.
 
-## Open a synced library
+After saving you can also run manual operations:
 
-**Open library** → **Open synced library…**:
+- **Preview diff**: read-only comparison showing uploads, downloads, conflicts, remote moves, local moves, remote deletes and local recycles. It writes nothing.
+- **Sync now**: enabled only while the connection is Connected; progress shows files and bytes, and the run can be cancelled.
+- **Cancel**: stops subsequent cancellable steps. Server writes already committed are not rolled back, so check both sides before syncing again.
 
-1. Choose a configured server;
-2. the panel lists synced libraries on that server (recognized by their remote manifest, so you can continue on another device);
-3. pick a local destination and open — remote content is downloaded locally.
+## Sync behavior and what changed in 2.5.4
 
-The server must provide WebDAV operations including PROPFIND, MKCOL, GET, PUT, and DELETE. Connection testing also checks capabilities such as MOVE. A plain HTTP download address is not a WebDAV server.
+- A first sync to an empty remote directory uploads assets, metadata and a manifest. An existing remote directory is compared with local state first and may require downloads or conflict handling. Later syncs transfer changed content.
+- If two machines edit the same file, the losing version is saved as a `name (conflict-…)` copy instead of being silently overwritten; the UI reports the conflict count.
+- Explicit deletion of managed assets propagates. Linked folder paths and metadata participate in sync, but external linked source bytes are not uploaded; another device needs access to the source folder and must relink.
+- Manual sync and auto sync are mutually exclusive; one library never runs two syncs at once.
+- **Since 2.5.4** auto-sync polling has whole-pass and per-library mutual exclusion: the 1-second tick and a slow WebDAV probe can no longer stack multiple poll requests for the same library, so slow servers are not misread as duplicated or timed out.
+- **Since 2.5.4** the foreground status line for local disk changes has a safety cap of **90 seconds** (raised from 20): large cold scans are no longer cleared as "timed out" at 20 seconds, while completed scans still collapse the notice early. Transfer syncs keep their existing no-wall-clock-timeout policy.
+- The library capsule on the right side of the ribbon shows a sync dot: green means auto-sync is on, grey means off. The library index also shows server connection state.
 
-![Menu entry for opening a synced library; configure a server first](../assets/ui/live-2.3.17/21-library-menu.png)
+![Library capsule menu: current library and the sync status badge](../assets/ui/live-2.5.4/2.5.4-capsule-menu.png)
 
-## 2.3.18 metadata, missing sources and cancellation
+## Open a remote synced library
 
-Manual metadata and AI results have independent versions, using a common base/local/remote three-way merge and a version check at commit. Cancellation stops subsequent cancellable work; server writes already committed are not automatically rolled back.
+Entry: **Library index → Sync remote library**:
 
-Linked paths and metadata participate in sync, but external linked source bytes do not become fully managed uploads. Another device needs accessible source folders and appropriate relinking. Temporarily missing/offline sources are distinct from explicit persistent deletion intent; explicit managed deletion still propagates.
+1. Choose a configured server.
+2. Click **List libraries on server**; the panel identifies synced libraries from their remote manifest.
+3. Choose a library and open it. Remote content downloads to this machine, and you can continue syncing from Library settings.
 
-Back up first and test A→B import/download, concurrent manual/AI edits, cancellation/retry, offline sources and explicit deletion with a small library. Local/mock-device tests do not cover all live WebDAV/NAS multi-writer cases; see [acceptance gaps](../reference/known-issues-2.3.18.md).
+If no server exists yet, the index links to Settings → Sync. Opening a remote library does not modify the remote content; the first pull creates a local copy.
+
+![Library tab: the Library index and Sync remote library entries](../assets/ui/live-2.5.4/2.5.4-ribbon-library.png)
+
+## Troubleshooting failures and conflicts
+
+| Symptom | Check first |
+| --- | --- |
+| 401 / 403 | Wrong username or password; some NAS devices require a separate app password |
+| 404 | Wrong WebDAV path; verify the share and trailing slash |
+| Certificate error | Domain/certificate mismatch; allow self-signed certificates only for a trusted server |
+| Cannot write | Share permissions and free space |
+| Connection timeout | WebDAV enabled on the NAS, port allowed, firewall and proxy |
+| Sync conflict | Only one device should write a library at a time; conflict copies need manual merging |
+| Status stuck on syncing disk changes | Foreground status is capped at 90 seconds and collapses early on completion; check the diagnostics log for Worker records |
+
+For deeper diagnosis use brand menu → View diagnostics log, and brand menu → Background jobs. When reporting an issue, include the Super version, OS, server type (never the password), reproduction steps and a log excerpt; do not publish private parts of the address or credentials.

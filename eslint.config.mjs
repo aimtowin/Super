@@ -34,6 +34,18 @@ export default tseslint.config(
       globals: globals.node,
     },
   },
+  {
+    // Documentation capture scripts drive a real Electron page and call
+    // page.evaluate(), so their callback bodies legitimately reference browser
+    // globals while the module itself runs in Node.
+    files: ['scripts/docs/capture-*.mjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+  },
   ...tseslint.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

@@ -1,184 +1,169 @@
+**English** | [简体中文](basics.md)
+
 # Basics
 
-> Documentation reviewed for Super Lib v2.3.21 on 2026-10-13 against current source and existing [packaged acceptance evidence](../releases/v2.3.21-validation.md). This review did not rerun the application or external integrations; screenshots retain their actual capture versions.
+> Applies to 2.5.4 · Screenshots from the 2.5.4 packaged build
 
-[简体中文](basics.md) · [User guide](README.en.md) · [Floating image preview](#floating-image-preview) · [Corner hint bubble](#hover-hints)
+This page covers a library from creation to day-to-day use: create and open, import, organize, browse and file operations. Viewers live in [Viewers](viewers.en.md), the index overlay in [Library index](library-index.en.md).
 
-## Create, open, and configure a library
+## Create, open and import a library
 
-On first launch choose **Create library**, pick a location, and enter a display name. A library contains managed assets, its database, and a `.super/` working directory. The display name does not move the library directory.
+**Where to start**
 
-Use the upper-left **Main menu → Library** to create, open, or import libraries. **Library settings** lets you rename the current library, see its location, and edit its ignore configuration.
+- With no library open: the brand empty page → capsule button “Library index”.
+- Ribbon → “Library” tab → “Create library”, “Open library”, “Import library”.
+- The 1:1 library capsule on the right of the Ribbon's second tier → menu → “Library index”.
 
-The ignore editor uses one rule per line, similar to `.gitignore`; the UI calls it an “ignore configuration file”. Saving immediately affects browsing, search, and scanning:
+**What to do**
 
-```text
-# Ignore temporary files
-*.tmp
-# Ignore draft files, then keep one file
-references/drafts/*
-!references/drafts/keep.png
-```
+- Create: “Create library” → enter a display name and confirm → pick the storage location in the system folder picker → the library is created and opens when done.
+- Open: “Open library” → “Open Super library”; expand “Open external library” to convert an Eagle or Billfish source into a new Super library at a chosen location.
+- Import: “Import library” → choose a folder or ZIP; contents merge into the current library, or become a new library when none is open.
 
-The `?` help explains `*`, `?`, `**`, a trailing `/` for directories, a leading `/` for library-root rules, and `!` negation.
+**Limits**
 
-### Open external libraries (Eagle / Billfish)
-
-**Open library** → **Open external library…** → choose **Eagle** or **Billfish**:
-
-1. Pick the source library (an Eagle/Billfish library folder or its archive);
-2. choose where Super should create the local library;
-3. Super converts the source and creates a local library at the destination (a large Eagle library can take several minutes on first conversion).
-
-After conversion, browsing, search, tags, AI analysis, and everything else work exactly like a local library, and the original files are left untouched.
-
-![Current external-library entry; no conversion started](../assets/ui/live-2.3.17/21-library-menu.png)
+- The display name only affects what Super shows; it never renames the folder on disk. A library folder holds managed assets, the database and the `.super/` working directory.
+- Opening an external library only converts a copy; the source stays untouched. The first conversion of a large library can take minutes.
+- Opening the library index intentionally closes the current library. The remove confirmation is described in [Library index](library-index.en.md).
 
 ## Import assets
 
-Drop one or more files, folders, or a mixed selection into Super, or use **Import files** / **Import folder**. Folder imports are recursive. For web assets you have permission to save, download them with your browser first, then import the local files.
+**Where to start**
 
-The current product registry includes:
+- Ribbon “Home” → import group: “Import files” (primary), “Import folder”, “Import linked folder”.
+- Drag files, several files or a whole folder onto the canvas; the canvas shows “Release to import”.
+- Clipboard: `Ctrl+V` pastes images or files from the system clipboard.
 
-- Images: PNG, JPG/JPEG, JFIF, AVIF, GIF, TIFF/TIF, WebP, SVG, BMP, ICO, PSD, EXR, TGA
-- Camera RAW: RAW, DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2
-- Video: MP4, MOV, AVI, WMV, WebM, MKV, M4V, FLV
-- Audio: WAV, MP3, OGG/OGA, M4A, AAC, FLAC, Opus (embedded artwork when available, waveform fallback and playback)
-- 3D: FBX, OBJ, GLTF, GLB, STL (FBX is converted to a viewable GLB)
-- Text: TXT, Markdown, JSON, CSV, XML, YAML, and common source/config formats
-- Documents: PDF and HTML/HTM; preview behavior depends on document type
+**What to do**
 
-ZIP and EXE cards display themed extension thumbnails; this does not itself indicate a corrupt file. In 2.3.19, double-click a ZIP to browse members and use bounded read-only previews.
+1. Pick an import method, then choose the source files or folder; folders are scanned recursively.
+2. Assets are imported into the library's Assets folder (or the current folder); they are not added to the current collection automatically.
+3. Cards appear immediately; thumbnails and technical metadata are generated in the background.
 
-Super copies managed files into the library and assigns a stable asset ID. Name or content duplicates open a conflict dialog. Thumbnails and technical metadata are generated in the background. Automatic AI analysis only runs when configured and enabled; you can browse while background work continues.
+![The import commands on the Ribbon Home tab](../assets/ui/live-2.5.4/2.5.4-import-menu.png)
 
-#### Sequence-frame import
+**Limits**
 
-In **Settings → Assets**, turn **Detect image sequences during import** on or off (on by default). When enabled, dropping or importing consecutively numbered, same-size images (for example `00001.png`…`00150.png`) opens the sequence import dialog, where you can set the FPS. When disabled, the files are imported as ordinary images. A sequence appears as one playable asset in the viewer and can be dissolved back into individual frames.
+- Importing copies files into the library and assigns a stable asset ID; source files stay where they are.
+- Formats without built-in previews (ZIP, EXE) show an extension thumbnail; that does not mean the file is corrupt. ZIP can be opened to browse members read-only.
+- When “Detect image sequences on import” is on in Settings → Assets, a group of consecutively numbered images with identical dimensions opens the sequence dialog with an FPS field; with the option off they import as separate images.
+- Automatic AI analysis runs only when AI is configured and the matching switch is on; browsing never waits for background jobs.
+- Download web media to this machine first (only where you have the right to keep it), then import the local file.
 
-In the dialog, adjust the frame range and FPS, then choose whether to import only the current file or the selected frames as a sequence.
+## Name and content conflicts
 
-## Browse and organize
+**Where to start**
 
-- Sidebar: All assets, Trash, folders, collections, and smart collections. Folders and collections can include descendants; a collection is a many-to-many relationship, so an asset may belong to several collections.
-- Canvas: tile, masonry, and folder/collection cards. Resizing sidebars or card size reflows the layout while preserving the approximate scroll position.
-- Toolbar: search, filters, sorting, view, and card fields. In non-grid pages, irrelevant view controls are hidden.
-- Inspector: file information, tags, rating, favorite, description, source URL, author, technical metadata, color space, and AI content.
+- A dialog appears automatically during import when a name collides or the library already holds the same content.
 
-Click to select and double-click to open the viewer. Drag on empty canvas space to marquee-select; use `⌘` on macOS or `Ctrl` on Windows while clicking to add to a selection. `Tab` moves focus between assets; `Shift` enables range selection where supported. Folders, collections, and smart collections support context-menu actions, inline `F2` rename, and `Delete`; deleting a non-empty container confirms first, and deleting a collection never deletes its assets.
+**What to do**
 
-![Library, Inspector, filters, and AI overview; Chinese UI](../assets/ui/live-2.3.17/05-inspector.png)
+- “Name conflict” and “Content duplicate” are handled separately. Options: skip, import anyway, auto-rename, replace, cancel this import.
+- Tick “Remember my choice, don't ask again” to apply the same decision to later conflicts of that kind.
 
-### Create a root-level folder
+**Limits**
 
-A new folder normally becomes a child of the selected folder. Starting with v2.3.0, click the sidebar's **Folders** heading or its trailing blank area, then the adjacent **+**, to create at the library root. The heading highlights the root creation target without changing the current view, open preview, or keyboard focus on mouse click. Show ignored items, add, and link remain independent buttons. Clicking, dragging, or double-clicking the title bar no longer changes the creation target; double-click retains the native window behavior.
+- A remembered choice is not permanent: review it under Settings → Assets → Confirmations and use “Clear this”.
+- Replace and auto-rename apply only to the conflicting items in this import.
 
-Folders and All assets render progressively in pages. Sidebar counts, exact totals, and previews may update later. The indeterminate loading bar means a result is pending, not a measured completion percentage.
+![The name-conflict dialog shown during import](../assets/ui/live-2.5.4/2.5.4-import-conflicts.png)
 
-## Viewer
+## Linked folders and converting to managed
 
-Double-click an asset to open the viewer. Images, SVG, RAW, PSD, TIFF, TGA, and EXR use their decoder or a generated derivative; SVG is rendered from its vector source in the viewer, not treated as the thumbnail. Videos loop by default and may use a Super-generated compatible proxy. Audio shows a waveform and playback controls. 3D models use the dedicated model viewer. PDF files render page-by-page in the built-in pdf.js viewer.
+**Where to start**
 
-The viewer supports pan, wheel zoom, fit-to-view (numpad `.`), fullscreen, and rotate/horizontal/vertical mirror transforms for images and video. PDF preview supports zoom (0.25×–8×), pan, and fit-to-page; scrolling zooms around the mouse pointer. For formats other than PNG/JPEG, Super uses a detected color space when available and lets you choose among supported spaces. EXR can expose multiple planes/parts when present; this is not a professional channel-grading tool.
+- Ribbon “Home” → “Import linked folder”; linked folders in the sidebar tree.
+- Right-click a linked folder for “Link rules…” and related commands.
 
-![Current 3D viewer displaying a repository-owned OBJ fixture](../assets/ui/live-2.3.17/viewer-model.png)
+**What to do**
 
-<a id="floating-image-preview"></a>
+- A linked folder references a directory outside the library in place; assets are not copied. Rescanning picks up files added or removed in the source.
+- To bring the content into the library, convert the linked folder to managed: filtered content is copied and asset records are kept; the external source directory is never deleted or moved.
+- If the source directory is moved or renamed, the folder shows “Linked folder offline, click to relink”; point it at the new path. Individual missing assets can be fixed with batch relink.
 
-### Floating preview (updated in v2.3.2)
+**Limits**
 
-Keep a reference image or PDF visible while working in another application:
+- Link rules run top to bottom and the last match wins; only constrained path, filename, extension and folder rules are supported.
+- Removing a linked asset releases the library reference; it does not delete the external file. Only an explicit delete on the linked source touches the original directory.
+- Adding a linked folder's assets to a collection is a one-time membership snapshot; later source changes do not sync.
 
-1. Double-click an image or PDF to open the viewer. Move the pointer near its controls or a window edge to reveal them.
-2. Click **Float preview** in the controls. Once the floating window appears, the Super Lib main window minimizes automatically.
-3. Drag the floating window's top area to move it. Drag an edge or corner to resize it. Images fit proportionally without stretching; PDFs retain page scrolling, zoom, fit, and drag-to-pan controls.
-4. Move the pointer into the floating window to reveal its close button at the upper right. Click it, or press `Esc` while the floating window has focus, to restore the main window and continue browsing and previewing.
+![Context menu for a folder or linked folder](../assets/ui/live-2.5.4/2.5.4-folder-actions.png)
 
-One image or PDF is shown at a time; opening another replaces it. This control is for ready image and PDF previews, not video, audio, or 3D viewers. The window stays above ordinary application windows; system security screens and exclusive fullscreen applications may cover it.
+## Folders, tags and collections
 
-An image floating window uses its own fit-to-window view and does not inherit the main viewer's zoom, rotation, mirroring, or temporary color-space selection. A PDF reloads independently in the floating window and manages its own zoom and scroll. Close it to return to the main viewer.
+**Where to start**
 
-### Image viewer controls (updated in v2.3.1)
+- Folders: Ribbon “Home” → folder group: “New folder”, “Batch create”, “Show ignored items”, “Filter tree”; sorting is a 1:1 icon capsule.
+- Tags: Ribbon “Home” → view navigation → “Tag management”.
+- Collections and smart collections: the “Collections” and “Smart collections” blocks in the left navigation.
 
-The bottom controls leave space above the window edge, and tool hints use the unified lower-right bubble. The color-space menu follows light and dark themes; dimmed options are unavailable for selection.
+**What to do**
 
-<a id="hover-hints"></a>
+- New folders are created inside the current folder by default; click the left tree's section title to move the creation parent back to the root without changing what you are viewing.
+- Batch create: one folder name per line, up to 32 at a time; failed names stay in the box for correction and already-created folders are kept.
+- Folders and collections support drag to move, `F2` to rename and `Delete` to move to the trash (with a confirmation when they contain items). Collections support sub-collections and sibling drag-reordering.
+- Tag management supports search, rename, delete, batch actions and merging; deleting a tag only removes it from assets.
+- Collections are many-to-many, so one asset can belong to several; right-click edits details, cover and icon.
+- Smart collections store a query, filters and sorting, and are evaluated live against the current library when opened.
 
-## Corner hint bubble (current behavior)
+**Limits**
 
-In the main window, hover over a control or name with a hint to see the unified lower-right bubble. The duplicate native hint near the pointer is suppressed.
+- Removing items from a collection view removes membership only; deleting a collection never deletes its assets.
+- Custom icons and covers are stored in the local database; they do not rename anything, change membership, or sync with WebDAV libraries.
+- Sidebar filtering keeps the ancestors of matches; natural sort only changes display order.
 
-This includes toolbar buttons, sidebar folder, collection, and smart-collection names, plus asset names, list entries, and settings with existing hints. Long names wrap in the bubble so you can read the full text. Ordinary content without a hint does not receive an additional description.
+![Collections and smart collections in the sidebar and canvas](../assets/ui/live-2.5.4/2.5.4-collection.png)
 
-The corner bubble follows the active theme and lets mouse clicks pass through. It hides when you move away, click, scroll, switch windows, or press `Esc`. It is enabled by default and requires no setup.
+## Browse, select and the inspector
 
-## Tags, collections, and smart collections
+**Where to start**
 
-- Add tags from the Inspector or an asset context menu. The tag picker supports search, recent tags, and batch operations.
-- Collections are manually maintained relationships. Drag assets into a collection or use the **Add to collection** submenu; removing an asset from a collection only removes the relationship.
-- Smart collections save a search, filter, and sort definition and calculate results live.
+- Right end of the canvas tool row: refresh disk changes, grid view, masonry view, thumbnail-size slider, and toggles for name / size / modified date / resolution.
+- The filter row above the canvas: see [Search and filters](search-and-filters.en.md).
+- The inspector on the right.
 
-## Trash and deletion
+**What to do**
 
-Normal `Delete` / macOS `⌘⌫` moves an asset or folder to Trash. Windows `Shift+Delete` and macOS `⌥⌘Delete` delete from disk after a confirmation. The undo icon in the notification can reverse the most recent undoable file operation and refreshes the current view.
+- Click to select, double-click to open the viewer; drag on empty canvas space to marquee-select.
+- On Windows, `Ctrl`+click toggles and `Shift`+click adds; on macOS `⌘`+click toggles and `Ctrl`+click stays reserved for the context menu.
+- Ribbon “Edit & select” offers select all, invert, clear selection, copy, paste, undo and redo; a grayed-out button is unavailable in the current scope.
+- The inspector shows file information, tags, rating, favorite, description, source link, author, technical metadata, color space and AI content.
 
-## Linked folders
+**Limits**
 
-**Import linked folder** in the **File** menu references a real folder outside the library (such as a project or material directory). Assets are not copied into the library; they are referenced in place in their original folder. You can later copy a linked folder into the library (making it managed), relink it, or set rules for it.
+- Assets load progressively with paging, so sidebar counts and exact totals can update later; the indeterminate “reading” bar means waiting, not a completion percentage.
+- An empty result with filters active only reflects that filtered scope; a read failure shows an error state, never an empty folder.
+- Up to 6 workspaces keep their own navigation, filters, selection, preview and scroll. Closing the last workspace opens the empty-workspace welcome page with a “New workspace” button.
 
-## WebDAV cloud sync
+![Workspace overview: Ribbon, left navigation, canvas and inspector](../assets/ui/live-2.5.4/2.5.4-workspace.png)
 
-Super can sync a library across machines over WebDAV: configure servers globally, bind each library, set auto-sync and the poll interval, and open remote synced libraries. See [Sync and external libraries](sync.en.md).
+## File operations, trash and undo
 
-### Custom icons
+**Where to start**
 
-Folders, collections and smart collections offer icon settings with 11 categories/200+ emoji, 24 glyphs and 8 colors. Search, save or restore the default. These local preferences do not rename files, change membership or sync with a WebDAV library. See the [illustrated guide](features.md).
+- Right-click menu on assets and folders; Ribbon “Edit & select”; keyboard shortcuts.
+- Trash: Ribbon “Home” → view navigation → “Trash”; you can also drop selected assets onto that button.
 
-## Shortcuts
+**What to do**
 
-| Action | macOS | Windows |
-| --- | --- | --- |
-| Open viewer | Enter | Enter |
-| Open in external app | ⌘O | Ctrl+O |
-| Reveal in file manager | ⌘⇧S | Ctrl+Shift+S |
-| Focus search | ⌘F | Ctrl+F |
-| Rename | F2 | F2 |
-| Move to Trash | ⌘⌫ | Delete |
-| Delete from disk | ⌥⌘Delete | Shift+Delete |
-| Copy / Paste | ⌘C / ⌘V | Ctrl+C / Ctrl+V |
-| Fit viewer | Numpad `.` | Numpad `.` |
+- Rename with `F2`; move several assets to a folder at once; copying selected assets puts the files on the system clipboard, and `Ctrl+V` imports them into the current scope.
+- “Show in file manager”, “Open with default app” and “Copy file path” are in the context menu.
+- `Delete` moves to the trash; `Shift+Delete` deletes from disk after a confirmation.
+- In the trash, restore (original or chosen location) or delete permanently.
+- Undo `Ctrl+Z` and redo `Ctrl+Shift+Z` only cover undoable file operations; inside a text field the native text undo applies.
 
-See [Search and filters](search-and-filters.en.md) for query examples and [AI analysis](ai.en.md) for AI setup and jobs.
+**Limits**
 
-## 2.3.18 organization and viewer additions
+- Linked assets do not take part in “Delete from disk”; only managed assets support it.
+- Deleting a folder that has contents asks first; restoring into a name clash requires keeping both, replacing or skipping.
+- Moving never changes an asset ID, tags, collections, manual metadata, AI content or source link, and can be undone once.
+- While a metadata field is focused, the undo shortcut belongs to text editing, not file operations.
 
-Audio uses embedded artwork when available, with waveform fallback and a viewer waveform toggle. TTF/OTF/WOFF/WOFF2/TTC fonts load temporarily for sample preview without system installation; TTC previews its first face and uses a generic format card. GIF offers bounded pause/frame stepping; video speed spans 0.25×–4×. Text supports wrapping and decoding UTF-16/GB18030; convert to UTF-8 with a backup before editing legacy content. The new Markdown and ZIP viewers are described below.
+![File information and metadata in the inspector](../assets/ui/live-2.5.4/2.5.4-inspector.png)
 
-Use sidebar filtering to retain matching ancestors; sorting changes display order. Dropping a child onto its direct parent promotes it one level, or to the root for a top-level parent. Folder Inspector statistics and automatic cover candidates come from the library index. Batch folder creation allows up to 32 names and retains successful items when another name fails.
+## Related pages
 
-Up to six session workspaces keep separate navigation, filters, selection, preview and scroll, while sharing background work. They are not persisted across restarts; switching libraries collapses the set.
-
-Display rotation/mirroring does not write files. Explicit write-back is limited to supported managed static images (32 MiB/16M pixels), confirms the change, backs up original bytes and supports undo. Linked-source deletion requires its explicit source-delete action; ordinary unlink/Trash keeps external source bytes. Read the confirmation before permanently deleting.
-
-## 2.3.19 viewers and organization
-
-- Markdown switches between source and rendered GFM, including tables, tasks and code. Drafts and save/conflict checks remain intact. Raw HTML and implicit remote images are disabled; cards and Inspector show bounded structural previews.
-- ZIP browsing filters member paths and previews text, Markdown and images without extracting files to disk or executing them. Unsafe paths, encryption, symlinks, duplicate members, corruption and budget overruns are rejected. Limits include 5,000 entries, 8 GiB declared content, 1 MiB text and 8 MiB images, with additional compression-ratio and decoded-pixel checks.
-- Use a folder's picture-cover context action to select a library image, save or restore the default. Deleted or unavailable images fall back automatically. Covers live in the library database, do not alter image bytes, and are not included in asset-level WebDAV metadata sync.
-- **Settings → Browse** offers reversible hiding of missing linked assets/folders (off by default). It changes display, not index records or ignore rules.
-- The same settings page offers proximity, idle and always-visible viewer controls. Proximity is the default; keyboard/focus access is preserved. Previous/next navigation keeps the fullscreen host; closing still exits fullscreen.
-- Viewer `Delete` targets only the current asset. Managed `Shift+Delete` retains confirmation; linked assets do not expose that permanent-delete key. Text input and unsaved drafts stay protected.
-- Native open/import/save dialogs remember the most recent successful directory, respect explicit paths and do not update on cancel. Newly generated video posters prefer the 25% frame, with bounded fallback; existing posters are not regenerated in bulk.
-
-Back up the complete library before upgrading: 2.3.19 added schema migration 52, which 2.4.x retains. Do not let older apps that do not support this schema write the upgraded database. See [release notes](../releases/v2.3.19.md) and [packaged screenshots](features.md#2319-查看器与资源组织).
-
-## 2.3.21 folder navigation and loading states
-
-Selecting a sidebar folder prioritizes the central first page and child-folder cards. Inspector statistics and covers load independently after the canvas is usable and has a chance to paint; the canvas does not wait for all Inspector work. Indexed statistics may update after cards and are not a live-disk scan completion percentage.
-
-- Pending first-page or child-folder queries show loading, not the import-assets prompt.
-- The import prompt appears only after a successful query confirms no assets or child-folder cards. An empty filtered result refers to that scope, not proof that the whole folder is empty.
-- Failed reads show an error, not an empty folder. Late results from the previous folder must not replace the current scope.
-- Background refresh within the same scope retains usable cards where possible. Updating sidebar statistics must not close an open media preview.
-
-See the published [2.3.21 acceptance record](../releases/v2.3.21-validation.md). These behaviors do not guarantee a fixed loading time on every disk or linked library. If an incorrect empty state persists, preserve logs and follow [Troubleshooting](troubleshooting.en.md#slow-loading-after-restoring-from-the-tray); do not delete the database or rebuild indexes to hide the cause.
+- [Search and filters](search-and-filters.en.md)——search syntax, filter dimensions and sorting
+- [Viewers](viewers.en.md)——image, video, audio, 3D, PDF, text and floating preview
+- [Library index](library-index.en.md)——multiple libraries, context menu and the WebDAV guide
+- [Sync and external libraries](sync.en.md)——WebDAV servers, library binding and automatic sync

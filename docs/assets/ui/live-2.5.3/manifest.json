@@ -1,0 +1,251 @@
+{
+  "version": "2.5.3",
+  "packaged": true,
+  "executable": "out/Super-win32-x64/Super.exe",
+  "executableSha256": "de423175793e21e5f68f84a485c84f80e67ae5e460a71ed5aa3432e0eae49f2e",
+  "capturedAt": "2026-12-03T09:42:16.768Z",
+  "captureMode": "packaged-electron / 2x DPR (--force-device-scale-factor=2)",
+  "viewportCss": "1920x1080",
+  "devicePixelRatio": 2,
+  "expectedPixels": "3840x2160",
+  "standardTargetPixels": "3840x2160",
+  "standardTargetMet": true,
+  "sourceTag": "v2.5.3",
+  "isolation": {
+    "workRoot": "C:\\Users\\Public\\SuperCapture253",
+    "userData": "C:\\Users\\Public\\SuperCapture253\\profile",
+    "fixtureLibrary": "C:\\Users\\Public\\SuperCapture253\\library\\演示资源库",
+    "libraryDisplayName": "演示资源库",
+    "note": "全部写入隔离 userData 与自建 fixture 库；未打开用户真实资源库，未读取 %APPDATA%\\Super。"
+  },
+  "fixtureOwnership": "Generated illustrations (SVG→PNG via sharp) owned by this script; no third-party or personal media.",
+  "externalServices": "No AI provider, WebDAV server, MCP credential or third-party plugin connected; no network requests.",
+  "privacy": "Fixture library path lives under C:\\Users\\Public; screenshots contain no user name, no real library name and no private assets.",
+  "recaptureNote": "本次采集对应版本 2.5.3（已发布版本证据）；2.5.4 发布后需用同一脚本重拍整套图（--version=2.5.4）。",
+  "rerunExample": "node scripts/docs/capture-features-253.mjs --version=<x.y.z> --out=docs/assets/ui/live-<x.y.z> --work=C:\\Users\\Public\\SuperCapture<xyz>",
+  "deferred": [
+    "2.5.3-ribbon-library.png",
+    "2.5.3-ribbon-window.png",
+    "2.5.3-hover-tip.png",
+    "2.5.3-index-one.png",
+    "2.5.3-brand-empty.png",
+    "2.5.3-quickstart.png",
+    "2.5.3-webdav-guide.png",
+    "2.5.3-settings-general.png",
+    "2.5.3-settings-assets.png",
+    "2.5.3-settings-browse.png",
+    "2.5.3-settings-ai.png",
+    "2.5.3-settings-mcp.png",
+    "2.5.3-settings-sync.png",
+    "2.5.3-settings-plugins.png",
+    "2.5.3-appearance-details.png",
+    "2.5.3-workspace-grid.png",
+    "2.5.3-inspector.png",
+    "2.5.3-asset-actions.png",
+    "2.5.3-folder-actions.png",
+    "2.5.3-folder-icon.png",
+    "2.5.3-tag-manager.png",
+    "2.5.3-collection.png",
+    "2.5.3-collection-actions.png",
+    "2.5.3-smart-collection.png",
+    "2.5.3-import-menu.png",
+    "2.5.3-import-conflicts.png",
+    "2.5.3-linked-folder.png",
+    "2.5.3-search.png",
+    "2.5.3-filter-color.png",
+    "2.5.3-filter-tags.png",
+    "2.5.3-filter-more.png",
+    "2.5.3-filter-summary.png",
+    "2.5.3-trash.png",
+    "2.5.3-tools.png",
+    "2.5.3-viewer-video.png",
+    "2.5.3-viewer-audio.png",
+    "2.5.3-viewer-model.png",
+    "2.5.3-viewer-pdf.png",
+    "2.5.3-floating-image.png",
+    "2.5.3-floating-pdf.png",
+    "2.5.3-background-jobs.png",
+    "2.5.3-diagnostics.png",
+    "2.5.3-about-update.png",
+    "2.5.3-automation-script.png",
+    "2.5.3-ai-search.png",
+    "2.5.3-library-general.png",
+    "2.5.3-library-ignore.png",
+    "2.5.3-library-sync.png"
+  ],
+  "screenshots": [
+    {
+      "file": "2.5.3-index-empty.png",
+      "title": "资源库索引（空状态）",
+      "surface": "library-index-overlay",
+      "state": "无资源库记录；WebDAV 未配置；底栏显示真实版本号",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "a2d8019aa922335f8858771f37c223cd7b36e9a13b786346ef49ff37f715d19d",
+      "captureMode": "packaged-electron / 2x DPR",
+      "viewportCss": "1920x1080",
+      "devicePixelRatio": 2,
+      "capturedAt": "2026-12-03T09:42:22.017Z",
+      "standardSize": true
+    },
+    {
+      "file": "2.5.3-ribbon-home.png",
+      "title": "上侧边栏 · 常用页签",
+      "surface": "ribbon/home",
+      "state": "资源库已打开；视图导航、导入素材、编辑与选择、智能命令组完整",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "402418c81159ab3779e56630ba663142b2e6d467f8e70060182f308d93b45788",
+      "captureMode": "packaged-electron / 2x DPR",
+      "viewportCss": "1920x1080",
+      "devicePixelRatio": 2,
+      "capturedAt": "2026-12-03T09:42:30.184Z",
+      "standardSize": true
+    }
+  ],
+  "failures": [
+    {
+      "step": "seed-organization",
+      "error": "page.evaluate: Error: createSmartCollection:{\"code\":\"INVALID_IMPORT_DECISION\",\"message\":\"Choose a valid import conflict decision.\"}\n    at must (eval at evaluate (:303:30), <anonymous>:5:15)\n    at eval (eval at evaluate (:303:30), <anonymous>:64:5)\n    at async <anonymous>:329:30\n    at seedLibrary (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:501:29)\n    at C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:799:13\n    at runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:11)\n    at main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:798:11)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "ribbon-collapsed",
+      "error": "Error: 布局切换遮罩未在预期时间内消失\n    at waitForLayoutIdle (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:357:9)\n    at async capture (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:368:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:853:5\n    at async runStep (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:434:5)\n    at async main (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:843:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "brand-menu",
+      "error": "Error: 布局切换遮罩未在预期时间内消失\n    at waitForLayoutIdle (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:357:9)\n    at async capture (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:368:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:878:5\n    at async runStep (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:434:5)\n    at async main (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:874:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "capsule-menu",
+      "error": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.ribbon-library-square')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" aria-haspopup=\"menu\" aria-expanded=\"false\" data-hover-tip=\"演示资源库\" aria-label=\"当前资源库: 演示资源库\" class=\"ribbon-library-square\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    14 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is not visible\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\n    at C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:904:50\n    at runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:11)\n    at main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:903:9)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "workspace",
+      "error": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^所有资产/ }).first()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" aria-pressed=\"true\" class=\"ribbon-scope-tab is-active\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div data-ribbon-collapsed=\"true\" class=\"ribbon-shell is-collapsed\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <button role=\"tab\" tabindex=\"0\" type=\"button\" aria-selected=\"true\" id=\"ribbon-tab-home\" class=\"ribbon-tab is-active\" aria-controls=\"ribbon-panel-home\">常用</button> from <div class=\"ribbon-tier1\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div data-ribbon-collapsed=\"true\" class=\"ribbon-shell is-collapsed\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  2 × retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"sidebar-discovery-controls\">…</div> from <aside data-ui-surface=\"pane\" data-ui-surface-variant=\"navigation\" class=\"ui-surface-pane navigation-pane\">…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m  3 × retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <button role=\"tab\" tabindex=\"0\" type=\"button\" aria-selected=\"true\" id=\"ribbon-tab-home\" class=\"ribbon-tab is-active\" aria-controls=\"ribbon-panel-home\">常用</button> from <div class=\"ribbon-tier1\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div data-ribbon-collapsed=\"true\" class=\"ribbon-shell is-collapsed\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"sidebar-discovery-controls\">…</div> from <aside data-ui-surface=\"pane\" data-ui-surface-variant=\"navigation\" class=\"ui-surface-pane navigation-pane\">…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"sidebar-discovery-controls\">…</div> from <aside data-ui-surface=\"pane\" data-ui-surface-variant=\"navigation\" class=\"ui-surface-pane navigation-pane\">…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <button role=\"tab\" tabindex=\"0\" type=\"button\" aria-selected=\"true\" id=\"ribbon-tab-home\" class=\"ribbon-tab is-active\" aria-controls=\"ribbon-panel-home\">常用</button> from <div class=\"ribbon-tier1\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\n    at showAllAssets (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:604:61)\n    at C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:931:11\n    at runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:11)\n    at main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:930:9)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "viewer-image",
+      "error": "Error: 布局切换遮罩未在预期时间内消失\n    at waitForLayoutIdle (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:357:9)\n    at async capture (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:368:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:964:5\n    at async runStep (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:434:5)\n    at async main (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:956:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "settings-appearance",
+      "error": "Error: 布局切换遮罩未在预期时间内消失\n    at waitForLayoutIdle (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:357:9)\n    at async capture (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:368:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:996:5\n    at async runStep (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:434:5)\n    at async main (file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:983:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "settings-appearance-presets",
+      "error": "locator.scrollIntoViewIfNeeded: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog', { name: '通用设置' }).getByRole('button', { name: '主题预设', exact: true })\u001b[22m\n\n    at C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1020:19\n    at runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:11)\n    at main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1017:9)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "index-tree",
+      "error": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.ribbon-shell').getByRole('button', { name: '资源库索引', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" class=\"ribbon-big-btn\" data-hover-tip=\"资源库索引\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <button role=\"tab\" tabindex=\"-1\" type=\"button\" class=\"ribbon-tab\" id=\"ribbon-tab-home\" aria-selected=\"false\" aria-controls=\"ribbon-panel-home\">常用</button> from <div class=\"ribbon-tier1\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div data-ribbon-collapsed=\"true\" class=\"ribbon-shell is-collapsed\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  2 × retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <input value=\"\" type=\"search\" class=\"text-field\" aria-label=\"筛选文件夹与合集\" placeholder=\"筛选文件夹与合集\"/> from <aside data-ui-surface=\"pane\" data-ui-surface-variant=\"navigation\" class=\"ui-surface-pane navigation-pane\">…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m  3 × retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <button role=\"tab\" tabindex=\"-1\" type=\"button\" class=\"ribbon-tab\" id=\"ribbon-tab-home\" aria-selected=\"false\" aria-controls=\"ribbon-panel-home\">常用</button> from <div class=\"ribbon-tier1\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div data-ribbon-collapsed=\"true\" class=\"ribbon-shell is-collapsed\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <input value=\"\" type=\"search\" class=\"text-field\" aria-label=\"筛选文件夹与合集\" placeholder=\"筛选文件夹与合集\"/> from <aside data-ui-surface=\"pane\" data-ui-surface-variant=\"navigation\" class=\"ui-surface-pane navigation-pane\">…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <input value=\"\" type=\"search\" class=\"text-field\" aria-label=\"筛选文件夹与合集\" placeholder=\"筛选文件夹与合集\"/> from <aside data-ui-surface=\"pane\" data-ui-surface-variant=\"navigation\" class=\"ui-surface-pane navigation-pane\">…</aside> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\n    at openLibraryIndexFromRibbon (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:621:68)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1051:19\n    at async runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:5)\n    at async main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1050:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "index-menu",
+      "error": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('library-index-page').locator('.library-index-row-button[data-library-path]').first()\u001b[22m\n\n    at C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1080:15\n    at runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:11)\n    at main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1077:9)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    },
+    {
+      "step": "theme-light",
+      "error": "locator.click: Timeout 10000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^所有资产/ }).first()\u001b[22m\n\n    at showAllAssets (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:604:61)\n    at C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1123:11\n    at async runStep (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:434:5)\n    at async main (C:\\Users\\Administrator\\Desktop\\Super-main\\scripts\\docs\\capture-features-253.mjs:1113:3)\n    at async file:///C:/Users/Administrator/Desktop/Super-main/scripts/docs/capture-features-253.mjs:1312:3"
+    }
+  ],
+  "attemptedButFailed": [
+    {
+      "file": "2.5.3-ribbon-collapsed.png",
+      "reason": "折叠 Ribbon 后「正在切换布局…」遮罩常驻，截图自检拒绝（详见 evidenceDocs）",
+      "logError": "Error: 布局切换遮罩未在预期时间内消失"
+    },
+    {
+      "file": "2.5.3-brand-menu.png",
+      "reason": "品牌菜单已展开，但同一遮罩常驻，截图自检拒绝",
+      "logError": "Error: 布局切换遮罩未在预期时间内消失"
+    },
+    {
+      "file": "2.5.3-capsule-menu.png",
+      "reason": "上一步收尾未执行导致 Ribbon 保持折叠，第二层胶囊 .ribbon-library-square 不可见",
+      "logError": "locator.click: Timeout 10000ms exceeded."
+    },
+    {
+      "file": "2.5.3-workspace.png",
+      "reason": "折叠 Ribbon 拦截第二层「所有资产」点击",
+      "logError": "locator.click: Timeout 10000ms exceeded."
+    },
+    {
+      "file": "2.5.3-viewer-image.png",
+      "reason": "查看器已打开，但遮罩常驻，截图自检拒绝",
+      "logError": "Error: 布局切换遮罩未在预期时间内消失"
+    },
+    {
+      "file": "2.5.3-settings-appearance.png",
+      "reason": "设置弹窗已打开，但遮罩常驻，截图自检拒绝",
+      "logError": "Error: 布局切换遮罩未在预期时间内消失"
+    },
+    {
+      "file": "2.5.3-settings-appearance-presets.png",
+      "reason": "上一步失败导致设置弹窗未打开（无「通用设置」对话框）",
+      "logError": "locator.scrollIntoViewIfNeeded: Timeout 10000ms exceeded."
+    },
+    {
+      "file": "2.5.3-index-tree.png",
+      "reason": "折叠 Ribbon 与遮罩后的级联点击失败",
+      "logError": "locator.click: Timeout 10000ms exceeded."
+    },
+    {
+      "file": "2.5.3-index-menu.png",
+      "reason": "折叠 Ribbon 与遮罩后的级联点击失败",
+      "logError": "locator.click: Timeout 10000ms exceeded."
+    },
+    {
+      "file": "2.5.3-theme-light.png",
+      "reason": "折叠 Ribbon 后的级联点击失败",
+      "logError": "locator.click: Timeout 10000ms exceeded."
+    }
+  ],
+  "attemptSummary": {
+    "requested": 12,
+    "captured": 2,
+    "failed": 10,
+    "deferred": 48,
+    "note": "按 Lead 成本约束只拍 12 张验证图；其中 2 张成功，10 张因 2.5.3 真实缺陷（布局切换遮罩常驻）失败；其余 48 张 deferred。"
+  },
+  "knownDefects": [
+    {
+      "id": "layout-transition-overlay-stuck",
+      "title": "2.5.3 打包版「正在切换布局…」遮罩常驻",
+      "trigger": "折叠 Ribbon（.app-shell grid-template-rows 120px→40px 过渡）后[data-testid=layout-transition-overlay]保持 is-active",
+      "measured": "脚本轮询 8000ms 仍未消失；失败截图与 DOM 快照中可见「正在切换布局…」",
+      "pointerImpact": "纯视觉层，不拦截指针（菜单/查看器/设置仍可打开），但导致截图纪律拒绝拍摄；折叠态同时挡住第二层命令点击",
+      "impactSteps": [
+        "ribbon-collapsed",
+        "brand-menu",
+        "capsule-menu",
+        "workspace",
+        "viewer-image",
+        "settings-appearance",
+        "settings-appearance-presets",
+        "index-tree",
+        "index-menu",
+        "theme-light"
+      ],
+      "evidence": [
+        "docs/qa/capture-2.5.3/layout-transition-overlay-stuck-2.5.3.md",
+        "docs/qa/capture-2.5.3/layout-transition-overlay-stuck-ribbon-collapsed.png",
+        "docs/qa/capture-2.5.3/layout-transition-overlay-stuck-brand-menu.png",
+        "docs/qa/capture-2.5.3/layout-transition-overlay-stuck-settings-appearance.png",
+        "docs/qa/capture-2.5.3/layout-transition-overlay-stuck-dom.txt",
+        "docs/qa/capture-2.5.3/run-2026-12-03T09-42-16-766Z.log"
+      ],
+      "corroboration": "工作区未提交的 2.5.4 源码 src/renderer/use-layout-transition.ts:11-15 明确标注「2.5.4：修复『正在切换布局…』偶发常驻」。"
+    }
+  ],
+  "evidenceDocs": [
+    "docs/qa/capture-2.5.3/layout-transition-overlay-stuck-2.5.3.md"
+  ],
+  "pixelVerification": {
+    "expected": "3840x2160",
+    "allCapturedMatch": true,
+    "note": "每张 PNG 由 sharp 实测宽高，与 manifest 记录一致；窗口内容区 1920x1080 CSS × DPR 2。"
+  },
+  "rerunPrecondition": "2.5.4 重拍前确认布局切换遮罩会在 1s 内自行消失；脚本已内置 8s 轮询，若仍常驻即为新失败项，不要用裁剪或隐藏绕过。",
+  "completedCapturesNote": "本轮成功图仅 2 张（index-empty / ribbon-home），均通过 toast、弹窗、遮挡、隐私自检；其余图不得用旧图或拼接替代。"
+}

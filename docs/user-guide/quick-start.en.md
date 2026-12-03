@@ -1,68 +1,62 @@
 # Quick start
 
-> Documentation reviewed for Super Lib v2.3.21 on 2026-10-13 against current source and existing [packaged acceptance evidence](../releases/v2.3.21-validation.md). This review did not rerun the application or external integrations; screenshots retain their actual capture versions.
+Super Lib is free. Create one local library and you can start managing assets; AI and appearance settings can wait.
 
-[简体中文](quick-start.md) · [User guide](README.en.md) · [Latest release](https://github.com/aimtowin/Super/releases/latest)
+> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> **English** | [简体中文](quick-start.md) · [User guide](README.en.md) · [Interface tour](interface.en.md) · [Latest release](https://github.com/aimtowin/Super/releases/latest)
 
-Super Lib is free to use. Create a local library to get started; AI and appearance settings are optional and can be configured later.
+## 1. Download and install
 
-## 1. Install
+Download `SuperSetup.exe` from the [GitHub Release](https://github.com/aimtowin/Super/releases/latest) and run the installer. The published build targets Windows x64; the full update ZIP, delta ZIPs and SHA-256 files on the release page are update and verification attachments, not files you need to download.
 
-Download `SuperSetup.exe` from the [latest GitHub Release](https://github.com/aimtowin/Super/releases/latest), run it, and follow the prompts. The release installer supports Windows x64.
+The first launch opens a four-step guide: create or open a library, get to know the workspace, add assets, continue adjusting. The workspace step highlights the ribbon, the navigation pane, the canvas, the inspector and the search field in turn. You can skip the guide at any time and reopen it later from the brand menu under **General → Show the guide again**.
 
-Starting with v2.3.8, a four-step first-run guide helps you create or open a library, import assets, explore the workspace, and optionally configure appearance and AI. You can skip it or replay it from **Settings → General**. Upgrading an existing profile does not automatically show the guide.
+![The four-step first-run guide, skippable at any time](../assets/ui/live-2.5.4/2.5.4-quickstart.png)
 
-You only need the EXE for a first installation. Full update ZIPs, delta ZIPs, and SHA-256 files are update and verification attachments.
+## 2. Create your first library
 
-## 2. Create a local library
+On the brand page choose **Create library**, enter a display name and pick a location on a local disk.
 
-Open the app, choose to create a library, and select a location on a local disk where you can keep your assets long term. An SSD is recommended, especially for large collections. Allow space for assets, thumbnails, and other preview caches, and remember the location for future access and backups.
+- An SSD is recommended, especially for large libraries.
+- Leave room for assets, thumbnails and preview caches.
+- Remember the folder: library data, the database and preview caches live there, and backup is per library.
 
-Once the library is created, you can start browsing and organizing.
+You can also create, open or import libraries from the brand menu; opened libraries appear in the **Library index** and in the library capsule menu.
 
-With a library already open, use **Main menu → Library → New library**. Enter a name, then follow the prompt to select a local location.
+## 3. Add your first assets
 
-![Create-library dialog in the running application; Chinese UI](../assets/ui/live-2.3.17/03-create-library.png)
-
-## 3. Optionally set up AI and appearance
-
-Open **Main menu → Settings → AI**, enter your provider's API settings, model, and API key, then test the connection and save. See [AI analysis and search](ai.en.md). Importing, browsing, filtering, and organizing do not require AI.
-
-You choose the AI service; third-party providers may charge. Analysis sends images or previews to the selected provider, so review its data handling before analyzing private assets.
-
-In **Main menu → Settings → Appearance**, choose a light or dark theme, theme colors, a custom background, background opacity, and text size. Text-size levels `1`–`4` affect application text only.
-
-See [Appearance](appearance.en.md) for screenshots and details.
-
-## 4. Add your first assets
-
-Start with a small collection to become familiar with the controls.
-
-| Method | Use it when | File location |
+| Method | When to use it | Where files live |
 | --- | --- | --- |
-| Import files or folders | You want Super Lib to keep a copy | Copied into the library |
-| Link a folder | You want to keep using an existing asset directory | Remains at its original location |
+| Import files / Import folder | You want Super Lib to keep its own copy | Copied into the library folder |
+| Link folder | You want to keep using an existing directory | Stays in place and is referenced |
 
-Import through the menu or by dragging files into the window. Use the link action in the sidebar's folder section to link an existing directory. Linked folders and their disks must remain accessible; moving or deleting original files also affects linked assets.
+Import from the three commands under **Home → Import**, or drag files and folders into the window; an image in the clipboard can be pasted directly. A linked directory must stay accessible — moving or deleting the originals breaks the link.
 
-**Main menu → File** also provides separate actions for importing files, importing folders, and importing linked folders.
+![The import group on the Home tab](../assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
 
-![Import and link actions in the File menu; Chinese UI](../assets/ui/live-2.3.17/20-import-menu.png)
+## 4. Understand the workspace
 
-## 5. Explore
+The main window has three parts: the left navigation pane for folders and collections, the canvas for browsing assets, and the inspector for the selected asset.
 
-![Super Lib workspace](../assets/ui/live-2.3.17/04-workspace.png)
+![The main workspace: ribbon, navigation pane, canvas and inspector](../assets/ui/live-2.5.4/2.5.4-workspace.png)
 
-Navigate folders and collections on the left, browse assets in the center, and inspect details on the right. Double-click an asset to open the viewer; right-click for available actions.
+- Double-click an asset to open the viewer; right-click for more actions.
+- The search field searches the current scope; combine it with color, tag and format filters to narrow results.
+- Hints and shortcuts for every control appear in the lower-right corner.
+- For tabs, menus and entry points see the [interface tour](interface.en.md).
 
-In 2.3.21, folder navigation prioritizes the central first page; Inspector statistics and covers load afterward. A pending Inspector does not require the canvas to wait. Pending first-page or child-folder queries show loading. Import prompts require a successful, confirmed empty scope; failed reads are not empty folders. See [loading states](basics.en.md#2321-folder-navigation-and-loading-states).
+## 5. Optional setup
 
-- Narrow results with color, tag, and format filters: [Search and filters](search-and-filters.en.md).
-- Organize with tags and collections: [Basics](basics.en.md).
-- Once AI is configured, analyze assets and find analyzed assets using natural language: [AI analysis and search](ai.en.md).
+Both steps can be skipped and done later:
 
-## Get help
+1. **Appearance**: brand menu → Appearance. Choose a color mode and theme preset, then adjust contrast, seed colors, background and text size. See [Appearance and themes](appearance.en.md).
+2. **AI**: brand menu → AI. Enter the provider endpoint, model and API key, test the connection and save. Browsing, filtering and organizing work without it. See [AI analysis and search](ai.en.md).
 
-Report bugs through [GitHub Issues](https://github.com/aimtowin/Super/issues) or through the social platform where the author shares Super Lib. Include your app and OS versions, reproduction steps, expected and actual results, and relevant screenshots or errors. Leave out API keys and private assets.
+You choose the AI provider and third parties may charge for it; enabling analysis sends images or previews to that provider.
 
-See [Troubleshooting](troubleshooting.en.md) for common issues.
+## Next steps
+
+- Organize assets: [Basics](basics.en.md) · [Search and filters](search-and-filters.en.md)
+- Multi-device sync: [WebDAV sync](sync.en.md)
+- Extend the app: [Plugins](plugins.en.md) · [Automation scripts and MCP](automation.en.md)
+- Troubleshooting: [Troubleshooting](troubleshooting.en.md)

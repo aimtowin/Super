@@ -1,0 +1,4 @@
+Super Lib 2.5.3 unit tests
+Test Files  554 passed | 14 skipped (568)
+Tests       5110 passed | 25 skipped (5135)
+Command     npm run test
