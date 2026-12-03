@@ -1,14 +1,16 @@
 # Appearance
 
-> Documentation reviewed for Super Lib v2.5.0 on 2026-12-02 against current source and existing [packaged acceptance evidence](../releases/v2.5.0-validation.md). This review did not rerun external integrations; screenshots retain their actual capture versions.
+> Documentation reviewed for Super Lib v2.5.3 on 2026-12-03 against current source, [2.5.x overview](../releases/2.5.x-overview.md), and [2.5.3 release notes](../releases/v2.5.3.md). Historical screenshots below retain their actual capture versions.
 
 [简体中文](appearance.md) · [User guide](README.en.md)
 
-Open **Main menu → Settings → Appearance**. Changes take effect immediately. The screenshots below show the Chinese interface.
+Open **Appearance** from the top-left brand popover (Settings Center). Changes apply live with a synchronized mini preview card.
 
-## Theme and color mode
+## Theme presets, contrast, and 3-color seeds
 
-The three circular controls select light, dark, or system mode. The Super, VS Code, and Soft cards select the theme style; expand theme-color settings for further color adjustments.
+- **13 dark/light presets (26 modes)**: alongside Super, VS Code, and Soft, v2.5.3 adds Catppuccin, Dracula, Everforest, Gruvbox Material, Monokai, Nord, One Dark Pro, Neon Nightfall, Solarized, and Vesper (45 `--ui-*` tokens each, WCAG AA validated).
+- **Global contrast (0–100)**: defaults to 50 (strict identity) in steps of 5 with Soft 25 / Standard 50 / Clear 75 / High 100 presets.
+- **3-color seed derivation**: edit Background, Foreground, and Accent `#HEX` seeds to derive surfaces, borders, and text hierarchy automatically; 7 granular overrides remain available in the collapsible advanced section.
 
 ![Dark appearance in the same isolated instance](../assets/ui/live-2.3.17/31-dark-theme.png)
 

@@ -42,14 +42,14 @@ Super Lib itself is free. Optional third-party AI services may charge according 
 - **Readable filters and custom icons**: include/exclude modes with condition summaries, plus Emoji icons for folders, linked folders, collections and smart collections.
 - **Automation and extensibility**: plugins, controlled automation scripts, and local MCP connections are supported. Writes are bounded by permissions, execution plans, and risk confirmation.
 - **AI analysis and search**: generate descriptions and tags for supported media, then use natural language to find analyzed assets and create temporary smart collections. AI is optional and requires your own provider configuration.
-- **Appearance**: light and dark themes, custom backgrounds, theme colors, and six application text-size levels (default level 4).
+- **Appearance**: 13 dark/light theme presets (45 semantic tokens), 0–100 global contrast, 3-color seed derivation, custom backgrounds, and six application text-size levels (default level 4).
 - **External libraries**: supported external libraries can be opened directly.
 
 ## Install and use
 
-The current source targets `v2.5.0`; verified Windows x64 release artifacts are documented in the [2.5.0 validation record](docs/releases/v2.5.0-validation.md). The update source is reached by server IP (`https://43.142.93.106`); 2.4.0–2.4.9 clients can incrementally update to 2.5.0 (2.4.9 to 2.5.0 is about 4 MB). Download `SuperSetup.exe` for a first installation; 2.3.21 and older clients must install a 2.4.x build manually once. Availability on other platforms depends on the files actually attached to a release.
+The current release is `v2.5.3`; see the [2.5.x upgrade overview (Chinese)](docs/releases/2.5.x-overview.md) and [2.5.3 release notes](docs/releases/v2.5.3.md). The update source is reached by server IP (`https://43.142.93.106`); 2.5.0–2.5.2 clients can incrementally update to 2.5.3 (about 3.4 MB from 2.5.1/2.5.2 and 4.2 MB from 2.5.0), with full-package fallback for earlier builds. Download `SuperSetup.exe` for a first installation; 2.3.21 and older clients must install a 2.4.x+ build manually once. Availability on other platforms depends on the files actually attached to a release.
 
-See the [2.5.0 notes](docs/releases/v2.5.0.md) and [validation record](docs/releases/v2.5.0-validation.md) for the startup-update reliability and image-download progress work, alongside the documented extension channels and independent extension updates. Earlier release records remain available in `docs/releases/`.
+See the [2.5.3 notes](docs/releases/v2.5.3.md) for the collapsible Ribbon shell, 1:1 glowing-glass Library Index, and 13-preset theme color engine, plus the [2.5.0 notes](docs/releases/v2.5.0.md) and [2.5.0 validation record](docs/releases/v2.5.0-validation.md) for earlier startup-update and extension milestones. Earlier release records remain available in `docs/releases/`.
 
 Libraries live at the location you choose. Importing copies assets into the library; linking references files at their existing location, which must remain accessible. See the [quick start](docs/user-guide/quick-start.en.md).
 
@@ -88,7 +88,7 @@ On Windows, `npm run make:inno` creates `out/make/inno/SuperSetup.exe`. Reposito
 
 ## Documentation
 
-See the [2.5.0 notes](docs/releases/v2.5.0.md) and [validation record](docs/releases/v2.5.0-validation.md) for current delivery; the earlier [2.4.2 notes](docs/releases/v2.4.2.md), [2.4.2 validation record](docs/releases/v2.4.2-validation.md), and [2.4.1 validation record](docs/releases/v2.4.1-validation.md) retain those releases' evidence. The [October 10 completion report](docs/reference/completion-results-2026-10-10.md), earlier batch reports and pre-fix snapshots retain their historical context.
+See the [2.5.x overview](docs/releases/2.5.x-overview.md) and [2.5.3 notes](docs/releases/v2.5.3.md) for current delivery; the earlier [2.5.0 notes](docs/releases/v2.5.0.md), [2.5.0 validation record](docs/releases/v2.5.0-validation.md), [2.4.2 notes](docs/releases/v2.4.2.md), [2.4.2 validation record](docs/releases/v2.4.2-validation.md), and [2.4.1 validation record](docs/releases/v2.4.1-validation.md) retain those releases' evidence. The [October 10 completion report](docs/reference/completion-results-2026-10-10.md), earlier batch reports and pre-fix snapshots retain their historical context.
 
 | Document | Content |
 | --- | --- |
