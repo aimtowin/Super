@@ -1540,7 +1540,7 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
         ))}
         {showDirectoryTree ? (
           <Section
-            title={library?.libraryId ?? t("nav.folders")}
+            title={library?.displayName ?? t("nav.folders")}
             titleIsIdentifier={Boolean(library)}
             titleAction={onResetFolderCreateParent}
             titleActive={Boolean(library && assetScope === "root")}
