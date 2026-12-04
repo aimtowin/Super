@@ -12,7 +12,7 @@ The settings center gathers application-wide preferences in one window: a catego
 
 **Boundary**: 2.5.x removed the always-visible settings gear in the top bar and the old menu-style settings entry, so those paths no longer exist. Preferences are stored in the local user configuration; they are not written into the library and do not sync with a library to other devices.
 
-![Brand menu: the Settings group, plugin manager, and background jobs](../assets/ui/live-2.5.4/2.5.4-brand-menu.png)
+![Brand menu: the Settings group, plugin manager, and background jobs](../assets/ui/live-2.5.6/2.5.6-brand-menu.png)
 
 ## The eight categories at a glance
 
@@ -41,7 +41,7 @@ The settings center gathers application-wide preferences in one window: a catego
 
 **Boundary**: the language choice changes Super Lib's interface copy only, not the system language; with window memory off, the app returns to its default position and size after a restart. The browser extension saves web images or videos into the current library; the desktop app itself does not depend on it.
 
-![The General category: category rail on the left, cards on the right](../assets/ui/live-2.5.4/2.5.4-settings-general.png)
+![The General category: category rail on the left, cards on the right](../assets/ui/live-2.5.6/2.5.6-settings-general.png)
 
 ## Assets
 
@@ -99,7 +99,7 @@ The settings center gathers application-wide preferences in one window: a catego
 
 **Boundary**: the settings center only provides a host for plugin settings; it does not change a plugin's enabled state or trust decision. When no plugin settings are available, the list points you to the plugin manager to install one.
 
-![The Plugins category: plugin manager entry and plugins with settings pages](../assets/ui/live-2.5.4/2.5.4-settings-plugins.png)
+![The Plugins category: plugin manager entry and plugins with settings pages](../assets/ui/live-2.5.6/2.5.6-settings-plugins.png)
 
 ## Accounts, sign-out and reset
 

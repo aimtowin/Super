@@ -2,7 +2,7 @@
 
 # Viewers
 
-> Applies to 2.5.4 · Screenshots from the 2.5.4 packaged build
+> Applies to 2.5.6 · Screenshots from the 2.5.6 packaged build
 
 Double-click an asset card to open the viewer, or select a card and press `Enter` or Space. The viewer covers images, video, audio, 3D models, PDF, text and HTML; each type shares the same window, toolbar and shortcuts.
 
@@ -44,7 +44,7 @@ Double-click an asset card to open the viewer, or select a card and press `Enter
 - SVG renders from the vector source rather than upscaling the thumbnail; EXR can choose a plane or part when the file has several, but it is not a professional channel-grading tool.
 - Images other than PNG / JPEG may carry a color space; the viewer prefers the embedded one and lets you switch among available options. Switching only affects display.
 
-![Image viewer: action bar, zoom control and fullscreen entry](../assets/ui/live-2.5.4/2.5.4-viewer-image.png)
+![Image viewer: action bar, zoom control and fullscreen entry](../assets/ui/live-2.5.6/2.5.6-viewer-image.png)
 
 ## Video and audio viewers
 
@@ -63,9 +63,9 @@ Double-click an asset card to open the viewer, or select a card and press `Enter
 - Audio prefers embedded cover art and falls back to a generated waveform. A corrupt file or unsupported codec shows a playback failure with the option to open it in the system default app.
 - If a linked source file is moved or renamed, playback may stop and the path has to be relinked.
 
-![Video viewer: playback controls and rate](../assets/ui/live-2.5.4/2.5.4-viewer-video.png)
+![Video viewer: playback controls and rate](../assets/ui/live-2.5.6/2.5.6-viewer-video.png)
 
-![Audio viewer: waveform and playback controls](../assets/ui/live-2.5.4/2.5.4-viewer-audio.png)
+![Audio viewer: waveform and playback controls](../assets/ui/live-2.5.6/2.5.6-viewer-audio.png)
 
 ## 3D model viewer
 
@@ -86,7 +86,7 @@ Double-click an asset card to open the viewer, or select a card and press `Enter
 - Missing textures degrade the affected materials; very high triangle counts or oversized textures trigger a warning about reduced responsiveness.
 - 3D preview needs hardware acceleration (WebGL); when unavailable, the viewer asks you to enable it and retry.
 
-![3D model viewer: display modes and stats](../assets/ui/live-2.5.4/2.5.4-viewer-model.png)
+![3D model viewer: display modes and stats](../assets/ui/live-2.5.6/2.5.6-viewer-model.png)
 
 ## PDF, text and other types
 
@@ -111,7 +111,7 @@ Double-click an asset card to open the viewer, or select a card and press `Enter
 - HTML content is not vetted, so only open files from sources you trust.
 - Markdown rendering does not execute HTML and never loads remote images implicitly.
 
-![PDF viewer: page zoom and paging](../assets/ui/live-2.5.4/2.5.4-viewer-pdf.png)
+![PDF viewer: page zoom and paging](../assets/ui/live-2.5.6/2.5.6-viewer-pdf.png)
 
 ## Thumbnail strip (2.5.4)
 
@@ -152,7 +152,7 @@ Double-click an asset card to open the viewer, or select a card and press `Enter
 - The image window uses its own fit view and does not inherit the main viewer's zoom, rotation, flipping or temporary color space. A PDF reloads in the window with independent zoom and scrolling.
 - Plugins can add a separate “infinite canvas” window that does not minimize the main window; that is a plugin capability, not the built-in floating preview.
 
-![Floating preview: an always-on-top image window](../assets/ui/live-2.5.4/2.5.4-floating-image.png)
+![Floating preview: an always-on-top image window](../assets/ui/live-2.5.6/2.5.6-floating-image.png)
 
 ## Viewer settings and missing items
 

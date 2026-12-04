@@ -2,7 +2,7 @@
 
 Since 2.5.x, shortcuts are no longer printed on buttons: hover any button, sidebar entry or asset name and the action plus its shortcut appears in the lower-right corner. This page is the full table and the reference for "why did that key do nothing".
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 > **English** | [简体中文](keyboard-shortcuts.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
 ## How to read hover hints
@@ -13,7 +13,7 @@ Since 2.5.x, shortcuts are no longer printed on buttons: hover any button, sideb
 
 **Limits**: the hint is pinned to the lower-right, does not follow the pointer, does not cover the canvas or inspector, and never intercepts clicks. Shortcuts in hints follow the current platform — `Ctrl` on Windows, `⌘` on macOS.
 
-![Lower-right hover hint with the action and its shortcut](../assets/ui/live-2.5.4/2.5.4-hover-tip.png)
+![Lower-right hover hint with the action and its shortcut](../assets/ui/live-2.5.6/2.5.6-hover-tip.png)
 
 ## Global
 
@@ -47,7 +47,7 @@ Since 2.5.x, shortcuts are no longer printed on buttons: hover any button, sideb
 
 **Limits**: folder and collection shortcuts follow focus — if the sidebar owns focus the action targets that item, on the canvas it targets the selection. If F2 does nothing right after a context menu closes, click the asset or folder once to restore focus.
 
-![Ribbon and canvas: shortcuts are no longer printed on buttons](../assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+![Ribbon and canvas: shortcuts are no longer printed on buttons](../assets/ui/live-2.5.6/2.5.6-ribbon-home.png)
 
 ## Viewer
 

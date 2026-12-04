@@ -2,7 +2,7 @@
 
 Super Lib is free. Create one local library and you can start managing assets; AI and appearance settings can wait.
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 > **English** | [简体中文](quick-start.md) · [User guide](README.en.md) · [Interface tour](interface.en.md) · [Latest release](https://github.com/aimtowin/Super/releases/latest)
 
 ## 1. Download and install
@@ -11,7 +11,7 @@ Download `SuperSetup.exe` from the [GitHub Release](https://github.com/aimtowin/
 
 The first launch opens a four-step guide: create or open a library, get to know the workspace, add assets, continue adjusting. The workspace step highlights the ribbon, the navigation pane, the canvas, the inspector and the search field in turn. You can skip the guide at any time and reopen it later from the brand menu under **General → Show the guide again**.
 
-![The four-step first-run guide, skippable at any time](../assets/ui/live-2.5.4/2.5.4-quickstart.png)
+![The four-step first-run guide, skippable at any time](../assets/ui/live-2.5.6/2.5.6-quickstart.png)
 
 ## 2. Create your first library
 
@@ -32,13 +32,13 @@ You can also create, open or import libraries from the brand menu; opened librar
 
 Import from the three commands under **Home → Import**, or drag files and folders into the window; an image in the clipboard can be pasted directly. A linked directory must stay accessible — moving or deleting the originals breaks the link.
 
-![The import group on the Home tab](../assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+![The import group on the Home tab](../assets/ui/live-2.5.6/2.5.6-ribbon-home.png)
 
 ## 4. Understand the workspace
 
 The main window has three parts: the left navigation pane for folders and collections, the canvas for browsing assets, and the inspector for the selected asset.
 
-![The main workspace: ribbon, navigation pane, canvas and inspector](../assets/ui/live-2.5.4/2.5.4-workspace.png)
+![The main workspace: ribbon, navigation pane, canvas and inspector](../assets/ui/live-2.5.6/2.5.6-workspace.png)
 
 - Double-click an asset to open the viewer; right-click for more actions.
 - The search field searches the current scope; combine it with color, tag and format filters to narrow results.

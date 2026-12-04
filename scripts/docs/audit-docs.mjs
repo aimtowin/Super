@@ -133,6 +133,11 @@ export function staleCaptureReferences(refs, version) {
   const expected = `docs/assets/ui/live-${version}/`;
   return refs
     .filter((ref) => ref.image && isCurrentFacing(ref.source))
+    // 历史图集自己的说明页（live-<旧版本>/VIEWS.md 等）允许引用本目录的图。
+    .filter((ref) => {
+      const sourceDir = ref.source.match(/^(docs\/assets\/ui\/live-[^/]+\/)/u)?.[1];
+      return !(sourceDir && ref.resolved.startsWith(sourceDir));
+    })
     .filter((ref) => /^docs\/assets\/ui\/live-[^/]+\//.test(ref.resolved) && !ref.resolved.startsWith(expected))
     .map((ref) => ({ source: ref.source, line: ref.line, target: ref.resolved, reason: `image is not from ${expected}` }));
 }

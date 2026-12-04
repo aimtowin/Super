@@ -10,8 +10,12 @@
  *   一条命令即可整套重拍，不需要改代码。
  * - 启动断言 app.getVersion() === 期望版本、app.isPackaged === true、
  *   userData 落在隔离工作根目录内，任何一项不满足即拒绝拍摄并非 0 退出。
- * - 2x 采集：--force-device-scale-factor=2 + 窗口内容区 1920x1080，
- *   落地 PNG 实测 3840x2160；悬浮预览窗按同一口径 resize 后采集。
+ * - 采集口径：--force-device-scale-factor=2 + 窗口内容区 2560x1440 CSS px，
+ *   原始落图 5120x2880，按 Lanczos 下采样到 3840x2160 入库；悬浮预览窗同一口径。
+ *   宽度取 2560 是为了让上侧边栏命令带完整放下（1920 时内容需 2157px、可视 1849px，
+ *   会触发自动隐藏的横向滚动条，截图里会留下滚动条残影）。
+ * - 默认外观：2.5.5 起默认 dark + Vesper 预设 + Noto Sans SC；采集前显式固定该组合，
+ *   保证整套图来自同一套「新默认主题配色」。
  * - 每张截图前 DOM 自检：无 toast、无意外弹窗/右键菜单遮挡、无 hover 提示、
  *   无「正在切换布局…」遮罩、侧栏/检查器/画布完整、界面文本无个人标识；
  *   任何一项不满足即失败，不用裁剪或隐藏掩盖。
@@ -26,7 +30,7 @@
  *
  * 参数（同名环境变量见下）
  *   --exe=<path>      打包版 exe           SUPER_CAPTURE_EXE      默认 out/Super-win32-x64/Super.exe
- *   --version=<x.y.z> 期望版本             SUPER_CAPTURE_VERSION  默认 2.5.4
+ *   --version=<x.y.z> 期望版本             SUPER_CAPTURE_VERSION  默认取 package.json
  *   --out=<dir>       输出目录             SUPER_CAPTURE_OUT      默认 docs/assets/ui/live-<version>
  *   --work=<dir>      隔离工作根目录       SUPER_CAPTURE_WORK     默认 C:\Users\Public\SuperCapture<版本数字>
  *   --logs=<dir>      运行日志目录         SUPER_CAPTURE_LOGS     默认 docs/qa/capture-<version>
@@ -58,7 +62,9 @@ function readArg(name, envName, fallback) {
 }
 const flag = (name) => argv.includes(`--${name}`);
 
-const expectedVersion = String(readArg('version', 'SUPER_CAPTURE_VERSION', '2.5.4')).trim();
+const expectedVersion = String(
+  readArg('version', 'SUPER_CAPTURE_VERSION', JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version),
+).trim();
 if (!/^\d+\.\d+\.\d+$/u.test(expectedVersion)) {
   throw new Error(`--version 必须是 x.y.z 形式，收到：${expectedVersion}`);
 }
@@ -87,6 +93,13 @@ const only = String(readArg('only', 'SUPER_CAPTURE_ONLY', ''))
 const reuse = flag('reuse');
 const keepWork = reuse || flag('keep-work');
 const versionPrefix = expectedVersion;
+
+/** 采集窗口的内容区尺寸（CSS px）。2560 宽可让上侧边栏命令带完整放下、不出现滚动条。 */
+const CAPTURE_CSS = { width: 2560, height: 1440 };
+/** 入库成品尺寸：文档统一使用 3840x2160（16:9）。 */
+const TARGET_PIXELS = { width: 3840, height: 2160 };
+/** 2.5.5 起的默认外观，采集前显式固定，保证整套图是同一套配色。 */
+const DEFAULT_APPEARANCE = { theme: 'dark', preset: 'vesper' };
 
 // ---------------------------------------------------------------------------
 // 安全边界
@@ -271,7 +284,8 @@ const failures = [];
 const capturedAt = new Date().toISOString();
 const executableSha256 = createHash('sha256').update(fs.readFileSync(executable)).digest('hex');
 let viewport = { width: 0, height: 0, dpr: 0 };
-let expectedPixels = { width: 3840, height: 2160 };
+let expectedPixels = { ...TARGET_PIXELS };
+let rawPixels = { ...TARGET_PIXELS };
 let app;
 let page;
 let identity;
@@ -355,6 +369,42 @@ async function removeCaptureStyles() {
     .catch(() => undefined);
 }
 
+/** 命令带溢出会带上自动隐藏的横向滚动条；这是采集口径问题，直接失败。 */
+async function assertRibbonFits(stage) {
+  const overflow = await page
+    .evaluate(() => {
+      const scroll = document.querySelector('.ribbon-tier2-scroll');
+      return scroll ? scroll.scrollWidth - scroll.clientWidth : null;
+    })
+    .catch(() => null);
+  if (overflow === null) return;
+  if (overflow > 0) {
+    throw new Error(
+      `${stage}：上侧边栏命令带溢出 ${overflow}px，截图会带上横向滚动条；请加大 CAPTURE_CSS 宽度。`,
+    );
+  }
+}
+
+/** 固定「2.5.5 起的新默认外观」：dark + Vesper，保证整套图同一套配色。 */
+async function pinDefaultAppearance() {
+  await page.evaluate((appearance) => {
+    localStorage.setItem('superApi.theme-prefs.v1', JSON.stringify({ version: 1, theme: appearance.theme }));
+    localStorage.setItem(
+      'superApi.theme-profile.v3',
+      JSON.stringify({ version: 3, preset: appearance.preset, overrides: {} }),
+    );
+  }, DEFAULT_APPEARANCE);
+  await page.reload();
+  await page.waitForLoadState('domcontentloaded');
+  await installCaptureStyles();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', DEFAULT_APPEARANCE.theme, { timeout: 20_000 });
+  const applied = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute('data-theme'),
+    profile: localStorage.getItem('superApi.theme-profile.v3'),
+  }));
+  log(`APPEARANCE theme=${applied.theme} profile=${applied.profile}`);
+}
+
 async function waitForNoToast(timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -430,13 +480,28 @@ async function capture(name, meta, spec = {}) {
   if (problems.length > 0) throw new Error(`截图前自检失败 ${name}：${problems.join('；')}`);
 
   const file = path.join(output, `${versionPrefix}-${name}.png`);
-  await target.screenshot({ path: file, animations: 'disabled', timeout: 45_000 });
-  const metadata = await sharp(file).metadata();
+  const rawFile = path.join(work, `${versionPrefix}-${name}.raw.png`);
+  await target.screenshot({ path: rawFile, animations: 'disabled', timeout: 45_000 });
+  const rawMeta = await sharp(rawFile).metadata();
   const wantedPixels = spec.pixels ?? expectedPixels;
-  if (metadata.width !== wantedPixels.width || metadata.height !== wantedPixels.height) {
+  if (rawMeta.width !== wantedPixels.width || rawMeta.height !== wantedPixels.height) {
     throw new Error(
-      `像素与实测视口不一致：${metadata.width}x${metadata.height}，期望 ${wantedPixels.width}x${wantedPixels.height}`,
+      `原始落图与实测视口不一致：${rawMeta.width}x${rawMeta.height}，期望 ${wantedPixels.width}x${wantedPixels.height}`,
     );
+  }
+  let metadata;
+  if (rawMeta.width !== TARGET_PIXELS.width || rawMeta.height !== TARGET_PIXELS.height) {
+    // 宽窗口采集后按 Lanczos 下采样到作品尺寸；这是缩小，不是放大补点。
+    await sharp(rawFile)
+      .resize(TARGET_PIXELS.width, TARGET_PIXELS.height, { fit: 'fill', kernel: 'lanczos3' })
+      .png({ compressionLevel: 9 })
+      .toFile(file);
+    fs.rmSync(rawFile, { force: true });
+    metadata = await sharp(file).metadata();
+    log(`SCALE ${path.basename(file)} ${rawMeta.width}x${rawMeta.height} -> ${metadata.width}x${metadata.height} (lanczos3)`);
+  } else {
+    fs.renameSync(rawFile, file);
+    metadata = rawMeta;
   }
   const entry = {
     file: path.basename(file),
@@ -445,12 +510,13 @@ async function capture(name, meta, spec = {}) {
     state: meta.state,
     width: metadata.width,
     height: metadata.height,
+    sourcePixels: `${rawMeta.width}x${rawMeta.height}`,
     sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
-    captureMode: 'packaged-electron / 2x DPR',
+    captureMode: `packaged-electron / 2x DPR / ${CAPTURE_CSS.width}px CSS → 下采样 ${TARGET_PIXELS.width}px`,
     viewportCss: `${viewport.width}x${viewport.height}`,
     devicePixelRatio: viewport.dpr,
     capturedAt: new Date().toISOString(),
-    standardSize: metadata.width === 3840 && metadata.height === 2160,
+    standardSize: metadata.width === TARGET_PIXELS.width && metadata.height === TARGET_PIXELS.height,
   };
   screenshots.push(entry);
   log(`CAPTURED ${entry.file} ${entry.width}x${entry.height} (${meta.title})`);
@@ -666,17 +732,17 @@ async function viewerShot(name, file, spec, title, state, options = {}) {
       await page.waitForTimeout(1_200);
       const floating = (await app.windows()).find((candidate) => candidate.url().includes('floating-preview.html'));
       if (!floating) throw new Error('缺少悬浮预览窗口');
-      // 悬浮窗默认可调整尺寸：校准内容区到 1920x1080（高 DPI 会舍入成 1919，按差额补偿）。
+      // 悬浮窗默认可调整尺寸：与主窗一致校准到 CAPTURE_CSS（高 DPI 舍入 1px 时补偿）。
       let floatingMetrics = { width: 0, height: 0, dpr: 0 };
-      for (let attempt = 0; attempt < 5; attempt += 1) {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
         await app.evaluate(({ BrowserWindow }, size) => {
           const window = BrowserWindow.getAllWindows().find((candidate) =>
             candidate.webContents.getURL().includes('floating-preview'),
           );
           if (window && !window.isDestroyed()) window.setSize(size.width, size.height);
         }, {
-          width: 1920 + (attempt === 0 ? 0 : 1920 - floatingMetrics.width),
-          height: 1080 + (attempt === 0 ? 0 : 1080 - floatingMetrics.height),
+          width: CAPTURE_CSS.width + (attempt === 0 ? 0 : CAPTURE_CSS.width - floatingMetrics.width),
+          height: CAPTURE_CSS.height + (attempt === 0 ? 0 : CAPTURE_CSS.height - floatingMetrics.height),
         });
         await floating.waitForTimeout(500);
         floatingMetrics = await floating.evaluate(() => ({
@@ -684,7 +750,7 @@ async function viewerShot(name, file, spec, title, state, options = {}) {
           height: window.innerHeight,
           dpr: window.devicePixelRatio,
         }));
-        if (floatingMetrics.width === 1920 && floatingMetrics.height === 1080) break;
+        if (floatingMetrics.width === CAPTURE_CSS.width && floatingMetrics.height === CAPTURE_CSS.height) break;
       }
       log(`FLOATING viewport=${floatingMetrics.width}x${floatingMetrics.height} dpr=${floatingMetrics.dpr}`);
       if (floatingMetrics.dpr !== 2) throw new Error(`悬浮窗 DPR 非 2：${floatingMetrics.dpr}`);
@@ -753,6 +819,7 @@ async function main() {
   page.setDefaultTimeout(15_000);
   await page.waitForLoadState('domcontentloaded');
   await installCaptureStyles();
+  await pinDefaultAppearance();
 
   // 打包版不信任开发期路径钩子（src/main/index.ts isE2e: !isPackaged），
   // 按 tests/e2e/quick-start.test.ts:40 的做法只替换文件/目录选择结果。
@@ -775,26 +842,31 @@ async function main() {
   );
   log('DIALOG_STUB installed (properties-based)');
 
-  // 2x DPR：内容区校准到 1920x1080（Windows 高 DPI 会舍入成 1919，按差额补偿）
+  // 2x DPR：内容区校准到 CAPTURE_CSS（Windows 高 DPI 会舍入 1px，按差额补偿）
   let metrics = { width: 0, height: 0, dpr: 0 };
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     await app.evaluate(({ BrowserWindow }, size) => {
       const window = BrowserWindow.getAllWindows()[0];
       if (!window) throw new Error('no window');
       if (window.isMaximized()) window.unmaximize();
       window.setSize(size.width, size.height);
-    }, { width: 1920 + (attempt === 0 ? 0 : 1920 - metrics.width), height: 1080 + (attempt === 0 ? 0 : 1080 - metrics.height) });
+    }, {
+      width: CAPTURE_CSS.width + (attempt === 0 ? 0 : CAPTURE_CSS.width - metrics.width),
+      height: CAPTURE_CSS.height + (attempt === 0 ? 0 : CAPTURE_CSS.height - metrics.height),
+    });
     await page.waitForTimeout(650);
     metrics = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio }));
-    if (metrics.width === 1920 && metrics.height === 1080) break;
+    if (metrics.width === CAPTURE_CSS.width && metrics.height === CAPTURE_CSS.height) break;
   }
   viewport = metrics;
   log(`VIEWPORT css=${metrics.width}x${metrics.height} dpr=${metrics.dpr}`);
   if (metrics.dpr !== 2) throw new Error(`2x DPR 断言失败：devicePixelRatio=${metrics.dpr}；拒绝拍摄。`);
-  expectedPixels = { width: Math.round(metrics.width * metrics.dpr), height: Math.round(metrics.height * metrics.dpr) };
-  if (expectedPixels.width !== 3840 || expectedPixels.height !== 2160) {
-    log(`WARN 落图实际像素 ${expectedPixels.width}x${expectedPixels.height}（目标 3840x2160），以实测为准写入 manifest/README。`);
-  }
+  rawPixels = { width: Math.round(metrics.width * metrics.dpr), height: Math.round(metrics.height * metrics.dpr) };
+  expectedPixels = { ...rawPixels };
+  log(`PIXELS raw=${rawPixels.width}x${rawPixels.height} -> target=${TARGET_PIXELS.width}x${TARGET_PIXELS.height}（Lanczos 下采样）`);
+
+  // 命令带若溢出，自动隐藏的横向滚动条会进入截图；这属于采集口径问题，必须拦住。
+  await assertRibbonFits('启动后');
 
   // ---------------------------------------------------------------- 引导 / 空态
   await runStep('quickstart', async () => {
@@ -982,6 +1054,7 @@ async function main() {
   await runStep('ribbon-library', async () => {
     const ribbon = page.locator('.ribbon-shell');
     await ribbon.getByRole('tab', { name: '资源库', exact: true }).click();
+    await assertRibbonFits('资源库页签');
     await capture('ribbon-library', {
       title: '上侧边栏 · 资源库页签',
       surface: 'ribbon/library',
@@ -1000,6 +1073,7 @@ async function main() {
   await runStep('ribbon-window', async () => {
     const ribbon = page.locator('.ribbon-shell');
     await ribbon.getByRole('tab', { name: '窗口与模块', exact: true }).click();
+    await assertRibbonFits('窗口与模块页签');
     await capture('ribbon-window', {
       title: '上侧边栏 · 窗口与模块页签',
       surface: 'ribbon/window',
@@ -1950,6 +2024,47 @@ async function main() {
     await expect(page.locator('.asset-card').first()).toBeVisible({ timeout: 30_000 });
   });
 
+  // ---------------------------------------------------------------- Solarized 暗色（2.5.5 修正）
+  await runStep('theme-solarized', async () => {
+    await page.evaluate(() => {
+      localStorage.setItem(
+        'superApi.theme-profile.v3',
+        JSON.stringify({ version: 3, preset: 'solarized', overrides: {} }),
+      );
+    });
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await installCaptureStyles();
+    await expect(page.locator('.ribbon-shell')).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('.navigation-pane')).toBeVisible({ timeout: 30_000 });
+    await showAllAssets();
+    await page.waitForTimeout(1_200);
+    await capture('theme-solarized', {
+      title: 'Solarized（日光）暗色工作区',
+      surface: 'theme/solarized-dark',
+      state: '预设 Solarized 的暗色变体；表面为经典 base03/base02 阶梯，2.5.5 修正后无异常幽蓝',
+    }, {
+      requireNav: true,
+      requireInspector: true,
+      minCards: 6,
+      check: async () => {
+        const preset = await page.evaluate(() => localStorage.getItem('superApi.theme-profile.v3'));
+        if (!preset || !preset.includes('solarized')) throw new Error(`预设未切到 solarized：${preset}`);
+      },
+    });
+    // 还原新默认外观，避免影响后续步骤
+    await page.evaluate((appearance) => {
+      localStorage.setItem(
+        'superApi.theme-profile.v3',
+        JSON.stringify({ version: 3, preset: appearance.preset, overrides: {} }),
+      );
+    }, DEFAULT_APPEARANCE);
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await installCaptureStyles();
+    await page.waitForTimeout(1_000);
+  });
+
   // ---------------------------------------------------------------- 亮色主题
   await runStep('theme-light', async () => {
     await forceTheme('light');
@@ -2042,9 +2157,11 @@ function writeShotsDoc(manifest) {
   lines.push(`- 采集时间：${capturedAt}`);
   lines.push('- 采集模式：打包版 Electron + 2x DPR（`--force-device-scale-factor=2`）');
   lines.push(`- 窗口内容区：${viewport.width}×${viewport.height} CSS px，devicePixelRatio=${viewport.dpr}`);
-  lines.push(`- 落地像素：${expectedPixels.width}×${expectedPixels.height}（标准目标 3840×2160，达标：${manifest.standardTargetMet ? '是' : '否'})`);
+  lines.push(`- 原始落图：${expectedPixels.width}×${expectedPixels.height}；入库前按 Lanczos 下采样到 ${TARGET_PIXELS.width}×${TARGET_PIXELS.height}`);
+  lines.push(`- 命令带宽度：${CAPTURE_CSS.width}px 窗口下上侧边栏不溢出，截图不带自动隐藏的横向滚动条`);
   lines.push(`- 隔离库：\`${libraryPath}\`（路径只出现在 C:\\Users\\Public 下）`);
-  lines.push(`- 悬浮预览窗：默认为 960×640 的可调整窗口，采集前调整为 1920×1080，故同为 2x 口径。`);
+  lines.push(`- 悬浮预览窗：默认为 960×640 的可调整窗口，采集前调整为 ${CAPTURE_CSS.width}×${CAPTURE_CSS.height}，与主窗口同口径`);
+  lines.push(`- 默认外观：dark + ${DEFAULT_APPEARANCE.preset} 预设（2.5.5 起的默认配色）`);
   lines.push('');
   lines.push(`## 已拍（${screenshots.length} / ${manifest.expected.length} 张）`);
   lines.push('');
@@ -2093,9 +2210,10 @@ function writeReadmeIfMissing(manifest) {
     '',
     '## 拍摄口径',
     '',
-    '- 2x 采集：Chromium `--force-device-scale-factor=2`，窗口内容区 1920×1080 CSS px',
-    `- 落地 PNG：${expectedPixels.width}×${expectedPixels.height}（每张由 sharp 实测校验，sha256 记入 manifest.json）`,
-    '- 悬浮预览窗默认为 960×640 的可调整窗口，采集前调整为 1920×1080，与主窗口统一 2x 口径',
+    '- 2x 采集：Chromium `--force-device-scale-factor=2`，窗口内容区 2560×1440 CSS px（命令带完整放下，不出现横向滚动条）',
+    `- 原始落图 ${expectedPixels.width}×${expectedPixels.height}，按 Lanczos 下采样到 ${TARGET_PIXELS.width}×${TARGET_PIXELS.height} 入库（每张由 sharp 实测校验，sha256 记入 manifest.json）`,
+    `- 悬浮预览窗默认为 960×640 的可调整窗口，采集前调整为 ${CAPTURE_CSS.width}×${CAPTURE_CSS.height}，与主窗口同口径`,
+    `- 默认外观：dark + ${DEFAULT_APPEARANCE.preset} 预设（2.5.5 起的默认配色），采集前显式固定并断言`,
     '- 截图前 DOM 自检：无 toast、无意外弹窗/右键菜单、无 hover 提示、无布局切换遮罩；侧栏/检查器/画布完整性断言',
     '- 隔离：独立 userData + 自建 fixture 库，库名固定为「演示资源库」，位于 `C:\\Users\\Public\\SuperCapture<版本数字>` 下',
     '- 隐私：图中不出现用户名、真实库名、私人素材；自检扫描 DOM 文本中的 `Administrator` / `AppData` 等标识',

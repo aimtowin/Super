@@ -12,7 +12,7 @@ Behind importing, browsing and AI analysis there is a set of queued jobs: genera
 
 **Boundary**: this is not a progress page that owns the work — closing the window leaves the jobs running. The window only reports state and never modifies any asset file.
 
-![Background jobs window: counters and task details grouped by queue](../assets/ui/live-2.5.4/2.5.4-background-jobs.png)
+![Background jobs window: counters and task details grouped by queue](../assets/ui/live-2.5.6/2.5.6-background-jobs.png)
 
 ## What the window contains
 
@@ -62,6 +62,14 @@ Behind importing, browsing and AI analysis there is a set of queued jobs: genera
 
 **Boundary**: error messages are leads, not verdicts. "Media processing failed" only says the source may be damaged or its codec unsupported; "no usable media component" says the current installation is incomplete. Both need to be confirmed against the installer and the source file instead of retrying the same item repeatedly.
 
+## Workspace notices and disk-sync state
+
+**Entry**: nothing to open — notices appear in the lower-right corner of the workspace.
+
+**Action**: imports, deletions and syncs raise a workspace notice when they finish. Since 2.5.5 the notice colours follow the current theme, so dark Vesper or Solarized no longer show a fixed blue information surface.
+
+**Boundary**: when the window becomes visible again after being hidden for a while, the app now runs an actual disk reconciliation and reports "Synced N items" or "Disk content is already up to date"; failures show an error. The old "syncing disk changes…" line no longer lingers and then disappears silently. The foreground status line keeps its 90-second safety cap; transfer syncs are unaffected.
+
 ## Diagnostics log
 
 **Entry**: brand menu → "View diagnostics log"; "View diagnostics log" at the bottom of the background jobs window; or the diagnostics card in the settings center's "General" category. To locate the log file directly, use "Reveal application log" in the background jobs window.
@@ -70,7 +78,7 @@ Behind importing, browsing and AI analysis there is a set of queued jobs: genera
 
 **Boundary**: the diagnostics view only shows a recent-failure summary; full details live in the current session log. Sensitive information is masked automatically, but still skim a log before sending it to anyone.
 
-![Diagnostics log window: recent failures, filtering and technical details](../assets/ui/live-2.5.4/2.5.4-diagnostics.png)
+![Diagnostics log window: recent failures, filtering and technical details](../assets/ui/live-2.5.6/2.5.6-diagnostics.png)
 
 ## Where the log files live
 

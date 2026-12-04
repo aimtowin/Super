@@ -2,7 +2,7 @@
 
 # Library index
 
-> Applies to 2.5.4 · Screenshots from the 2.5.4 packaged build
+> Applies to 2.5.6 · Screenshots from the 2.5.6 packaged build
 
 The library index is a 1:1 overlay covering the workspace: the left column manages libraries this machine has seen, the right column offers create, open, import and sync entries. It replaces the old “Main menu → Library” path.
 
@@ -44,7 +44,7 @@ The library index is a 1:1 overlay covering the workspace: the left column manag
 - Collapsed state is kept per library, and parents at depth ≥ 1 start collapsed so the whole tree is never laid out at once.
 - An inaccessible path only means the directory cannot be found right now; remove it from the list and reopen later. No disk file is deleted.
 
-![The index panel and the "My libraries" column (empty state before any library is registered)](../assets/ui/live-2.5.4/2.5.4-index-empty.png)
+![The index panel and the "My libraries" column (empty state before any library is registered)](../assets/ui/live-2.5.6/2.5.6-index-empty.png)
 
 ## The six context-menu items and safe deletion
 
@@ -88,7 +88,7 @@ From top to bottom:
 - A line under the buttons reports the WebDAV probe state: not probed yet, connecting, no server configured, connected, or cannot connect. The index probes once per open, with no polling afterwards.
 - Only one device should write a given library at a time; concurrent writes produce conflict copies.
 
-![The four-step WebDAV setup guide](../assets/ui/live-2.5.4/2.5.4-webdav-guide.png)
+![The four-step WebDAV setup guide](../assets/ui/live-2.5.6/2.5.6-webdav-guide.png)
 
 ## WebDAV setup guide
 
@@ -138,7 +138,7 @@ From top to bottom:
 - Removing only clears the recent-list entry and the current session; library files on disk are untouched.
 - This differs from “Delete library from disk…” in the context menu, which really deletes files and needs both the in-menu second click and the native OS confirmation.
 
-![The brand empty page shown after closing the index](../assets/ui/live-2.5.4/2.5.4-brand-empty.png)
+![The brand empty page shown after closing the index](../assets/ui/live-2.5.6/2.5.6-brand-empty.png)
 
 ## Related pages
 

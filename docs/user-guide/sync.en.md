@@ -2,7 +2,7 @@
 
 **English** | [简体中文](sync.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 
 Super Lib syncs a library across machines over a WebDAV server. Server settings are global, each library binds to one server and one remote folder, and sync runs both ways: local changes upload, remote changes pull.
 
@@ -12,7 +12,7 @@ Super Lib syncs a library across machines over a WebDAV server. Server settings 
 
 Open the app icon in the top-left corner (brand menu) → Settings → **Sync**. The **Sync servers** section lists every configured server and probes each one automatically, showing Connecting / Connected / Failed / Untested. Saved servers can be edited; deleting requires a second click to confirm.
 
-![Brand menu: the Sync entry among the settings categories](../assets/ui/live-2.5.4/2.5.4-brand-menu.png)
+![Brand menu: the Sync entry among the settings categories](../assets/ui/live-2.5.6/2.5.6-brand-menu.png)
 
 When adding or editing a server:
 
@@ -24,7 +24,7 @@ Saving probes the connection immediately. The server must support WebDAV operati
 
 The WebDAV guide in the library index (the sync-wizard entry in its sync area) splits first-time setup into four steps: connection details → test and save → choose a remote library → first sync and troubleshooting.
 
-![WebDAV guide: the four-step wizard](../assets/ui/live-2.5.4/2.5.4-webdav-guide.png)
+![WebDAV guide: the four-step wizard](../assets/ui/live-2.5.6/2.5.6-webdav-guide.png)
 
 ## Bind a library
 
@@ -51,9 +51,10 @@ After saving you can also run manual operations:
 - Manual sync and auto sync are mutually exclusive; one library never runs two syncs at once.
 - **Since 2.5.4** auto-sync polling has whole-pass and per-library mutual exclusion: the 1-second tick and a slow WebDAV probe can no longer stack multiple poll requests for the same library, so slow servers are not misread as duplicated or timed out.
 - **Since 2.5.4** the foreground status line for local disk changes has a safety cap of **90 seconds** (raised from 20): large cold scans are no longer cleared as "timed out" at 20 seconds, while completed scans still collapse the notice early. Transfer syncs keep their existing no-wall-clock-timeout policy.
+- **Since 2.5.5**, when the window becomes visible again after being hidden for a while the app no longer parks an orphan "waiting for a notice" status line; it runs an actual disk reconciliation and reports "Synced N items" or "Disk content is already up to date", or shows an error. It no longer disappears silently.
 - The library capsule on the right side of the ribbon shows a sync dot: green means auto-sync is on, grey means off. The library index also shows server connection state.
 
-![Library capsule menu: current library and the sync status badge](../assets/ui/live-2.5.4/2.5.4-capsule-menu.png)
+![Library capsule menu: current library and the sync status badge](../assets/ui/live-2.5.6/2.5.6-capsule-menu.png)
 
 ## Open a remote synced library
 
@@ -65,7 +66,7 @@ Entry: **Library index → Sync remote library**:
 
 If no server exists yet, the index links to Settings → Sync. Opening a remote library does not modify the remote content; the first pull creates a local copy.
 
-![Library tab: the Library index and Sync remote library entries](../assets/ui/live-2.5.4/2.5.4-ribbon-library.png)
+![Library tab: the Library index and Sync remote library entries](../assets/ui/live-2.5.6/2.5.6-ribbon-library.png)
 
 ## Troubleshooting failures and conflicts
 

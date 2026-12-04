@@ -2,7 +2,7 @@
 
 **English** | [简体中文](automation.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 
 Super offers two automation paths: restricted scripts that batch-organize a library, and an MCP service that lets an external AI tool connect to Super on this machine. Normal browsing, importing and viewing never need either one.
 
@@ -12,7 +12,7 @@ Super offers two automation paths: restricted scripts that batch-organize a libr
 
 Entry: open a library, then click **More tools** (⋯) at the right end of the workspace toolbar → **Automation scripts**. If the panel opens without a bound library, only `library.create` can run first; create and open a library before other library-level operations.
 
-![Workspace toolbar More tools menu: Background jobs and Automation scripts](../assets/ui/live-2.5.4/2.5.4-tools.png)
+![Workspace toolbar More tools menu: Background jobs and Automation scripts](../assets/ui/live-2.5.6/2.5.6-tools.png)
 
 The panel is titled **Automation scripts** and carries a **Restricted automation** badge:
 
@@ -21,7 +21,7 @@ The panel is titled **Automation scripts** and carries a **Restricted automation
 3. While running, the panel shows the capabilities granted to this run, `console` output and the returned result. Afterwards use **View run log**. **Reset example** restores the sample.
 4. **Recent scripts** and **Recent automation runs** stay at the bottom; some runs offer **Undo automation actions**.
 
-![Automation scripts panel: editor, granted capabilities and run-log entry](../assets/ui/live-2.5.4/2.5.4-automation-script.png)
+![Automation scripts panel: editor, granted capabilities and run-log entry](../assets/ui/live-2.5.6/2.5.6-automation-script.png)
 
 ### Available capabilities and boundaries
 

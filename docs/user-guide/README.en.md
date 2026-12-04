@@ -1,8 +1,8 @@
 # User Guide
 
-The end-user guide for Super Lib, written against the **2.5.4 packaged build**. Every page covers entry points, steps, screenshots and limits.
+The end-user guide for Super Lib, written against the **2.5.6 packaged build**. Every page covers entry points, steps, screenshots and limits.
 
-> Applies to 2.5.4 · Images are 2x captures of the packaged 2.5.4 build inside an isolated demo library
+> Applies to 2.5.6 · Images are 2x captures of the packaged 2.5.4 build inside an isolated demo library
 > **English** | [简体中文](README.md) · [Documentation index](../README.md) · [Feature map](features.en.md) · [Interface tour](interface.en.md)
 
 ## Suggested reading order
@@ -11,7 +11,7 @@ The end-user guide for Super Lib, written against the **2.5.4 packaged build**. 
 2. Daily work: [Search and filters](search-and-filters.en.md) → [Viewers and floating windows](viewers.en.md) → [Library index](library-index.en.md)
 3. Going deeper: [Appearance](appearance.en.md) → [Settings center](settings-center.en.md) → [Sync](sync.en.md) / [AI](ai.en.md) / [Plugins](plugins.en.md)
 
-![The workspace the guide describes: top ribbon, demo library canvas and inspector](../assets/ui/live-2.5.4/2.5.4-workspace.png)
+![The workspace the guide describes: top ribbon, demo library canvas and inspector](../assets/ui/live-2.5.6/2.5.6-workspace.png)
 
 ## All chapters
 
@@ -56,5 +56,5 @@ The end-user guide for Super Lib, written against the **2.5.4 packaged build**. 
 ## When something goes wrong
 
 - For app version, reproduction steps and log locations see [Troubleshooting](troubleshooting.en.md).
-- Known defects and verification limits are recorded in the [2.5.4 validation record](../releases/v2.5.4-validation.md).
+- Known defects and verification limits are recorded in the [2.5.6 validation record](../releases/v2.5.6-validation.md).
 - When reporting an issue, include the version, steps, expected and actual results; never attach API keys or private assets.

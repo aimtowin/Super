@@ -4,7 +4,7 @@
 
 </div>
 
-# Super Lib v2.5.4
+# Super Lib v2.5.6
 
 <div align="center">
 
@@ -14,14 +14,14 @@
 
 Super Lib 是一款完全免费的本地素材管理应用。把图片、视频、音频和模型放进一个工作区，用文件夹、标签、颜色筛选与合集整理素材，也可以按需配置 AI 分析和自己的界面外观。
 
-2.5.4 完成了界面外层的收尾：上侧边栏放大到 144px 并去掉命令分组小字、排序与 AI 查找改为 1:1 图标按钮；「拓展」在全界面统一改名为「插件」，设置左导航增至八类；资源库索引单击只展开一级目录；关闭最后一个工作区会进入空白欢迎页；「正在切换布局…」遮罩偶发常驻的问题已修复。
+2.5.6 把**默认外观定为暗色暮星（Vesper）+ Noto Sans SC**，新安装即生效、已有配置不受影响；筛选按钮改为单击展开并加入展开动效；Solarized 暗色的异常幽蓝已修正；窗口恢复后磁盘同步会实际对账并给出完成提示，不再静默消失；左侧目录树标题显示当前资源库名称。
 
 > **[使用手册](docs/user-guide/README.md)** · **[界面导览](docs/user-guide/interface.md)** · **[功能地图](docs/user-guide/features.md)**
-> 全部界面配图为 Windows x64 **2.5.4 打包版**在隔离演示库中的实拍，2 倍分辨率采集，不含真实素材与本机路径。
+> 全部界面配图为 Windows x64 **2.5.6 打包版**在隔离演示库中的实拍，2 倍分辨率采集，不含真实素材与本机路径。
 
-[下载 Windows 安装包](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [查看版本与其他下载文件](https://github.com/aimtowin/Super/releases/latest) · [2.5.4 更新说明](docs/releases/v2.5.4.md) · [快速上手](docs/user-guide/quick-start.md)
+[下载 Windows 安装包](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [查看版本与其他下载文件](https://github.com/aimtowin/Super/releases/latest) · [2.5.6 更新说明](docs/releases/v2.5.6.md) · [快速上手](docs/user-guide/quick-start.md)
 
-![Super Lib 2.5.4：上侧边栏、演示资源库画布与右侧属性面板](docs/assets/ui/live-2.5.4/2.5.4-workspace.png)
+![Super Lib 2.5.6：上侧边栏、演示资源库画布与右侧属性面板](docs/assets/ui/live-2.5.6/2.5.6-workspace.png)
 
 ## 从一个本地资源库开始
 
@@ -40,7 +40,7 @@ Super Lib 是一款完全免费的本地素材管理应用。把图片、视频�
 - **资源库索引**：1:1 浮窗，左列「我的资源库」列出全部登记库；单击展开该库的一级目录，双击进入；右键提供复制仓库 ID、重命名、移动、在资源管理器中显示、从列表移除、从硬盘删除（二次确认）。
 - **设置中心**：左侧八类目录 + 右侧内容；「插件」分类页里有插件管理入口与已安装插件列表。
 
-![上侧边栏：三个页签、命令带与库胶囊](docs/assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+![上侧边栏：三个页签、命令带与库胶囊](docs/assets/ui/live-2.5.6/2.5.6-ribbon-home.png)
 
 ## 功能概览
 
@@ -58,7 +58,7 @@ Super Lib 是一款完全免费的本地素材管理应用。把图片、视频�
 
 ## 安装与使用
 
-本次源码版本为 `v2.5.4`，验证范围见 [2.5.4 验证记录](docs/releases/v2.5.4-validation.md)，逐项变更见 [2.5.4 更新说明](docs/releases/v2.5.4.md)。更新源为服务器 IP 直连（`https://43.142.93.106`）；2.5.0 / 2.5.1 / 2.5.2 / 2.5.3 客户端可增量升级到 2.5.4（单包 3.3–4.4 MB），其余版本回退完整包。首次安装请下载 `SuperSetup.exe`；2.3.21 及更早版本无法自动发现新版本，需要手动覆盖安装一次。其他平台的安装包以发布页实际附件为准。
+本次源码版本为 `v2.5.6`，验证范围见 [2.5.6 验证记录](docs/releases/v2.5.6-validation.md)，逐项变更见 [2.5.6 更新说明](docs/releases/v2.5.6.md)。更新源为服务器 IP 直连（`https://43.142.93.106`）；2.5.0–2.5.5 客户端可增量升级到 2.5.6（单包 3.3–4.4 MB），其余版本回退完整包。首次安装请下载 `SuperSetup.exe`；2.3.21 及更早版本无法自动发现新版本，需要手动覆盖安装一次。其他平台的安装包以发布页实际附件为准。
 
 资源库保存在创建时选择的位置。导入会复制素材进库；链接文件夹引用原位置的文件，原目录需要保持可访问。详见[快速上手](docs/user-guide/quick-start.md)与[安装与更新](docs/user-guide/installation.md)。
 
@@ -70,7 +70,7 @@ Super Lib 是一款完全免费的本地素材管理应用。把图片、视频�
 | [界面导览](docs/user-guide/interface.md) | 上侧边栏、品牌菜单、库胶囊、资源库索引、设置中心、Esc 与悬浮提示 |
 | [功能地图](docs/user-guide/features.md) | 一页看全功能分类，逐项链到对应章节 |
 | [文档总索引](docs/README.md) | 使用、进阶、版本证据与历史归档的完整导航 |
-| [2.5.4 更新说明](docs/releases/v2.5.4.md) · [验证记录](docs/releases/v2.5.4-validation.md) · [2.5.x 更新公告](docs/releases/2.5.x-announcement.md) | 本版变更、验证范围与版本主线 |
+| [2.5.6 更新说明](docs/releases/v2.5.6.md) · [验证记录](docs/releases/v2.5.6-validation.md) · [2.5.x 更新公告](docs/releases/2.5.x-announcement.md) | 本版变更、验证范围与版本主线 |
 | [扩展作者手册](docs/manual/README.md) | 插件、脚本与 MCP 的开发指南与 API 参考 |
 | [术语表](docs/glossary.md) | 资源库、工作区、插件、自动化、同步等领域定义 |
 

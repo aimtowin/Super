@@ -2,7 +2,7 @@
 
 Don't reinstall or delete a library right away: Super Lib writes the failure reason to the diagnostic log, and the background-jobs window shows which queue is stuck. This page is organized as "where to look first → common problems → what to include in a report".
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 > **English** | [简体中文](troubleshooting.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
 ## Start with these three places
@@ -13,7 +13,7 @@ Don't reinstall or delete a library right away: Super Lib writes the failure rea
 
 **Limits**: the diagnostic view only summarizes recent failures — full detail lives in the session log file. Closing the background-jobs window does not stop the jobs; it is an observation window.
 
-![Diagnostic log window: recent failures, filters and technical details](../assets/ui/live-2.5.4/2.5.4-diagnostics.png)
+![Diagnostic log window: recent failures, filters and technical details](../assets/ui/live-2.5.6/2.5.6-diagnostics.png)
 
 ## The app or a library will not open
 
@@ -53,7 +53,7 @@ Don't reinstall or delete a library right away: Super Lib writes the failure rea
 
 **Limits**: ZIP, EXE and similar formats intentionally show an extension card as their default thumbnail — that is not a fault. When the source is corrupt, the codec is unsupported, or the installation lacks a media component, retrying will not help; the message says so explicitly ("no usable media component", "this build does not support the format").
 
-![Background-jobs window: queues grouped with counters](../assets/ui/live-2.5.4/2.5.4-background-jobs.png)
+![Background-jobs window: queues grouped with counters](../assets/ui/live-2.5.6/2.5.6-background-jobs.png)
 
 ## Video or audio playback fails
 
@@ -146,4 +146,4 @@ Screenshots and relevant session logs:
 - Queue and log details: [Background jobs and diagnostic logs](background-jobs.en.md)
 - Install and update failures: [Installation and updates](installation.en.md)
 - Sync setup: [WebDAV sync](sync.en.md) · AI setup: [AI analysis and search](ai.en.md) · Plugins: [Plugins](plugins.en.md)
-- What changed in 2.5.4: [2.5.4 difference list](../releases/v2.5.4.md)
+- What changed in 2.5.4 and 2.5.5: [2.5.4 difference list](../releases/v2.5.4.md) · [2.5.5 difference list](../releases/v2.5.5.md)

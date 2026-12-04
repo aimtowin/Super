@@ -1,8 +1,8 @@
 # Interface tour
 
-The Super Lib 2.5.4 main window has three bands: the top ribbon, the tab and search row, and the workspace below it (navigation pane, canvas, inspector).
+The Super Lib 2.5.6 main window has three bands: the top ribbon, the tab and search row, and the workspace below it (navigation pane, canvas, inspector).
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 > **English** | [简体中文](interface.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
 ## The top ribbon
@@ -13,7 +13,7 @@ Expanded, the ribbon is 144px tall and has three layers:
 2. **First tier — tabs** (50px): Home / Library / Window & Modules, with a shared highlight bar under the selected tab.
 3. **Second tier — command band** (94px): grouped commands, then the library capsule, the collapse button and the window controls on the right.
 
-![The top ribbon: three tabs, the command band and the library capsule](../assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+![The top ribbon: three tabs, the command band and the library capsule](../assets/ui/live-2.5.6/2.5.6-ribbon-home.png)
 
 The command band scrolls horizontally when crowded. Its scrollbar is transparent until you hover or scroll, then fades out after two seconds of inactivity and hides immediately when the window loses focus. 2.5.4 removed the small group captions; groups remain only as accessible names. The full label and shortcut for any command appear in the lower-right hover hint.
 
@@ -36,7 +36,7 @@ The command band scrolls horizontally when crowded. Its scrollbar is transparent
 | Create and transfer | Create library, Open library, Import library, Export library |
 | Current library maintenance | Library settings, Remove library… (asks for confirmation; does not delete files) |
 
-![Library tab: index, sync and current-library maintenance](../assets/ui/live-2.5.4/2.5.4-ribbon-library.png)
+![Library tab: index, sync and current-library maintenance](../assets/ui/live-2.5.6/2.5.6-ribbon-library.png)
 
 ### Window & Modules tab
 
@@ -46,13 +46,13 @@ The command band scrolls horizontally when crowded. Its scrollbar is transparent
 | Appearance and layout | Grid / masonry and other browsing layouts |
 | System monitor | Background jobs |
 
-![Window & Modules tab: panel visibility, layout and background jobs](../assets/ui/live-2.5.4/2.5.4-ribbon-window.png)
+![Window & Modules tab: panel visibility, layout and background jobs](../assets/ui/live-2.5.6/2.5.6-ribbon-window.png)
 
 ### Collapsing the ribbon
 
 The collapse button at the right of the second tier shrinks the ribbon to 48px and keeps only the tabs. The icons follow one direction: expand points up, collapse points down. Collapsing does not change the active tab or command state, and the content area gains the freed height.
 
-![Collapsed ribbon keeps only the tabs](../assets/ui/live-2.5.4/2.5.4-ribbon-collapsed.png)
+![Collapsed ribbon keeps only the tabs](../assets/ui/live-2.5.6/2.5.6-ribbon-collapsed.png)
 
 ## Brand menu
 
@@ -62,13 +62,13 @@ General · Assets · Appearance · Browse · AI · MCP · Sync · Plugins
 
 Below them: Plugin manager, Background jobs, About Super Lib, View diagnostics and Check for updates. Clicking outside or pressing Esc closes the menu.
 
-![Brand menu: eight settings categories and system entries](../assets/ui/live-2.5.4/2.5.4-brand-menu.png)
+![Brand menu: eight settings categories and system entries](../assets/ui/live-2.5.6/2.5.6-brand-menu.png)
 
 ## Library capsule
 
 The 1:1 square button at the right of the second tier shows the current library initial and a sync status dot. Open it to switch between recent libraries, inspect the current one, or open the library index. When no library is open it shows an unopened state. A green dot means auto-sync is on, gray means off.
 
-![Library capsule: current library and sync state](../assets/ui/live-2.5.4/2.5.4-capsule-menu.png)
+![Library capsule: current library and sync state](../assets/ui/live-2.5.6/2.5.6-capsule-menu.png)
 
 ## Tab bar and search row
 
@@ -83,7 +83,7 @@ The row above the workspace holds workspace tabs, back/forward buttons and the s
 
 Every button, sidebar entry and asset name shows its hint in the **lower-right corner** as "action + shortcut". Hints no longer follow the pointer, and shortcuts such as Ctrl+Z are no longer printed on buttons. The full table is in [Keyboard shortcuts and hover hints](keyboard-shortcuts.en.md).
 
-![Lower-right hover hint with the action and its shortcut](../assets/ui/live-2.5.4/2.5.4-hover-tip.png)
+![Lower-right hover hint with the action and its shortcut](../assets/ui/live-2.5.6/2.5.6-hover-tip.png)
 
 ## Esc priority
 

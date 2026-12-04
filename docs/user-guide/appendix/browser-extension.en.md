@@ -2,7 +2,7 @@
 
 A low-frequency appendix. The desktop app does not depend on a browser extension: downloading web assets to your machine and importing them is always the recommended path.
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 > **English** | [简体中文](browser-extension.md) · [User guide](../README.en.md) · [Feature map](../features.en.md)
 
 ## The desktop app does not need the extension
@@ -21,7 +21,7 @@ A low-frequency appendix. The desktop app does not depend on a browser extension
 
 **Limits**: Super Lib must be running with a library open; the extension only talks to the local loopback address and media never passes through a cloud service; it does not decide copyright or site terms for you.
 
-![The Browser extension card in General settings: description, download entry and install steps](../../assets/ui/live-2.5.4/2.5.4-settings-general.png)
+![The Browser extension card in General settings: description, download entry and install steps](../../assets/ui/live-2.5.6/2.5.6-settings-general.png)
 
 ## Installing the extension
 

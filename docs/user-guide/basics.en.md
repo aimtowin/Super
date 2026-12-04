@@ -2,7 +2,7 @@
 
 # Basics
 
-> Applies to 2.5.4 · Screenshots from the 2.5.4 packaged build
+> Applies to 2.5.6 · Screenshots from the 2.5.6 packaged build
 
 This page covers a library from creation to day-to-day use: create and open, import, organize, browse and file operations. Viewers live in [Viewers](viewers.en.md), the index overlay in [Library index](library-index.en.md).
 
@@ -40,7 +40,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 2. Assets are imported into the library's Assets folder (or the current folder); they are not added to the current collection automatically.
 3. Cards appear immediately; thumbnails and technical metadata are generated in the background.
 
-![The import commands on the Ribbon Home tab](../assets/ui/live-2.5.4/2.5.4-import-menu.png)
+![The import commands on the Ribbon Home tab](../assets/ui/live-2.5.6/2.5.6-import-menu.png)
 
 **Limits**
 
@@ -66,7 +66,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 - A remembered choice is not permanent: review it under Settings → Assets → Confirmations and use “Clear this”.
 - Replace and auto-rename apply only to the conflicting items in this import.
 
-![The name-conflict dialog shown during import](../assets/ui/live-2.5.4/2.5.4-import-conflicts.png)
+![The name-conflict dialog shown during import](../assets/ui/live-2.5.6/2.5.6-import-conflicts.png)
 
 ## Linked folders and converting to managed
 
@@ -87,7 +87,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 - Removing a linked asset releases the library reference; it does not delete the external file. Only an explicit delete on the linked source touches the original directory.
 - Adding a linked folder's assets to a collection is a one-time membership snapshot; later source changes do not sync.
 
-![Context menu for a folder or linked folder](../assets/ui/live-2.5.4/2.5.4-folder-actions.png)
+![Context menu for a folder or linked folder](../assets/ui/live-2.5.6/2.5.6-folder-actions.png)
 
 ## Folders, tags and collections
 
@@ -99,7 +99,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 
 **What to do**
 
-- New folders are created inside the current folder by default; click the left tree's section title to move the creation parent back to the root without changing what you are viewing.
+- New folders are created inside the current folder by default; click the left tree's section title to move the creation parent back to the root without changing what you are viewing. Since 2.5.6 that section title shows the current library name (falling back to "Folders" when no library is open), ellipsized on one line, with the same click behaviour.
 - Batch create: one folder name per line, up to 32 at a time; failed names stay in the box for correction and already-created folders are kept.
 - Folders and collections support drag to move, `F2` to rename and `Delete` to move to the trash (with a confirmation when they contain items). Collections support sub-collections and sibling drag-reordering.
 - Tag management supports search, rename, delete, batch actions and merging; deleting a tag only removes it from assets.
@@ -112,7 +112,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 - Custom icons and covers are stored in the local database; they do not rename anything, change membership, or sync with WebDAV libraries.
 - Sidebar filtering keeps the ancestors of matches; natural sort only changes display order.
 
-![Collections and smart collections in the sidebar and canvas](../assets/ui/live-2.5.4/2.5.4-collection.png)
+![Collections and smart collections in the sidebar and canvas](../assets/ui/live-2.5.6/2.5.6-collection.png)
 
 ## Browse, select and the inspector
 
@@ -135,7 +135,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 - An empty result with filters active only reflects that filtered scope; a read failure shows an error state, never an empty folder.
 - Up to 6 workspaces keep their own navigation, filters, selection, preview and scroll. Closing the last workspace opens the empty-workspace welcome page with a “New workspace” button.
 
-![Workspace overview: Ribbon, left navigation, canvas and inspector](../assets/ui/live-2.5.4/2.5.4-workspace.png)
+![Workspace overview: Ribbon, left navigation, canvas and inspector](../assets/ui/live-2.5.6/2.5.6-workspace.png)
 
 ## File operations, trash and undo
 
@@ -159,7 +159,7 @@ This page covers a library from creation to day-to-day use: create and open, imp
 - Moving never changes an asset ID, tags, collections, manual metadata, AI content or source link, and can be undone once.
 - While a metadata field is focused, the undo shortcut belongs to text editing, not file operations.
 
-![File information and metadata in the inspector](../assets/ui/live-2.5.4/2.5.4-inspector.png)
+![File information and metadata in the inspector](../assets/ui/live-2.5.6/2.5.6-inspector.png)
 
 ## Related pages
 

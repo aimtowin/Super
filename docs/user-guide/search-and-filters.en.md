@@ -2,7 +2,7 @@
 
 # Search and filters
 
-> Applies to 2.5.4 · Screenshots from the 2.5.4 packaged build
+> Applies to 2.5.6 · Screenshots from the 2.5.6 packaged build
 
 The search box decides *what* to find; the filter row decides *where* to look. Both apply to the current browse scope only.
 
@@ -25,7 +25,7 @@ The search box decides *what* to find; the filter row decides *where* to look. B
 - Results load progressively in pages. History keeps the last 20 queries of up to 512 characters each and is only for re-querying, never saved results.
 - A read failure shows an error state instead of an empty “no matches” result.
 
-![The workspace search box and its syntax hint](../assets/ui/live-2.5.4/2.5.4-search.png)
+![The workspace search box and its syntax hint](../assets/ui/live-2.5.6/2.5.6-search.png)
 
 ## Search syntax
 
@@ -71,9 +71,10 @@ name:"hero concept" -tag:sketch | author:Jane
 
 **What to do**
 
-- Click a dimension button to open its panel; the panel header switches between include and exclude.
+- A single click opens a dimension panel (hovering no longer opens it); clicking the same button again closes it, clicking another dimension switches directly, and clicking outside or pressing `Esc` closes it. Since 2.5.5 the panel animates in over 180ms, and the animation is skipped when the system asks for reduced motion.
+- The include/exclude switch sits in the panel header.
 - Shift-click multiselects within a dimension: Shift-click adds, Shift-clicking an already selected value removes it. A plain click replaces that dimension's selection, and clicking the only selected value clears the dimension.
-- Clicking an enabled dimension button again pauses it: the condition stays but is left out of filtering.
+- There is no longer a click-to-pause behaviour on dimension buttons: clear filters from the panel controls, the remove button on an active filter chip, or "Clear all".
 - “Favorites only” is a one-click toggle rather than a panel.
 
 **Limits**
@@ -83,11 +84,11 @@ name:"hero concept" -tag:sketch | author:Jane
 - “AI analysis” filters by confirmed analysis results and is unrelated to embedded PNG generation markers.
 - In “More”, favorite, source URL, availability, long edge, width, height and duration each combine on their own field; do not read a numeric range as several discrete values.
 
-![The color palette: multiselect and include or exclude](../assets/ui/live-2.5.4/2.5.4-filter-color.png)
+![The color palette: multiselect and include or exclude](../assets/ui/live-2.5.6/2.5.6-filter-color.png)
 
-![Tag filtering: search, top tags and recent filters](../assets/ui/live-2.5.4/2.5.4-filter-tags.png)
+![Tag filtering: search, top tags and recent filters](../assets/ui/live-2.5.6/2.5.6-filter-tags.png)
 
-![More filters: favorite, source URL, availability and resolution ranges](../assets/ui/live-2.5.4/2.5.4-filter-more.png)
+![More filters: favorite, source URL, availability and resolution ranges](../assets/ui/live-2.5.6/2.5.6-filter-more.png)
 
 ## Active conditions and clearing
 

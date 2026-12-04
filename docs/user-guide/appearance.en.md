@@ -12,7 +12,15 @@ The appearance page controls Super Lib's own colours, text and depth effects. Ch
 
 **Boundary**: these settings change Super Lib's own interface only — not Windows scaling, browser zoom or other applications — and they are stored in the local user configuration rather than in the library.
 
-![Appearance page: theme, contrast and theme colours](../assets/ui/live-2.5.4/2.5.4-settings-appearance.png)
+![Appearance page: theme, contrast and theme colours](../assets/ui/live-2.5.6/2.5.6-settings-appearance.png)
+
+## Default appearance (since 2.5.5)
+
+**Entry**: nothing to configure — it applies on first launch.
+
+**Action**: a fresh install (no saved appearance configuration on this machine) starts with **dark mode + the Vesper preset + the Noto Sans SC interface font**. The first frame is already dark, with no white flash.
+
+**Boundary**: the default only applies when nothing has been saved. Users who have stored a light/dark mode, theme preset, contrast, custom colours or font keep their own configuration; an explicit "follow system" choice is not overwritten either. To return manually: choose Dark, pick Vesper and select the Noto Sans SC interface font.
 
 ## Light/dark mode and the 13 theme presets
 
@@ -24,7 +32,7 @@ The appearance page controls Super Lib's own colours, text and depth effects. Ch
 
 | Preset | Character |
 | --- | --- |
-| Super | Default preset, neutral-cool dark and light |
+| Super | Neutral-cool dark and light; the default before 2.5.5 |
 | VS Code | Editor-style blue-grey |
 | Soft | Low-contrast warm grey |
 | Catppuccin | Desaturated pastel |
@@ -38,7 +46,9 @@ The appearance page controls Super Lib's own colours, text and depth effects. Ch
 | Solarized | Low-contrast paper feel |
 | Vesper | Warm black with dim orange |
 
-![Theme preset drop-down: 13 presets, each with dark and light forms; dots on the left show the seed colours](../assets/ui/live-2.5.4/2.5.4-settings-appearance-presets.png)
+![Solarized dark workspace: after the 2.5.5 fix the surfaces follow the classic base03/base02 ramp instead of the abnormal blue cast](../assets/ui/live-2.5.6/2.5.6-theme-solarized.png)
+
+**What changed in Solarized dark (2.5.5)**: Solarized dark used to run through the generic seed factory, which blended the accent into interactive surfaces and produced a high-saturation blue that tinted the whole window. It now uses 45 hand-written tokens from the classic Solarized ramp (base03 canvas, base02 pane, base1 warm-grey text); the light form keeps its cream paper feel. The other 12 presets are unchanged token by token.
 
 ## Global contrast (0–100)
 
@@ -96,12 +106,12 @@ The appearance page controls Super Lib's own colours, text and depth effects. Ch
 
 **Boundary**: contrast and seed colours still participate in the composition in light mode; if the hierarchy reads weakly, raise contrast first (from 30 toward 75) rather than switching presets. Both forms share the same 45-token structure, so every preset switches in both directions.
 
-![The same interface after switching to the light theme](../assets/ui/live-2.5.4/2.5.4-theme-light.png)
+![The same interface after switching to the light theme](../assets/ui/live-2.5.6/2.5.6-theme-light.png)
 
 ## Restoring the default look
 
 **Entry**: the individual sections of the appearance page.
 
-**Action**: set the preset back to Super, contrast to 50, click "Clear colours" for theme colours, choose "Follow theme" for font colour, follow the system font, return text size to level 4, set elevation back to level 2 and context-menu acrylic back to low (1), and remove the background image.
+**Action**: set the preset back to Vesper (the default since 2.5.5), contrast to 50, click "Clear colours" for theme colours, choose "Follow theme" for font colour, select Noto Sans SC as the interface font (the default since 2.5.5), return text size to level 4, set elevation back to level 2 and context-menu acrylic back to low (1), and remove the background image.
 
 **Boundary**: there is no single "reset all appearance" button — restore section by section. Reinstalling or clearing the local user configuration also returns the default look, but it drops every other preference as well.

@@ -2,7 +2,7 @@
 
 Super Lib is free, and the published build targets Windows x64. This page covers three things: install once, let in-app updates keep it current, and uninstall cleanly when needed.
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 > **English** | [简体中文](installation.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
 ## Requirements
@@ -29,7 +29,7 @@ Super Lib is free, and the published build targets Windows x64. This page covers
 
 **Limits**: the guide can be skipped at any time and reopened later from brand menu → **General** → replay the quick start guide. Skipping it changes nothing. See [Quick start](quick-start.en.md) for the full walkthrough.
 
-![The four-step first-run guide, skippable at any time](../assets/ui/live-2.5.4/2.5.4-quickstart.png)
+![The four-step first-run guide, skippable at any time](../assets/ui/live-2.5.6/2.5.6-quickstart.png)
 
 ## Check for and install updates
 
@@ -39,7 +39,7 @@ Super Lib is free, and the published build targets Windows x64. This page covers
 
 **Limits**: automatic checks never download or quit the app on their own — updates happen only after your confirmation. The update source is the server IP endpoint `https://43.142.93.106/downloads/super/latest.json`; the client still verifies over HTTPS and checks SHA-256. 2.5.4 was released on 2026-12-03.
 
-![About Super Lib with the update entry](../assets/ui/live-2.5.4/2.5.4-about-update.png)
+![About Super Lib with the update entry](../assets/ui/live-2.5.6/2.5.6-about-update.png)
 
 ## Delta and full packages
 
@@ -63,7 +63,7 @@ Super Lib is free, and the published build targets Windows x64. This page covers
 
 **What to do**: overwrite installation is the supported upgrade path — the installer removes the app archive left by older versions before writing new files. Before downgrading, fully quit the app and back up the whole library folder; point the older app at a pre-upgrade copy, never at your only upgraded library.
 
-**Limits**: 2.5.4 does not change the database schema, so upgrading needs no migration — but that is not a promise about future releases. After a cross-version downgrade, an older app may be unable to read a newer library; the pre-upgrade backup is then your only path.
+**Limits**: 2.5.6 does not change the database schema, so upgrading needs no migration — but that is not a promise about future releases. After a cross-version downgrade, an older app may be unable to read a newer library; the pre-upgrade backup is then your only path.
 
 ## Uninstall and what is kept
 

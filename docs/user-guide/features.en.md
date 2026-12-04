@@ -2,7 +2,7 @@
 
 Every Super Lib feature area on one page. Each row is one sentence; details, screenshots and limits live in the linked chapter.
 
-> Applies to 2.5.4 · This page has no screenshots; see the topic pages for illustrated details
+> Applies to 2.5.6 · This page has no screenshots; see the topic pages for illustrated details
 > **English** | [简体中文](features.md) · [User guide](README.en.md) · [Interface tour](interface.en.md) · [Quick start](quick-start.en.md)
 
 ## 1. Install and libraries
@@ -92,6 +92,6 @@ Every Super Lib feature area on one page. Each row is one sentence; details, scr
 
 ## Version and limits
 
-- This map follows the 2.5.4 interface; the single current-version pointer lives in the [documentation index](../README.md).
+- This map follows the 2.5.6 interface; the single current-version pointer lives in the [documentation index](../README.md).
 - External AI providers, WebDAV servers, MCP clients and third-party plugins are documented as configuration entry points only; no real service was connected for verification.
 - Older interfaces and captures stay in `docs/releases/` as historical records and do not describe the current app.

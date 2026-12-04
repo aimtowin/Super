@@ -2,7 +2,7 @@
 
 **English** | [简体中文](plugins.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
-> Applies to 2.5.4 · Images are 2.5.4 packaged-build captures
+> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
 
 Plugins add commands, panels, settings pages or workflows to Super. They are not ordinary library assets. After installation a plugin stays disabled until you enable it and confirm trust. 2.5.4 renamed every user-facing "extension" string to "plugin"; installation, updates, permissions and storage are unchanged.
 
@@ -16,9 +16,9 @@ There are three common entries:
 2. Brand menu → Settings → **Plugins**: the plugin category in the settings center.
 3. Ribbon **Home** tab → **Plugins**: opens the plugin manager.
 
-![Brand menu: the Plugins settings category and the plugin manager entry](../assets/ui/live-2.5.4/2.5.4-brand-menu.png)
+![Brand menu: the Plugins settings category and the plugin manager entry](../assets/ui/live-2.5.6/2.5.6-brand-menu.png)
 
-![Ribbon Home tab: the Plugins command](../assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+![Ribbon Home tab: the Plugins command](../assets/ui/live-2.5.6/2.5.6-ribbon-home.png)
 
 Settings → Plugins uses the settings-center template:
 

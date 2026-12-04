@@ -4,7 +4,7 @@
 
 </div>
 
-# Super Lib v2.5.4
+# Super Lib v2.5.6
 
 <div align="center">
 
@@ -14,14 +14,14 @@
 
 Super Lib is a free local asset manager for creative work. Keep images, video, audio and models in one workspace, organize them with folders, tags, color filters and collections, and optionally add AI analysis and a custom appearance.
 
-2.5.4 finishes the shell refinement: the top ribbon grows to 144px and drops the command-group captions, sorting and AI search become 1:1 icon buttons, "extension" is renamed to "plugin" throughout, the settings rail grows to eight categories, the library index expands one directory level per click, closing the last workspace opens a blank welcome page, and the intermittent "switching layout" overlay that could stay on screen is fixed.
+2.5.6 makes **dark Vesper with Noto Sans SC the default appearance** for fresh installs (existing configurations keep theirs), turns the filter buttons into click-to-open popovers with a short expand animation, fixes the abnormal blue cast in Solarized dark, makes disk-sync actually reconcile and report when the window becomes visible again instead of silently disappearing, and shows the current library name as the sidebar section title.
 
 > **[User guide](docs/user-guide/README.en.md)** · **[Interface tour](docs/user-guide/interface.en.md)** · **[Feature map](docs/user-guide/features.en.md)**
-> Every UI image is captured from the packaged Windows x64 **2.5.4** build inside an isolated demo library at 2x resolution, with no personal assets or local paths.
+> Every UI image is captured from the packaged Windows x64 **2.5.6** build inside an isolated demo library at 2x resolution, with no personal assets or local paths.
 
-[Download for Windows](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [Releases and other downloads](https://github.com/aimtowin/Super/releases/latest) · [2.5.4 release notes](docs/releases/v2.5.4.md) · [Quick start](docs/user-guide/quick-start.en.md)
+[Download for Windows](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [Releases and other downloads](https://github.com/aimtowin/Super/releases/latest) · [2.5.6 release notes](docs/releases/v2.5.6.md) · [Quick start](docs/user-guide/quick-start.en.md)
 
-![Super Lib 2.5.4: top ribbon, demo library canvas and inspector](docs/assets/ui/live-2.5.4/2.5.4-workspace.png)
+![Super Lib 2.5.6: top ribbon, demo library canvas and inspector](docs/assets/ui/live-2.5.6/2.5.6-workspace.png)
 
 ## Start with a local library
 
@@ -40,7 +40,7 @@ Super Lib itself is free. Optional third-party AI services may charge according 
 - **Library index**: a 1:1 floating panel. The left column lists every registered library; a single click expands one directory level, a double click opens the library. The context menu offers copy library ID, rename, move, reveal in File Explorer, remove from list and delete from disk (with confirmation).
 - **Settings center**: eight categories on the left, content on the right; the Plugins category hosts the plugin manager entry and the installed plugin list.
 
-![Top ribbon: three tabs, command band and library capsule](docs/assets/ui/live-2.5.4/2.5.4-ribbon-home.png)
+![Top ribbon: three tabs, command band and library capsule](docs/assets/ui/live-2.5.6/2.5.6-ribbon-home.png)
 
 ## Highlights
 
@@ -58,7 +58,7 @@ Super Lib itself is free. Optional third-party AI services may charge according 
 
 ## Install and use
 
-The current source version is `v2.5.4`; see the [2.5.4 validation record](docs/releases/v2.5.4-validation.md) for verification scope and the [2.5.4 release notes](docs/releases/v2.5.4.md) for the itemized changes. The update source is reached by server IP (`https://43.142.93.106`); clients on 2.5.0 / 2.5.1 / 2.5.2 / 2.5.3 can update incrementally to 2.5.4 (3.3–4.4 MB per delta), other versions fall back to the full package. Download `SuperSetup.exe` for a first installation; 2.3.21 and older must install one build manually. Availability on other platforms depends on the files attached to a release.
+The current source version is `v2.5.6`; see the [2.5.6 validation record](docs/releases/v2.5.6-validation.md) for verification scope and the [2.5.6 release notes](docs/releases/v2.5.6.md) for the itemized changes. The update source is reached by server IP (`https://43.142.93.106`); clients on 2.5.0 through 2.5.5 can update incrementally to 2.5.6 (3.3–4.4 MB per delta), other versions fall back to the full package. Download `SuperSetup.exe` for a first installation; 2.3.21 and older must install one build manually. Availability on other platforms depends on the files attached to a release.
 
 Libraries live at the location you choose. Importing copies assets into the library; linking references files at their existing location, which must remain accessible. See [Quick start](docs/user-guide/quick-start.en.md) and [Installation and updates](docs/user-guide/installation.en.md).
 
@@ -70,7 +70,7 @@ Libraries live at the location you choose. Importing copies assets into the libr
 | [Interface tour](docs/user-guide/interface.en.md) | Ribbon, brand menu, library capsule, library index, settings center, Esc and hover hints |
 | [Feature map](docs/user-guide/features.en.md) | All feature areas on one page, each linked to its chapter |
 | [Documentation index](docs/README.md) | Full navigation across usage, advanced, release evidence and history |
-| [2.5.4 release notes](docs/releases/v2.5.4.md) · [Validation](docs/releases/v2.5.4-validation.md) · [2.5.x announcement](docs/releases/2.5.x-announcement.md) | Changes, verification scope and the 2.5 line |
+| [2.5.6 release notes](docs/releases/v2.5.6.md) · [Validation](docs/releases/v2.5.6-validation.md) · [2.5.x announcement](docs/releases/2.5.x-announcement.md) | Changes, verification scope and the 2.5 line |
 | [Extension author manual](docs/manual/README.md) | Plugin, script and MCP development guides and API reference |
 | [Glossary](docs/glossary.md) | Library, workspace, plugin, automation and sync terms |
 
