@@ -717,17 +717,17 @@ test("stage 7: global font presets switch immediately and persist", async () => 
         };
       });
 
-    // 默认「跟随系统」：不写内联变量，Windows 真实首族是随包 HarmonyOS。
+    // 2.5.5 默认界面字体改为 Noto Sans SC；跟随系统仍是可选项。
     const initial = await firstFamilies();
-    expect(initial.override).toBe("");
-    expect(initial.families.every((family) => family === "HarmonyOS Sans SC")).toBe(true);
+    expect(initial.override).toContain("Noto Sans SC Variable");
+    expect(initial.families.every((family) => family === "Noto Sans SC Variable")).toBe(true);
 
     await openAppSettings(page);
     const settings = page.getByRole("dialog", { name: "通用设置" });
     await settings.getByRole("tab", { name: "外观", exact: true }).click();
     const group = settings.getByRole("radiogroup", { name: "界面字体" });
     await expect(group).toBeVisible();
-    await expect(group.getByRole("radio", { name: /跟随系统/ })).toHaveAttribute(
+    await expect(group.getByRole("radio", { name: /Noto Sans SC/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );
@@ -850,6 +850,8 @@ test("stage 2.5.2: taller ribbon, animated tab highlight, brand settings menu an
     await page.keyboard.press("Escape");
 
     // 5) 模块开关触发「切换布局中」遮罩，并在布局收敛后自动消失。
+    // 先等上一轮菜单/设置关闭后的抑制窗口结束，避免同帧重排被合并。
+    await page.waitForTimeout(350);
     const overlay = page.getByTestId("layout-transition-overlay");
     await ribbon.getByRole("tab", { name: "窗口与模块", exact: true }).click();
     await ribbon.getByRole("button", { name: "右侧检查器", exact: true }).click();

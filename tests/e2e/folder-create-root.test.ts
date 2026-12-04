@@ -37,6 +37,13 @@ test("Folders heading resets only the creation parent while preview and focus st
     }, { temporaryRoot, sourcePath });
     const window = await application.firstWindow();
     await dismissQuickStart(window);
+    // 2.5.5 默认主题改为显式 dark；本用例需要验证 follow-system 的明暗切换，
+    // 先保存 system 偏好再重载，避免 emulateMedia 被显式 dark 覆盖。
+    await window.evaluate(() => {
+      localStorage.setItem("superApi.theme-prefs.v1", JSON.stringify({ version: 1, theme: "system" }));
+    });
+    await window.reload();
+    await window.waitForLoadState("domcontentloaded");
     await window.emulateMedia({ colorScheme: "light" });
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill("新建目标回归库");

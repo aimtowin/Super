@@ -400,3 +400,62 @@ describe('theme profile contract v3', () => {
     }
   });
 });
+
+describe('theme profile defaults (2.5.5)', () => {
+  it('defaults a first-run install to the Vesper (暮星) dark preset', () => {
+    expect(DEFAULT_THEME_PROFILE).toEqual({
+      version: THEME_PROFILE_VERSION,
+      preset: 'vesper',
+      overrides: {},
+    });
+
+    // Empty storage resolves to Vesper, and the dark tone variant is the
+    // Vesper dark palette (default light/dark preference is `dark`).
+    const storage = memoryStorage();
+    const loaded = loadThemeProfile(storage);
+    expect(loaded).toEqual(DEFAULT_THEME_PROFILE);
+    const resolved = resolveThemeProfile(loaded, 'dark');
+    expect(resolved.id).toBe('vesper');
+    expect(resolved.tokens['--ui-surface-canvas']).toBe(
+      THEME_PROFILE_PRESETS.vesper.tokens.dark['--ui-surface-canvas'],
+    );
+    expect(resolved.tokens['--ui-surface-canvas']).toBe('#101010');
+  });
+
+  it('keeps every saved or migrated profile ahead of the Vesper default', () => {
+    const storage = memoryStorage();
+    for (const preset of ['super', 'vscode', 'soft', 'solarized'] as const) {
+      const saved = {
+        version: THEME_PROFILE_VERSION,
+        preset,
+        overrides: { '--ui-action-accent': '#123456' },
+      };
+      saveThemeProfile(saved, storage);
+      expect(loadThemeProfile(storage)).toEqual(saved);
+    }
+
+    // A v2 record still migrates to its theme instead of the new default.
+    const legacy = memoryStorage();
+    legacy.memory.set(
+      THEME_PROFILE_LEGACY_KEY,
+      JSON.stringify({ version: 2, preset: 'soft-light', overrides: {} }),
+    );
+    expect(loadThemeProfile(legacy)).toEqual({
+      version: THEME_PROFILE_VERSION,
+      preset: 'soft',
+      overrides: {},
+    });
+  });
+
+  it('falls back to Vesper for corrupt or unknown persisted profiles', () => {
+    const storage = memoryStorage();
+    storage.memory.set(
+      THEME_PROFILE_PREF_KEY,
+      JSON.stringify({ version: THEME_PROFILE_VERSION, preset: 'not-a-theme' }),
+    );
+    expect(loadThemeProfile(storage)).toEqual(DEFAULT_THEME_PROFILE);
+    expect(parseThemeProfile({ version: 3, preset: 'not-a-theme' })).toEqual(
+      DEFAULT_THEME_PROFILE,
+    );
+  });
+});

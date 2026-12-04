@@ -1972,6 +1972,16 @@ body.platform-darwin .app-shell.left-collapsed .toolbar-workspace-cluster {
   cursor: pointer;
 }
 
+/* 2.5.5：当前资源库 ID 作为目录树标题时保持原样并可省略，不撑破侧栏。 */
+.nav-section-title-action.is-identifier {
+  overflow: hidden;
+  font-size: calc(10.5px * var(--app-font-scale));
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
 .nav-section-title-action:hover:not(:disabled) {
   background: var(--hover);
   color: var(--text);
@@ -9659,6 +9669,18 @@ select.ai-config-input.ai-config-languages {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* 2.5.5：自动磁盘更新等 info/progress 通知使用主题表面，不再固定信息蓝。 */
+.workspace-notice-item.ui-feedback--info {
+  border-color: var(--ui-border-divider);
+  background: var(--ui-surface-raised);
+  color: var(--ui-content-primary);
+  box-shadow: var(--ui-shadow-notice);
+}
+
+.workspace-notice-item.ui-feedback--info .workspace-notice-icon {
+  color: var(--ui-content-secondary);
 }
 
 .workspace-notice-item.ui-feedback--error {

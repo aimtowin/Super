@@ -30,7 +30,6 @@ import {
   OTHER_FORMAT_EXTENSIONS,
   FORMAT_TEXT_TOKEN,
 } from "./format-filter-presets";
-import { DimensionEnableToggle } from "./dimension-enable-toggle";
 import {
   loadTagFilterRecency,
   saveTagFilterRecency,
@@ -58,6 +57,7 @@ import {
   attachCompositionLock,
   shouldHoldDismissForIme,
 } from "./ime-safe-dismiss";
+import "./dimension-filter-255.css";
 
 export type DimensionId =
   | "color"
@@ -70,25 +70,10 @@ export type DimensionId =
 
 type RangeState = { min: string; max: string; exclude: boolean };
 
-/** Bundled "more" popover fields toggled together by REQ-FILTER-021. */
-type MoreFilterState = {
-  favoriteFilter: "any" | "yes" | "no";
-  sourceUrlFilter: "any" | "yes" | "no";
-  availabilityFilter: "any" | "available" | "missing";
-  excludeAvailabilityFilter: boolean;
-  longEdgeRange: RangeState;
-  widthRange: RangeState;
-  heightRange: RangeState;
-  durationRange: RangeState;
-};
-
-const HOVER_CLOSE_DELAY_MS = 150;
-const EMPTY_RANGE: RangeState = { min: "", max: "", exclude: false };
-
 export type DimensionFilterBarProps = {
   disabled?: boolean;
   /**
-   * Super-0rk: highest-layer modal is open — do not open hover popovers or
+   * Super-0rk: highest-layer modal is open — do not open filter popovers or
    * accept pointer interaction even if buttons are not `disabled`.
    */
   interactionsLocked?: boolean;
@@ -197,14 +182,15 @@ function DimensionButton({
   onClick: () => void;
 }) {
   const t = useT();
+  const opensPopover = open !== undefined;
   return (
     <button
       aria-expanded={open || undefined}
+      aria-haspopup={opensPopover ? "dialog" : undefined}
       aria-pressed={active === undefined ? undefined : active}
       className={`dimension-filter-btn${active ? " is-active" : ""}${open ? " is-open" : ""}${excluding ? " is-excluding" : ""}`}
       disabled={disabled}
       onClick={onClick}
-      title={open === undefined ? undefined : t("filter.dimensionToggleHint")}
       type="button"
     >
       <Icon name={icon} size={14} />
@@ -269,6 +255,12 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
   } = props;
 
   const [openDimension, setOpenDimension] = useState<DimensionId | null>(null);
+  const controlsDisabled = Boolean(disabled || interactionsLocked);
+  // A disabled/locked bar must not keep a popover floating above a modal; this
+  // also makes the popover disappear in the same render as the lock.
+  const activeDimension: DimensionId | null = controlsDisabled
+    ? null
+    : openDimension;
   const rootRef = useRef<HTMLDivElement>(null);
   const colorDimRef = useRef<HTMLDivElement>(null);
   const tagsDimRef = useRef<HTMLDivElement>(null);
@@ -286,7 +278,7 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
   );
 
   useEffect(() => {
-    if (!openDimension) return;
+    if (!activeDimension) return;
     const composition = attachCompositionLock();
     const onMouseDown = (event: MouseEvent) => {
       if (composition.isActive()) return;
@@ -294,7 +286,12 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
       if (!root || !(event.target instanceof Element)) return;
       // Portaled popovers live under document.body (MENU-015), so outside-click
       // must treat both the bar and `[data-dimension-filter-popover]` as inside.
-      if (root.contains(event.target)) return;
+      if (root.contains(event.target)) {
+        // The sort control is part of this bar but opens its own popover;
+        // clicking it dismisses the dimension menu instead of stacking both.
+        if (event.target.closest(".sort-mode-control")) setOpenDimension(null);
+        return;
+      }
       if (event.target.closest("[data-dimension-filter-popover]")) return;
       setOpenDimension(null);
     };
@@ -305,6 +302,11 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
       if (event.key === "Escape") {
         event.stopPropagation();
         setOpenDimension(null);
+        // Keep keyboard users on the trigger that opened the menu (the
+        // popover unmounts immediately, so focus would otherwise fall to body).
+        rootRef.current
+          ?.querySelector<HTMLElement>(`[data-dimension="${activeDimension}"] > button`)
+          ?.focus();
       }
     };
     document.addEventListener("mousedown", onMouseDown, true);
@@ -314,127 +316,26 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
       document.removeEventListener("mousedown", onMouseDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [openDimension]);
+  }, [activeDimension]);
 
-  // REQ-FILTER-021: hovering (or keyboard-focusing) a dimension opens its
-  // settings popover, independently of the click toggle below. Listening at
-  // the bar root and matching `[data-dimension]` ancestors (rather than
-  // binding per-dimension React handlers that would read a ref during
-  // render) keeps this entirely inside an effect, mirroring the existing
-  // outside-click-close effect above and hover-tip.tsx's document-listener
-  // pattern. A short close delay absorbs the gap between a button and its
-  // popover (rendered a few pixels below it) so moving the pointer from one
-  // into the other doesn't flicker-close. Portaled popovers sit under body
-  // (MENU-015), so pointer/focus leave also treats
-  // `[data-dimension-filter-popover]` as still inside the filter chrome.
+  // 2.5.5: dimension buttons are click-triggered. One click opens that
+  // dimension's settings popover, a second click (or Escape / an outside
+  // click, handled by the effect above) closes it. Hover and focus no longer
+  // open anything — pointer users must click, keyboard users keep the native
+  // button activation (Enter/Space) and therefore the same toggle. Filter
+  // values are still cleared from inside the popover or from the active-filter
+  // chips below, not by the dimension button itself.
+  const toggleDimension = (id: DimensionId) => {
+    setOpenDimension((current) => (current === id ? null : id));
+  };
+
+  // A locked/disabled bar hides its popover via `activeDimension` above; clear
+  // the remembered choice asynchronously so it does not reappear after unlock.
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root || disabled || interactionsLocked) {
-      setOpenDimension(null);
-      return;
-    }
-
-    const composition = attachCompositionLock();
-    let closeTimer: ReturnType<typeof setTimeout> | null = null;
-    const clearCloseTimer = () => {
-      if (closeTimer !== null) {
-        clearTimeout(closeTimer);
-        closeTimer = null;
-      }
-    };
-    const openForDimensionOf = (target: EventTarget | null) => {
-      if (!(target instanceof Element)) return;
-      const dim = target.closest<HTMLElement>("[data-dimension]");
-      const id = dim?.dataset.dimension as DimensionId | undefined;
-      if (!id) return;
-      clearCloseTimer();
-      setOpenDimension(id);
-    };
-    const isFilterChrome = (target: EventTarget | null) => {
-      if (!(target instanceof Element)) return false;
-      return (
-        root.contains(target) ||
-        target.closest("[data-dimension-filter-popover]") !== null
-      );
-    };
-    const scheduleClose = () => {
-      clearCloseTimer();
-      closeTimer = setTimeout(() => setOpenDimension(null), HOVER_CLOSE_DELAY_MS);
-    };
-
-    const onPointerOver = (event: PointerEvent) => {
-      if (!isFilterChrome(event.target)) return;
-      openForDimensionOf(event.target);
-      clearCloseTimer();
-    };
-    const onPointerOut = (event: PointerEvent) => {
-      if (!isFilterChrome(event.target)) return;
-      if (isFilterChrome(event.relatedTarget)) return;
-      // IME candidate HWND is not in-document; relatedTarget is null.
-      if (composition.isActive() || event.relatedTarget === null) return;
-      scheduleClose();
-    };
-    const onFocusIn = (event: FocusEvent) => {
-      if (!isFilterChrome(event.target)) return;
-      openForDimensionOf(event.target);
-      clearCloseTimer();
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      if (!isFilterChrome(event.target)) return;
-      if (isFilterChrome(event.relatedTarget)) return;
-      if (
-        shouldHoldDismissForIme({
-          composing: composition.isActive(),
-          focusEvent: event,
-        })
-      ) {
-        return;
-      }
-      scheduleClose();
-    };
-
-    // Document-level: portaled popovers are outside `root`, so root-only
-    // pointerout never sees the leave-from-popover case.
-    document.addEventListener("pointerover", onPointerOver, true);
-    document.addEventListener("pointerout", onPointerOut, true);
-    document.addEventListener("focusin", onFocusIn, true);
-    document.addEventListener("focusout", onFocusOut, true);
-    return () => {
-      composition.dispose();
-      clearCloseTimer();
-      document.removeEventListener("pointerover", onPointerOver, true);
-      document.removeEventListener("pointerout", onPointerOut, true);
-      document.removeEventListener("focusin", onFocusIn, true);
-      document.removeEventListener("focusout", onFocusOut, true);
-    };
-  }, [disabled, interactionsLocked]);
-
-  // REQ-FILTER-021: one remembered-value toggle per dimension. Clicking a
-  // dimension button clears its live filter value (remembering it) when
-  // active, or restores the remembered value when inactive; see
-  // dimension-enable-toggle.ts.
-  const colorToggleRef = useRef(
-    new DimensionEnableToggle<{ colorFilter: string; exclude: boolean }>(),
-  );
-  const tagsToggleRef = useRef(
-    new DimensionEnableToggle<{ names: string[]; exclude: boolean }>(),
-  );
-  const shapeToggleRef = useRef(
-    new DimensionEnableToggle<{
-      range: RangeState;
-      presets: RangeStrings[];
-    }>(),
-  );
-  const ratingToggleRef = useRef(
-    new DimensionEnableToggle<{ ratingFilter: string; exclude: boolean }>(),
-  );
-  const formatToggleRef = useRef(
-    new DimensionEnableToggle<{ formatFilter: string; exclude: boolean }>(),
-  );
-  const analysisToggleRef = useRef(
-    new DimensionEnableToggle<{ analysisStatusFilter: "any" | "analyzed" | "unanalyzed" }>(),
-  );
-  const moreToggleRef = useRef(new DimensionEnableToggle<MoreFilterState>());
+    if (!controlsDisabled) return;
+    const timer = setTimeout(() => setOpenDimension(null), 0);
+    return () => clearTimeout(timer);
+  }, [controlsDisabled]);
 
   const chips = buildActiveFilterChips(snapshot, {
     textFormatLabel: t("filter.formatText"),
@@ -443,7 +344,7 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
       return preset ? t(`filter.color.${preset.id}`) : colorId;
     },
   });
-  const controlsDisabled = Boolean(disabled || interactionsLocked);
+
   const selectedTagNames = tagFilter
     .split(",")
     .map((value) => value.trim())
@@ -526,21 +427,6 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
     setColorFilter(next.join(", "));
   };
 
-  // REQ-FILTER-021: click toggles a dimension's filter on/off, remembering
-  // the cleared value so a second click restores it (hover, wired via the
-  // pointer/focus effect above, opens the settings popover instead).
-  const handleColorDimensionClick = () => {
-    colorToggleRef.current.toggle(
-      colorActive,
-      { colorFilter, exclude: excludeColorFilter },
-      { colorFilter: "", exclude: false },
-      (value) => {
-        setColorFilter(value.colorFilter);
-        setExcludeColorFilter(value.exclude);
-      },
-    );
-  };
-
   // REQ-FILTER-020: record newly-added tag names into the recency store
   // before forwarding to the caller's onTagNamesChange. Only additions are
   // recorded — removing a tag from the selection should not affect its
@@ -560,99 +446,7 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
     onTagNamesChange(names);
   };
 
-  const handleTagsDimensionClick = () => {
-    tagsToggleRef.current.toggle(
-      tagActive,
-      { names: selectedTagNames, exclude: excludeTagFilter },
-      { names: [], exclude: false },
-      (value) => {
-        onTagNamesChange(value.names);
-        setExcludeTagFilter(value.exclude);
-      },
-    );
-  };
-
-  const handleShapeDimensionClick = () => {
-    shapeToggleRef.current.toggle(
-      shapeActive,
-      { range: aspectRatioRange, presets: [...aspectRatioRanges] },
-      { range: EMPTY_RANGE, presets: [] },
-      (value) => {
-        setAspectRatioRange(value.range);
-        setAspectRatioRanges(value.presets);
-      },
-    );
-  };
-
-  const handleRatingDimensionClick = () => {
-    ratingToggleRef.current.toggle(
-      ratingActive,
-      { ratingFilter, exclude: excludeRatingFilter },
-      { ratingFilter: "", exclude: false },
-      (value) => {
-        setRatingFilter(value.ratingFilter);
-        setExcludeRatingFilter(value.exclude);
-      },
-    );
-  };
-
-  const handleFormatDimensionClick = () => {
-    formatToggleRef.current.toggle(
-      formatActive,
-      { formatFilter, exclude: excludeFormatFilter },
-      { formatFilter: "", exclude: false },
-      (value) => {
-        setFormatFilter(value.formatFilter);
-        setExcludeFormatFilter(value.exclude);
-      },
-    );
-  };
-
   const analysisActive = analysisStatusFilter !== "any";
-  const handleAnalysisDimensionClick = () => {
-    analysisToggleRef.current.toggle(
-      analysisActive,
-      { analysisStatusFilter },
-      { analysisStatusFilter: "any" },
-      (value) => setAnalysisStatusFilter(value.analysisStatusFilter),
-    );
-  };
-
-  const handleMoreDimensionClick = () => {
-    moreToggleRef.current.toggle(
-      moreActive,
-      {
-        favoriteFilter,
-        sourceUrlFilter,
-        availabilityFilter,
-        excludeAvailabilityFilter,
-        longEdgeRange,
-        widthRange,
-        heightRange,
-        durationRange,
-      },
-      {
-        favoriteFilter: "any",
-        sourceUrlFilter: "any",
-        availabilityFilter: "any",
-        excludeAvailabilityFilter: false,
-        longEdgeRange: EMPTY_RANGE,
-        widthRange: EMPTY_RANGE,
-        heightRange: EMPTY_RANGE,
-        durationRange: EMPTY_RANGE,
-      },
-      (value) => {
-        setFavoriteFilter(value.favoriteFilter);
-        setSourceUrlFilter(value.sourceUrlFilter);
-        setAvailabilityFilter(value.availabilityFilter);
-        setExcludeAvailabilityFilter(value.excludeAvailabilityFilter);
-        setLongEdgeRange(value.longEdgeRange);
-        setWidthRange(value.widthRange);
-        setHeightRange(value.heightRange);
-        setDurationRange(value.durationRange);
-      },
-    );
-  };
 
   return (
     <div className="dimension-filter-bar" ref={rootRef}>
@@ -664,10 +458,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             excluding={excludeColorFilter && colorActive}
             icon="activity"
             label={t("filter.dimColor")}
-            onClick={handleColorDimensionClick}
-            open={openDimension === "color"}
+            onClick={() => toggleDimension("color")}
+            open={activeDimension === "color"}
           />
-          {openDimension === "color" && (
+          {activeDimension === "color" && (
             <PortaledPopover
               anchorRef={colorDimRef}
               className={`dimension-filter-popover${excludeColorFilter && colorActive ? " is-excluding" : ""}`}
@@ -715,10 +509,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             excluding={excludeTagFilter && tagActive}
             icon="tag"
             label={t("filter.dimTags")}
-            onClick={handleTagsDimensionClick}
-            open={openDimension === "tags"}
+            onClick={() => toggleDimension("tags")}
+            open={activeDimension === "tags"}
           />
-          {openDimension === "tags" && (
+          {activeDimension === "tags" && (
             <PortaledPopover
               anchorRef={tagsDimRef}
               className={`dimension-filter-popover${excludeTagFilter && tagActive ? " is-excluding" : ""}`}
@@ -745,10 +539,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             excluding={aspectRatioRange.exclude && shapeActive}
             icon="grid"
             label={t("filter.dimShape")}
-            onClick={handleShapeDimensionClick}
-            open={openDimension === "shape"}
+            onClick={() => toggleDimension("shape")}
+            open={activeDimension === "shape"}
           />
-          {openDimension === "shape" && (
+          {activeDimension === "shape" && (
             <PortaledPopover
               anchorRef={shapeDimRef}
               className={`dimension-filter-popover${aspectRatioRange.exclude && shapeActive ? " is-excluding" : ""}`}
@@ -808,10 +602,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             excluding={excludeRatingFilter && ratingActive}
             icon="star"
             label={t("filter.dimRating")}
-            onClick={handleRatingDimensionClick}
-            open={openDimension === "rating"}
+            onClick={() => toggleDimension("rating")}
+            open={activeDimension === "rating"}
           />
-          {openDimension === "rating" && (
+          {activeDimension === "rating" && (
             <PortaledPopover
               anchorRef={ratingDimRef}
               className={`dimension-filter-popover${excludeRatingFilter && ratingActive ? " is-excluding" : ""}`}
@@ -844,10 +638,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             disabled={controlsDisabled}
             icon="smart"
             label="AI 分析"
-            onClick={handleAnalysisDimensionClick}
-            open={openDimension === "analysis"}
+            onClick={() => toggleDimension("analysis")}
+            open={activeDimension === "analysis"}
           />
-          {openDimension === "analysis" && (
+          {activeDimension === "analysis" && (
             <PortaledPopover
               anchorRef={analysisDimRef}
               className="dimension-filter-popover"
@@ -890,10 +684,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             excluding={excludeFormatFilter && formatActive}
             icon="file"
             label={t("filter.dimFormat")}
-            onClick={handleFormatDimensionClick}
-            open={openDimension === "format"}
+            onClick={() => toggleDimension("format")}
+            open={activeDimension === "format"}
           />
-          {openDimension === "format" && (
+          {activeDimension === "format" && (
             <PortaledPopover
               anchorRef={formatDimRef}
               className={`dimension-filter-popover is-wide format-filter-popover${excludeFormatFilter && formatActive ? " is-excluding" : ""}`}
@@ -1007,10 +801,10 @@ export function DimensionFilterBar(props: DimensionFilterBarProps) {
             excluding={moreExcluding}
             icon="menu"
             label={t("filter.dimMore")}
-            onClick={handleMoreDimensionClick}
-            open={openDimension === "more"}
+            onClick={() => toggleDimension("more")}
+            open={activeDimension === "more"}
           />
-          {openDimension === "more" && (
+          {activeDimension === "more" && (
             <PortaledPopover
               anchorRef={moreDimRef}
               className="dimension-filter-popover is-wide"

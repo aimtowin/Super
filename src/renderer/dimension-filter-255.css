@@ -1,0 +1,40 @@
+/*
+ * Super Lib 2.5.5 — workspace filter popover entrance.
+ *
+ * The workspace filter row is click-triggered as of 2.5.5 (no hover-open).
+ * This sheet owns only the directional open animation for those popovers so
+ * the shared styles.css stays untouched. Closing still unmounts the popover
+ * immediately, so there is no exit animation to coordinate.
+ *
+ * `transform-origin: top left` makes the panel grow out of the dimension
+ * button it belongs to (every dimension popover is anchored to the left edge
+ * of its trigger); PortaledPopover keeps the surface position: fixed at the
+ * trigger's bottom edge.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .dimension-filter-popover {
+    transform-origin: top left;
+    animation: dimension-filter-255-popover-in 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+}
+
+@keyframes dimension-filter-255-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Explicit reduced-motion fallback: show/hide instantly, no residual transform. */
+@media (prefers-reduced-motion: reduce) {
+  .dimension-filter-popover {
+    animation: none;
+    transform: none;
+  }
+}

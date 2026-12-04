@@ -93,7 +93,7 @@ test('real workspaces retain filters and previews; fonts, GIF controls and parti
     await page.screenshot({path:test.info().outputPath('text-wrap.png')});
     await page.keyboard.press('Escape');
     const colorButton = page.locator('.dimension-filter-dim[data-dimension="color"] > button');
-    await colorButton.hover(); await colorButton.focus();
+    await colorButton.click();
     const custom = page.getByLabel('自定义颜色',{exact:true});
     await expect(custom).toBeVisible();
     await custom.evaluate(input => {

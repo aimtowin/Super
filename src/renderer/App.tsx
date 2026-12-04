@@ -526,10 +526,6 @@ const NETWORK_LIBRARY_RELOAD_INTERVAL_MS = 750;
  * changes, so the UI announces the pending check instead of staying silent.
  */
 const DISK_SYNC_RESUME_NOTICE_AFTER_MS = 60_000;
-/** Safety net: retire the status line if no completion notice ever arrives.
- *  2.5.4: a large cold scan can legitimately exceed 20s; keep the status line
- *  for 90s so a long-but-healthy reconciliation is not mistaken for a timeout. */
-const DISK_SYNC_PROGRESS_TIMEOUT_MS = 90_000;
 
 type RendererWindow = Window & {
   super?: {
@@ -765,7 +761,9 @@ function AppInner() {
   const uiStateRef = useRef(uiState);
   /** Which flow owns the disk-sync status line, so a stale timer cannot clear
    *  another flow's progress entry. */
-  const diskSyncProgressOwnerRef = useRef<"manual" | "resume" | undefined>(undefined);
+  const diskSyncProgressOwnerRef = useRef<"manual" | undefined>(undefined);
+  /** 2.5.5：窗口长时间隐藏后，主动执行一次可等待的磁盘对账，而不是只等 watcher 通知。 */
+  const refreshAssetsRef = useRef<(() => Promise<void>) | null>(null);
   uiStateRef.current = uiState;
   const busy = [
     "booting",
@@ -7226,14 +7224,13 @@ function AppInner() {
     }
   }
 
-  // A long-hidden window replays queued watcher changes once the Worker
-  // leaves background mode. Announce the check before the scan starts, so a
-  // restore never looks idle; the completion notice or the safety timer then
-  // retires the status line.
+  // 2.5.5：窗口长时间隐藏后不再只挂一条等待 watcher 的“正在同步”
+  // 状态行（watcher replay 可能没有可观察的完成事件，状态行会常驻后静默消失）。
+  // 恢复可见时主动执行一次可等待的磁盘对账：进度条由 refreshAssets 的
+  // finally/错误分支收线，完成或失败都有明确结果。
   useEffect(() => {
     if (!library) return;
     let hiddenAt: number | undefined;
-    let progressTimer: number | undefined;
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         hiddenAt = Date.now();
@@ -7243,27 +7240,15 @@ function AppInner() {
       const hiddenForMs = Date.now() - hiddenAt;
       hiddenAt = undefined;
       if (hiddenForMs < DISK_SYNC_RESUME_NOTICE_AFTER_MS) return;
-      diskSyncProgressOwnerRef.current = "resume";
-      setProgress(t("toast.diskSyncChecking"));
-      if (progressTimer !== undefined) window.clearTimeout(progressTimer);
-      progressTimer = window.setTimeout(() => {
-        progressTimer = undefined;
-        if (diskSyncProgressOwnerRef.current !== "resume") return;
-        diskSyncProgressOwnerRef.current = undefined;
-        setProgress(null);
-      }, DISK_SYNC_PROGRESS_TIMEOUT_MS);
+      // 手动刷新/同步已在进行时不叠加第二个扫描。
+      if (diskSyncProgressOwnerRef.current !== undefined) return;
+      void refreshAssetsRef.current?.();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      if (progressTimer !== undefined) window.clearTimeout(progressTimer);
-      // Switching/closing the library retires its pending status line.
-      if (diskSyncProgressOwnerRef.current === "resume") {
-        diskSyncProgressOwnerRef.current = undefined;
-        setProgress(null);
-      }
     };
-  }, [library, locale, setProgress, t]);
+  }, [library]);
 
   async function refreshAssets() {
     if (!api || !library) return;
@@ -7291,6 +7276,8 @@ function AppInner() {
       setUiState("ready");
     }
   }
+
+  refreshAssetsRef.current = refreshAssets;
 
   async function importFolderAsLinked() {
     if (!api || !library) return;
@@ -8551,12 +8538,6 @@ function AppInner() {
       }
       if (!isCurrent() || !notification) return;
       const { t, setNotice } = backgroundContentPortsRef.current;
-      // The scan announced by the status line has settled: retire it before
-      // the result notice takes over the stack.
-      if (diskSyncProgressOwnerRef.current === "resume") {
-        diskSyncProgressOwnerRef.current = undefined;
-        setProgress(null);
-      }
       if (notification.source === "text-save") {
         setNotice(t("toast.textFileSaved"));
       } else if (notification.source === "watcher") {

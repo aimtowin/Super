@@ -711,7 +711,7 @@ export const en = {
     excludeHint: "Hide assets matching the selected conditions",
     combinationHint: "Conditions combine with AND; set include or exclude for each field",
     chooseConditionFirst: "Select a condition before changing filter mode",
-    dimensionToggleHint: "Hover or focus to configure; click to pause or restore this filter",
+    dimensionToggleHint: "Click to open or close filter settings",
     clearChipAria: "Remove filter: {label}",
     shiftMultiSelectHint: "Click to select one; Shift + click to add or remove selections",
     analyzed: "AI analyzed",

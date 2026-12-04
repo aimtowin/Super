@@ -3,9 +3,12 @@ import { z } from 'zod';
 /**
  * Theme preference persistence (REQ-THEME-001 / clarification #11).
  *
- * Default preference is `system` (follow OS appearance). Effective theme is
- * resolved to `light` or `dark`. E2E injects `__SUPER_E2E_THEME__` via
- * preload so visual baselines stay stable when preference is still `system`.
+ * 2.5.5 product default is `dark` (paired with the Vesper preset) for a
+ * first-run / empty-storage install. A saved preference — including the
+ * legacy `system` value persisted by earlier versions — always wins, so
+ * existing users keep their resolved light/dark appearance. `system` remains
+ * a selectable preference that resolves to `light` or `dark`; E2E injects
+ * `__SUPER_E2E_THEME__` via preload so visual baselines stay deterministic.
  */
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -22,8 +25,8 @@ const themePreferenceSchema = z.enum(['light', 'dark', 'system']);
 
 export const THEME_PREF_KEY = 'superApi.theme-prefs.v1';
 
-/** First-run / empty-storage preference (product: follow system). */
-export const DEFAULT_THEME_PREFERENCE: ThemePreference = 'system';
+/** First-run / empty-storage preference (product 2.5.5: dark default). */
+export const DEFAULT_THEME_PREFERENCE: ThemePreference = 'dark';
 
 const themePreferencesSchema = z.object({
   version: z.literal(1),

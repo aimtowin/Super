@@ -44,7 +44,8 @@ async function render(props: DimensionFilterBarProps, locale: "zh-CN" | "en" = "
     createElement(DimensionFilterBar, props) })); });
 }
 async function open(id: string) {
-  await act(async () => { host?.querySelector<HTMLButtonElement>(`[data-dimension="${id}"] button`)?.focus(); });
+  const button = host?.querySelector<HTMLButtonElement>(`[data-dimension="${id}"] > button`);
+  await act(async () => { button?.click(); });
   return document.querySelector<HTMLElement>(`.dimension-filter-popover[data-dimension="${id}"]`)!;
 }
 afterEach(async () => {
@@ -135,5 +136,67 @@ describe("discovery filter UI", () => {
     expect(host.querySelector("label label")).toBeNull();
     expect(host.querySelector('input[aria-label="长边最小值"]')).not.toBeNull();
     expect([...host.querySelectorAll<HTMLInputElement>("input")].every((input) => input.disabled)).toBe(true);
+  });
+});
+
+describe("click-triggered dimension menus (2.5.5)", () => {
+  function trigger(id: string) {
+    return host!.querySelector<HTMLButtonElement>(`[data-dimension="${id}"] > button`)!;
+  }
+  function panels() {
+    return document.querySelectorAll(".dimension-filter-popover");
+  }
+
+  it("does not open on hover or focus, and opens on click", async () => {
+    await render(propsFor());
+    const button = trigger("format");
+    await act(async () => {
+      button.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+      button.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      button.focus();
+    });
+    expect(panels()).toHaveLength(0);
+    expect(button.getAttribute("aria-expanded")).toBeNull();
+    await act(async () => { button.click(); });
+    expect(document.querySelector('.dimension-filter-popover[data-dimension="format"]')).not.toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("closes on a second click and on Escape, restoring trigger focus", async () => {
+    await render(propsFor());
+    const button = trigger("format");
+    await act(async () => { button.click(); });
+    expect(panels()).toHaveLength(1);
+    await act(async () => { button.click(); });
+    expect(panels()).toHaveLength(0);
+    await act(async () => { button.click(); });
+    expect(panels()).toHaveLength(1);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(panels()).toHaveLength(0);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("keeps the menu on inside clicks and closes it on an outside mousedown", async () => {
+    await render(propsFor());
+    const button = trigger("format");
+    await act(async () => { button.click(); });
+    const panel = document.querySelector<HTMLElement>('.dimension-filter-popover[data-dimension="format"]')!;
+    await act(async () => { panel.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); });
+    expect(panels()).toHaveLength(1);
+    await act(async () => { document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); });
+    expect(panels()).toHaveLength(0);
+  });
+
+  it("switches menus when another dimension button is clicked", async () => {
+    await render(propsFor());
+    await act(async () => { trigger("format").click(); });
+    await act(async () => { trigger("rating").click(); });
+    expect(document.querySelector('.dimension-filter-popover[data-dimension="format"]')).toBeNull();
+    expect(document.querySelector('.dimension-filter-popover[data-dimension="rating"]')).not.toBeNull();
+    expect(trigger("format").getAttribute("aria-expanded")).toBeNull();
+    expect(trigger("rating").getAttribute("aria-expanded")).toBe("true");
   });
 });

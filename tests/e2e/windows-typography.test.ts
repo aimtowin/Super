@@ -124,6 +124,14 @@ test("uses coherent Windows UI fonts and readable caption sizes", async (
     });
     const window = await application.firstWindow();
     await dismissQuickStart(window);
+    // 2.5.5 默认外观改为 Vesper dark + Noto Sans SC；本用例专门验证 Windows
+    // 随包 HarmonyOS 字体栈，因此显式保存该字体并固定浅色主题后重载。
+    await window.evaluate(() => {
+      localStorage.setItem("superApi.theme-prefs.v1", JSON.stringify({ version: 1, theme: "light" }));
+      localStorage.setItem("superApi.font-family.v1", JSON.stringify({ version: 1, fontFamilyId: "harmonyos-sans-sc" }));
+    });
+    await window.reload();
+    await window.waitForLoadState("domcontentloaded");
     await window.getByRole("button", { name: "创建资源库" }).click();
     await window.getByRole("textbox", { name: "名称" }).fill(libraryName);
     await window.getByRole("button", { name: "创建", exact: true }).click();
@@ -140,17 +148,13 @@ test("uses coherent Windows UI fonts and readable caption sizes", async (
       window.locator(".ribbon-library-popover .ribbon-popover-item").first(),
     ).toBeVisible();
 
+    await window.evaluate(() => document.fonts.ready);
+
     const typography = await readTypography(window);
 
     expect(typography.platform).toBe("windows");
-    // E2E 主题解析走系统偏好（preload 的 __SUPER_E2E_THEME__ 注入在隔离
-    // world，主 world 读不到）——按系统断言，而非写死 dark。
-    const expectedTheme = await window.evaluate(() =>
-      globalThis.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light"
-        : "dark",
-    );
-    expect(typography.theme).toBe(expectedTheme);
+    // 本用例显式保存了浅色主题，直接断言 light。
+    expect(typography.theme).toBe("light");
     expect(typography.rootFamily).toContain("HarmonyOS Sans SC");
     expect(typography.rootFamily).toContain("Segoe UI Variable");
     expect(typography.rootFamily.indexOf("HarmonyOS Sans SC")).toBeLessThan(

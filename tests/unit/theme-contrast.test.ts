@@ -166,9 +166,16 @@ describe('contrast calibration composition (2.5.3)', () => {
   });
 
   it('strengthens the ladder above 50 and softens it below 50 for super', () => {
-    const base = compose('dark', { contrast: 50 });
-    const high = compose('dark', { contrast: 100 });
-    const soft = compose('dark', { contrast: 0 });
+    // Explicit preset: the product default is Vesper since 2.5.5, but this
+    // calibration assertion is about the legacy Super palette specifically.
+    const superProfile: ThemeProfile = {
+      version: THEME_PROFILE_VERSION,
+      preset: 'super',
+      overrides: {},
+    };
+    const base = compose('dark', { themeProfile: superProfile, contrast: 50 });
+    const high = compose('dark', { themeProfile: superProfile, contrast: 100 });
+    const soft = compose('dark', { themeProfile: superProfile, contrast: 0 });
     const raised = (tokens: EffectiveThemeTokenResult) =>
       contrastRatio(token(tokens, '--ui-surface-raised'), token(tokens, '--ui-surface-canvas'));
     const ink = (tokens: EffectiveThemeTokenResult) =>
@@ -320,8 +327,14 @@ describe('contrast calibration composition (2.5.3)', () => {
   });
 
   it('produces the same legacy super palette per mode as before the upgrade', () => {
-    const dark = compose('dark');
-    const light = compose('light');
+    // Explicit preset: DEFAULT_THEME_PROFILE is Vesper since 2.5.5.
+    const superProfile: ThemeProfile = {
+      version: THEME_PROFILE_VERSION,
+      preset: 'super',
+      overrides: {},
+    };
+    const dark = compose('dark', { themeProfile: superProfile });
+    const light = compose('light', { themeProfile: superProfile });
     expect(token(dark, '--ui-surface-canvas')).toBe('#202124');
     expect(token(light, '--ui-surface-canvas')).toBe('#f4f5f7');
     expect(token(dark, '--ui-action-accent')).toBe(

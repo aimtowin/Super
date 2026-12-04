@@ -10,8 +10,8 @@ test.describe.configure({ timeout: 120_000 });
 async function openFilter(page: Page, dimension: string) {
   const button = page.locator(`.dimension-filter-dim[data-dimension="${dimension}"] > button`);
   await expect(button).toBeEnabled();
-  await button.hover();
-  await button.focus();
+  // 2.5.5: dimension menus are click-triggered; hover/focus no longer opens them.
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
   const panel = page.locator(`.dimension-filter-popover[data-dimension="${dimension}"]`);
   await expect(panel).toBeVisible();
   return panel;
@@ -53,6 +53,36 @@ test("include/exclude modes preserve results, multi-select, scrolling and asset 
     await page.getByRole("button", { name: "创建", exact: true }).click();
     await page.getByRole("button", { name: "导入文件", exact: true }).first().click();
     await expectNames(page, ["wide.png", "portrait.jpg", "notes.txt"]);
+
+    // 2.5.5: the workspace filter row is click-triggered. Hovering or focusing a
+    // dimension button must not open its menu; a click opens it, a second click
+    // closes it, and Escape / an outside click also close it.
+    const formatTrigger = page.locator('.dimension-filter-dim[data-dimension="format"] > button');
+    const formatPanel = page.locator('.dimension-filter-popover[data-dimension="format"]');
+    await formatTrigger.hover();
+    await page.waitForTimeout(200);
+    await expect(formatPanel).toHaveCount(0);
+    await formatTrigger.focus();
+    await expect(formatPanel).toHaveCount(0);
+    await formatTrigger.press("Enter");
+    await expect(formatPanel).toBeVisible();
+    await expect(formatTrigger).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(formatPanel).toHaveCount(0);
+    await expect(formatTrigger).toBeFocused();
+    await formatTrigger.click();
+    await expect(formatPanel).toBeVisible();
+    await formatTrigger.click();
+    await expect(formatPanel).toHaveCount(0);
+    await formatTrigger.click();
+    await expect(formatPanel).toBeVisible();
+    await page.locator(".workspace-canvas").click({ position: { x: 8, y: 8 } });
+    await expect(formatPanel).toHaveCount(0);
+    await formatTrigger.focus();
+    await formatTrigger.press("Space");
+    await expect(formatPanel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(formatPanel).toHaveCount(0);
 
     let panel = await openFilter(page, "format");
     await expect(panel.getByRole("radio", { name: "排除", exact: true })).toBeDisabled();
@@ -137,11 +167,11 @@ test("include/exclude modes preserve results, multi-select, scrolling and asset 
     await panel.getByRole("radio", { name: "排除", exact: true }).check();
     await expectNames(page, ["notes.txt"]);
     await page.keyboard.press("Escape");
-    const formatButton = page.locator('[data-dimension="format"] > button');
-    await formatButton.click();
+    // 2.5.5: the dimension button now only opens/closes its menu, so clearing
+    // goes through the active-filter chip (or 全部清除) instead of a second
+    // click-toggle on the dimension button.
+    await page.getByRole("button", { name: "移除筛选：排除 格式 · png, jpg", exact: true }).click();
     await expectNames(page, ["wide.png", "portrait.jpg", "notes.txt"]);
-    await formatButton.click();
-    await expectNames(page, ["notes.txt"]);
     // Exercise the real theme provider, using only this disposable test profile.
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate((value) => {

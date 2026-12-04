@@ -699,7 +699,7 @@ export const zhCN = {
     excludeHint: "隐藏匹配所选条件的资产",
     combinationHint: "不同条件需同时满足；各项可单独包含或排除",
     chooseConditionFirst: "先选择条件，再切换包含／排除",
-    dimensionToggleHint: "悬停或聚焦设置条件；点击暂停／恢复此筛选",
+    dimensionToggleHint: "点击打开或关闭筛选设置",
     clearChipAria: "移除筛选：{label}",
     shiftMultiSelectHint: "点击单选；Shift + 点击增减多选",
     analyzed: "已 AI 分析",

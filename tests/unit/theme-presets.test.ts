@@ -60,6 +60,11 @@ describe('theme preset factory (2.5.3)', () => {
   it('derives the 10 expanded presets from their seed through the shared factory', () => {
     for (const id of EXPANDED_PRESET_IDS) {
       for (const mode of ['dark', 'light'] as const) {
+        // Solarized dark is the one documented exception (2.5.5): its surface
+        // ladder is hand-authored from the classic Solarized ramp so the
+        // interactive surfaces are not tinted with the blue accent. The
+        // dedicated regression lives in theme-solarized.test.ts.
+        if (id === 'solarized' && mode === 'dark') continue;
         const derived = themeTokensFromSeed(THEME_PROFILE_SEEDS[id][mode], mode);
         expect(derived).toEqual(THEME_PROFILE_PRESETS[id].tokens[mode]);
       }

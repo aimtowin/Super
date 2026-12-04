@@ -89,7 +89,8 @@ describe('theme appearance controls (2.5.3)', () => {
     );
 
     const trigger = host.querySelector<HTMLButtonElement>('.app-settings-theme-preset-trigger');
-    expect(trigger?.textContent).toContain('Super');
+    // 2.5.5 default preset is Vesper (暮星); no saved profile exists yet.
+    expect(trigger?.textContent).toContain('Vesper（暮星）');
     expect(trigger?.querySelectorAll('.app-settings-theme-preset-dot')).toHaveLength(3);
     expect(host.querySelector('.app-settings-theme-preset-preview')).not.toBeNull();
 
@@ -101,14 +102,14 @@ describe('theme appearance controls (2.5.3)', () => {
       host.querySelectorAll('.app-settings-theme-preset-option .app-settings-theme-preset-dot'),
     ).toHaveLength(39);
 
-    const vesper = [...options].find((option) =>
-      option.textContent?.includes('Vesper'),
+    const superOption = [...options].find((option) =>
+      option.textContent?.includes('Super'),
     );
-    act(() => click(vesper ?? null));
+    act(() => click(superOption ?? null));
     expect(host.querySelector('.app-settings-theme-preset-trigger')?.textContent).toContain(
-      'Vesper（暮星）',
+      'Super',
     );
-    expect(storage.memory.get(THEME_PROFILE_PREF_KEY)).toContain('"preset":"vesper"');
+    expect(storage.memory.get(THEME_PROFILE_PREF_KEY)).toContain('"preset":"super"');
   });
 
   it('contrast control exposes value/level, four quick ticks and persists changes', () => {
@@ -167,7 +168,8 @@ describe('theme appearance controls (2.5.3)', () => {
     const backgroundHex = host.querySelector<HTMLInputElement>(
       '.app-settings-theme-seed-row .app-settings-theme-seed-hex',
     );
-    expect(backgroundHex?.value).toBe('#202124');
+    // Vesper dark is the 2.5.5 default, so its background is the seed root.
+    expect(backgroundHex?.value).toBe('#101010');
     act(() => {
       if (backgroundHex) setInputValue(backgroundHex, '#101820');
     });

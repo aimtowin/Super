@@ -7,6 +7,7 @@ import {
   APP_FONT_FAMILY_CSS_VAR,
   APP_FONT_FAMILY_IDS,
   APP_FONT_FAMILY_PREFERENCES_KEY,
+  DEFAULT_APP_FONT_FAMILY_ID,
   DEFAULT_APP_FONT_FAMILY_PREFERENCES,
   appFontFamilyLabelKey,
   appFontFamilyStack,
@@ -34,12 +35,34 @@ class MemoryStorage implements ThemePreferencesStorage {
 }
 
 describe("app font family preferences", () => {
-  it("defaults to the unchanged system stack", () => {
+  it("defaults to Noto Sans SC for a first-run / empty storage install", () => {
     expect(loadAppFontFamilyPreferences(new MemoryStorage())).toEqual(
       DEFAULT_APP_FONT_FAMILY_PREFERENCES,
     );
-    expect(DEFAULT_APP_FONT_FAMILY_PREFERENCES.fontFamilyId).toBe("system");
+    expect(DEFAULT_APP_FONT_FAMILY_PREFERENCES.fontFamilyId).toBe("noto-sans-sc");
+    expect(DEFAULT_APP_FONT_FAMILY_ID).toBe("noto-sans-sc");
+    // The default is a real override, not a no-op: the first frame must apply
+    // the Noto stack (main.tsx applies this preset before React mounts).
+    expect(appFontFamilyStack(DEFAULT_APP_FONT_FAMILY_ID)).toContain(
+      '"Noto Sans SC Variable"',
+    );
     expect(appFontFamilyStack("system")).toBeNull();
+  });
+
+  it("keeps a saved font preference ahead of the new default", () => {
+    for (const id of APP_FONT_FAMILY_IDS) {
+      const storage = new MemoryStorage();
+      expect(saveAppFontFamilyId(id, storage)).toBe(true);
+      expect(loadAppFontFamilyPreferences(storage).fontFamilyId).toBe(id);
+    }
+
+    // A 2.5.4-era record that persisted the old `system` default still wins.
+    const legacy = new MemoryStorage();
+    legacy.set(
+      APP_FONT_FAMILY_PREFERENCES_KEY,
+      JSON.stringify({ version: 1, fontFamilyId: "system" }),
+    );
+    expect(loadAppFontFamilyPreferences(legacy).fontFamilyId).toBe("system");
   });
 
   it.each([

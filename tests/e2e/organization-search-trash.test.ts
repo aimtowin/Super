@@ -645,6 +645,8 @@ test('collection recursion toggle immediately refreshes the visible collection s
     await collectionRow(window, '父合集').click();
     await window.getByRole('button', { name: '添加合集' }).click();
     await expect(window.getByPlaceholder('新建合集')).toBeFocused();
+    // 合集合集切换后左栏可能完成一次异步刷新，等行稳定再输入，避免输入框被重渲染detach。
+    await window.waitForTimeout(250);
     await window.getByPlaceholder('新建合集').fill('子合集');
     await window.getByPlaceholder('新建合集').press('Enter');
     const parentCollectionRow = window

@@ -493,6 +493,7 @@ function Section({
   onHeadingDragOver,
   onHeadingDrop,
   title,
+  titleIsIdentifier = false,
   titleAction,
   titleActive,
   titleDisabled,
@@ -509,6 +510,8 @@ function Section({
   onHeadingDragOver?: (event: React.DragEvent<HTMLDivElement>) => void;
   onHeadingDrop?: (event: React.DragEvent<HTMLDivElement>) => void;
   title: string;
+  /** 2.5.5：标题为当前资源库 ID 时不做大写/字距处理，并允许省略显示。 */
+  titleIsIdentifier?: boolean;
   titleAction?: () => void;
   titleActive?: boolean;
   titleDisabled?: boolean;
@@ -532,7 +535,7 @@ function Section({
         {titleAction ? (
           <button
             type="button"
-            className="nav-section-title-action"
+            className={`nav-section-title-action${titleIsIdentifier ? " is-identifier" : ""}`}
             aria-pressed={Boolean(titleActive)}
             disabled={titleDisabled}
             data-hover-tip={titleHint}
@@ -1537,7 +1540,8 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
         ))}
         {showDirectoryTree ? (
           <Section
-            title={t("nav.folders")}
+            title={library?.libraryId ?? t("nav.folders")}
+            titleIsIdentifier={Boolean(library)}
             titleAction={onResetFolderCreateParent}
             titleActive={Boolean(library && assetScope === "root")}
             titleDisabled={!library}

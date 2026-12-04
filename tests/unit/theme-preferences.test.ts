@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_THEME_PREFERENCE,
+  DEFAULT_THEME_PREFERENCES,
   THEME_PREF_KEY,
   loadThemePreferences,
   readSystemTheme,
@@ -24,10 +25,11 @@ function memoryStorage() {
 }
 
 describe('theme preferences', () => {
-  it('defaults to system (clarification #11 / Super-svc)', () => {
+  it('defaults to dark (2.5.5 first-run product default)', () => {
     const storage = memoryStorage();
     expect(loadThemePreferences(storage).theme).toBe(DEFAULT_THEME_PREFERENCE);
-    expect(DEFAULT_THEME_PREFERENCE).toBe('system');
+    expect(DEFAULT_THEME_PREFERENCE).toBe('dark');
+    expect(DEFAULT_THEME_PREFERENCES).toEqual({ version: 1, theme: 'dark' });
   });
 
   it('round-trips light/dark/system through injectable storage', () => {
@@ -39,10 +41,31 @@ describe('theme preferences', () => {
     expect(storage.memory.get(THEME_PREF_KEY)).toContain('"system"');
   });
 
-  it('falls back to default on corrupt storage', () => {
+  it('keeps a saved preference ahead of the new dark default', () => {
+    // Old installs may have persisted light / system / dark; only an absent
+    // record falls back to the new dark default.
+    for (const theme of ['light', 'system', 'dark'] as const) {
+      const storage = memoryStorage();
+      setStoredTheme(theme, storage);
+      expect(loadThemePreferences(storage).theme).toBe(theme);
+    }
+
+    // A record written by 2.5.4 in the same v1 envelope is untouched.
+    const legacy = memoryStorage();
+    legacy.memory.set(THEME_PREF_KEY, JSON.stringify({ version: 1, theme: 'light' }));
+    expect(loadThemePreferences(legacy).theme).toBe('light');
+  });
+
+  it('falls back to the dark default on corrupt or unreadable storage', () => {
     const storage = memoryStorage();
     storage.setItem(THEME_PREF_KEY, '{not-json');
-    expect(loadThemePreferences(storage).theme).toBe('system');
+    expect(loadThemePreferences(storage).theme).toBe('dark');
+
+    storage.setItem(THEME_PREF_KEY, JSON.stringify({ version: 1, theme: 'sepia' }));
+    expect(loadThemePreferences(storage).theme).toBe('dark');
+
+    storage.setItem(THEME_PREF_KEY, JSON.stringify({ version: 2, theme: 'light' }));
+    expect(loadThemePreferences(storage).theme).toBe('dark');
   });
 });
 
@@ -55,6 +78,11 @@ describe('resolveEffectiveTheme', () => {
   it('follows system when preference is system', () => {
     expect(resolveEffectiveTheme('system', 'light')).toBe('light');
     expect(resolveEffectiveTheme('system', 'dark')).toBe('dark');
+  });
+
+  it('resolves the default dark preference without consulting the OS theme', () => {
+    expect(resolveEffectiveTheme(DEFAULT_THEME_PREFERENCE, 'light')).toBe('dark');
+    expect(resolveEffectiveTheme(DEFAULT_THEME_PREFERENCE, 'dark')).toBe('dark');
   });
 });
 
