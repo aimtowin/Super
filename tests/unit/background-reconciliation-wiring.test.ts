@@ -115,7 +115,13 @@ const closeFixtures: Array<() => Promise<void>> = [];
 function fixture(primaryDeferred = false) {
   const journal: string[] = [];
   const states = new Map<string, unknown>();
-  const bindings: Record<string, unknown> = { previewAsset: null };
+  const bindings: Record<string, unknown> = {
+    previewAsset: null,
+    // 2.5.7：预览保护与延迟对账 refs（fixture 需要显式端口）。
+    previewAssetRef: { current: null },
+    previewRestoringRef: { current: false },
+    previewDeferredRefreshRef: { current: false },
+  };
   const initial: Record<string, unknown> = {
     setAssets: [], setTrashedAssets: [], setFolders: [], setLinkedFolders: [], setTags: [], setCollections: [], setSmartCollections: [], setTrashedFolders: [],
     setAllAssetCount: 0, setRootAssetCount: 0, setTrashedAssetCount: 0, setSearchTotal: null, setSearchOffset: 0,

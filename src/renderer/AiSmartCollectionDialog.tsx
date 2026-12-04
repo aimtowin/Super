@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import type { AiSearchPlan, SmartCollectionSummary } from "../shared/asset-types";
+import { useAiSearchEscape } from "./ai-search/use-ai-search-escape";
 import { Icon } from "./Icons";
 import { iconActionAttrs } from "./icon-action-attrs";
 import { useT } from "./i18n";
@@ -27,6 +28,7 @@ export function AiSmartCollectionDialog({
 }) {
   const t = useT();
   const [request, setRequest] = useState("");
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const planSummary = useMemo(() => {
     if (!plan) return null;
     const terms = [...plan.keywords, ...plan.synonyms].join("、");
@@ -34,9 +36,6 @@ export function AiSmartCollectionDialog({
     return `将从已分析素材中查找${terms ? `：${terms}` : "匹配条件"}${excluded}。`;
   }, [plan]);
 
-  if (!open) return null;
-
-  const showExample = !planning && !planSummary && !temporaryCollection;
   const close = () => {
     setRequest("");
     onClose();
@@ -50,8 +49,23 @@ export function AiSmartCollectionDialog({
     onKeepTemporary();
   };
 
+  // 2.5.7：Esc 退出 AI 智能搜索页。对话框不在 App 的 Escape 栈里，
+  // 因此由组件自身接管（最上层判定 / IME / 防双触发见 use-ai-search-escape）。
+  useAiSearchEscape({
+    open,
+    planning,
+    hasTemporaryCollection: temporaryCollection !== null,
+    rootRef,
+    onClose: close,
+    onDiscardTemporary: discardTemporary,
+  });
+
+  if (!open) return null;
+
+  const showExample = !planning && !planSummary && !temporaryCollection;
+
   return (
-    <div className="dialog-backdrop" role="presentation">
+    <div className="dialog-backdrop" ref={rootRef} role="presentation">
       <DialogShell
         className="create-dialog ai-smart-collection-dialog"
         dialogId="ai-smart-collection-dialog"

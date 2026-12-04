@@ -30,7 +30,7 @@ async function createLibrary(page: Page) {
   await expect(page.locator(".navigation-pane")).toBeVisible({ timeout: 30_000 });
 }
 
-test("2.5.5: defaults are Vesper dark + Noto Sans SC, sidebar shows library ID, notice follows theme", async () => {
+test("2.5.5: defaults are Vesper dark + Noto Sans SC, sidebar shows library name, notice follows theme", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "super-255-defaults-"));
   const app = await launch(root);
   try {
@@ -51,12 +51,12 @@ test("2.5.5: defaults are Vesper dark + Noto Sans SC, sidebar shows library ID, 
     expect(tokens.canvas).toBe("#101010");
     expect(tokens.font).toContain("Noto Sans SC");
 
-    const libraryId = await page.evaluate(async () => {
-      const opened = await (window as unknown as { super: { library: { listOpen(): Promise<{ value?: Array<{ libraryId: string }> }> } } }).super.library.listOpen();
-      return opened.value?.[0]?.libraryId;
+    const library = await page.evaluate(async () => {
+      const opened = await (window as unknown as { super: { library: { listOpen(): Promise<{ value?: Array<{ libraryId: string; displayName: string }> }> } } }).super.library.listOpen();
+      return opened.value?.[0];
     });
-    expect(libraryId).toBeTruthy();
-    await expect(page.locator(".nav-section-title-action.is-identifier")).toHaveText(libraryId!);
+    expect(library?.libraryId).toBeTruthy();
+    await expect(page.locator(".nav-section-title-action.is-identifier")).toHaveText(library!.displayName);
 
     // 通知配色必须来自当前主题表面，而不是固定的信息蓝。
     const noticeColors = await page.evaluate(() => {
@@ -83,8 +83,8 @@ test("2.5.5: defaults are Vesper dark + Noto Sans SC, sidebar shows library ID, 
   }
 });
 
-test("2.5.5: resumed long-hidden window performs a bounded disk sync and reports completion", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "super-255-resume-"));
+test("2.5.7: resumed long-hidden window does not auto-refresh the workspace or leave an orphan sync status", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "super-257-resume-"));
   const app = await launch(root);
   try {
     const page = await app.firstWindow();
@@ -93,7 +93,8 @@ test("2.5.5: resumed long-hidden window performs a bounded disk sync and reports
     await createLibrary(page);
     await expect(page.locator(".workspace-canvas")).toBeVisible();
 
-    // 伪造“隐藏超过 60s 再恢复”：驱动 visibilitychange，不真正等待 60s。
+    // 伪造“隐藏超过 60s 再恢复”：2.5.7 起不应主动 refresh/reload，也不应留下
+    // “正在同步磁盘变化”孤儿状态行（磁盘变化由 watcher 静默对账）。
     await page.evaluate(() => {
       const realNow = Date.now;
       let fakeNow = realNow();
@@ -111,10 +112,10 @@ test("2.5.5: resumed long-hidden window performs a bounded disk sync and reports
       delete (document as unknown as { visibilityState?: DocumentVisibilityState }).visibilityState;
     });
 
-    const notice = page.locator(".workspace-notice-item").filter({ hasText: /磁盘内容已是最新状态|已同步/u });
-    await expect(notice).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator(".workspace-notice-item").filter({ hasText: "正在同步磁盘变化" })).toHaveCount(0, { timeout: 20_000 });
-    await page.screenshot({ path: "docs/qa/evidence/superlib-2.5.5/stage255-resume-complete.png" });
+    await page.waitForTimeout(1_500);
+    await expect(page.locator(".workspace-notice-item").filter({ hasText: "正在同步磁盘变化" })).toHaveCount(0);
+    await expect(page.locator(".workspace-notice-item").filter({ hasText: /磁盘内容已是最新状态|已同步/u })).toHaveCount(0);
+    await expect(page.locator(".workspace-canvas")).toBeVisible();
   } finally {
     await app.close();
   }

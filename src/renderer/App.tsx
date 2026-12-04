@@ -521,11 +521,6 @@ const IS_WINDOWS_PLATFORM =
 
 const SHORTCUT_PLATFORM: CommandPlatform = IS_MAC_PLATFORM ? "mac" : "windows";
 const NETWORK_LIBRARY_RELOAD_INTERVAL_MS = 750;
-/**
- * A restore after this hidden window makes the Worker replay queued watcher
- * changes, so the UI announces the pending check instead of staying silent.
- */
-const DISK_SYNC_RESUME_NOTICE_AFTER_MS = 60_000;
 
 type RendererWindow = Window & {
   super?: {
@@ -762,8 +757,6 @@ function AppInner() {
   /** Which flow owns the disk-sync status line, so a stale timer cannot clear
    *  another flow's progress entry. */
   const diskSyncProgressOwnerRef = useRef<"manual" | undefined>(undefined);
-  /** 2.5.5：窗口长时间隐藏后，主动执行一次可等待的磁盘对账，而不是只等 watcher 通知。 */
-  const refreshAssetsRef = useRef<(() => Promise<void>) | null>(null);
   uiStateRef.current = uiState;
   const busy = [
     "booting",
@@ -1143,13 +1136,15 @@ function AppInner() {
   // Separate epochs let count-only navigation preserve a pending sidebar load.
   const sidebarLoadGenerationRef = useRef(0);
   const libraryCountLoadGenerationRef = useRef(0);
-  const reloadCurrentContentRef = useRef<(options?: { awaitHydration?: boolean }) => Promise<void>>(
+  const reloadCurrentContentRef = useRef<(options?: { awaitHydration?: boolean; background?: boolean }) => Promise<void>>(
     async () => undefined,
   );
   const backgroundContentRefreshRef = useRef<{
     owner: MetadataSessionOwner;
     request: (assetIds?: readonly string[], options?: { reportError?: boolean }) => Promise<void> | undefined;
   } | null>(null);
+  /** 2.5.7：预览打开时推迟磁盘变化的后台对账，避免白屏刷新/退出全屏预览。 */
+  const previewDeferredRefreshRef = useRef(false);
   const loadAiContentForAssetRef = useRef<(assetId: string) => Promise<void>>(
     async () => undefined,
   );
@@ -3326,6 +3321,8 @@ function AppInner() {
         refreshSidebar?: boolean;
         /** Background leases include non-critical hydration; foreground stays fast. */
         awaitHydration?: boolean;
+        /** 2.5.7：磁盘后台对账不显示 canvas/loading 白屏，仅静默替换数据。 */
+        background?: boolean;
       },
     ) => {
       if (!api) return;
@@ -3356,7 +3353,7 @@ function AppInner() {
       let hydration: Promise<void> | undefined;
       let scopeTotalAvailable = false;
       let primaryCompleted = false;
-      setContentLoading(true);
+      if (!opts?.background) setContentLoading(true);
       setContentReadFailed(false);
       try {
       // The Worker is a single synchronous SQLite owner. Keep its only
@@ -3438,8 +3435,10 @@ function AppInner() {
       } finally {
         // Foreground ownership still controls the canvas/loading surface.
         if (isCurrent()) {
-          setContentLoading((current) => isCurrent() ? false : current);
-          setUiState((current) => isCurrent() && current === "loading" ? "ready" : current);
+          if (!opts?.background) {
+            setContentLoading((current) => isCurrent() ? false : current);
+            setUiState((current) => isCurrent() && current === "loading" ? "ready" : current);
+          }
         }
         // Even when a restored sort supersedes the first page, the initial
         // library sidebar must finish loading. New category refreshes and library
@@ -5843,7 +5842,7 @@ function AppInner() {
     return undefined;
   }
 
-  async function reloadCurrentContent(options?: { awaitHydration?: boolean }) {
+  async function reloadCurrentContent(options?: { awaitHydration?: boolean; background?: boolean }) {
     if (!library) return;
     if (activeSmartCollectionId) {
       const collection = smartCollections.find(
@@ -5865,6 +5864,7 @@ function AppInner() {
         trashMode: true,
         searchScope: { kind: "trash" },
         awaitHydration: options?.awaitHydration,
+        background: options?.background,
       });
       return;
     }
@@ -5878,6 +5878,7 @@ function AppInner() {
       discovery,
       searchScope: currentSearchScope(),
       awaitHydration: options?.awaitHydration,
+      background: options?.background,
     });
   }
 
@@ -7224,32 +7225,6 @@ function AppInner() {
     }
   }
 
-  // 2.5.5：窗口长时间隐藏后不再只挂一条等待 watcher 的“正在同步”
-  // 状态行（watcher replay 可能没有可观察的完成事件，状态行会常驻后静默消失）。
-  // 恢复可见时主动执行一次可等待的磁盘对账：进度条由 refreshAssets 的
-  // finally/错误分支收线，完成或失败都有明确结果。
-  useEffect(() => {
-    if (!library) return;
-    let hiddenAt: number | undefined;
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-        return;
-      }
-      if (hiddenAt === undefined) return;
-      const hiddenForMs = Date.now() - hiddenAt;
-      hiddenAt = undefined;
-      if (hiddenForMs < DISK_SYNC_RESUME_NOTICE_AFTER_MS) return;
-      // 手动刷新/同步已在进行时不叠加第二个扫描。
-      if (diskSyncProgressOwnerRef.current !== undefined) return;
-      void refreshAssetsRef.current?.();
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [library]);
-
   async function refreshAssets() {
     if (!api || !library) return;
     // Announce the manual scan immediately: the Worker may take seconds, and a
@@ -7276,8 +7251,6 @@ function AppInner() {
       setUiState("ready");
     }
   }
-
-  refreshAssetsRef.current = refreshAssets;
 
   async function importFolderAsLinked() {
     if (!api || !library) return;
@@ -8520,13 +8493,19 @@ function AppInner() {
     // A long read must not accumulate another full query every debounce period.
     const reconciliation = createCoalescedRefresh(async () => {
       if (disposed || !metadataController.isCurrent(owner)) return;
+      // 2.5.7：磁盘变化（含 watcher replay）不得在查看器打开/恢复时刷新工作区，
+      // 否则会白屏重绘并打断全屏预览；延迟到预览关闭后再静默对账。
+      if (previewAssetRef.current || previewRestoringRef.current) {
+        previewDeferredRefreshRef.current = true;
+        return;
+      }
       const event = pendingAssetEvent;
       const notification = pendingNotificationCandidate;
       const aiAssetIds = new Set(pendingAiAssetIds);
       pendingAssetEvent = undefined;
       pendingNotificationCandidate = undefined;
       pendingAiAssetIds.clear();
-      const read = reloadCurrentContentRef.current({ awaitHydration: true });
+      const read = reloadCurrentContentRef.current({ awaitHydration: true, background: true });
       const generation = contentLoadGenerationRef.current;
       const isCurrent = () => !disposed && metadataController.isCurrent(owner)
         && generation === contentLoadGenerationRef.current;
@@ -8682,6 +8661,15 @@ function AppInner() {
       unsubscribeLibraryChanged();
     };
   }, [api, backgroundLibraryId, metadataController, metadataSession, refreshOperationHistory, setProgress]);
+
+  // 2.5.7：查看器关闭后补跑预览期间被推迟的磁盘变化对账（静默，不改变当前页面）。
+  useEffect(() => {
+    if (previewAsset || previewRestoring) return;
+    if (!previewDeferredRefreshRef.current) return;
+    previewDeferredRefreshRef.current = false;
+    const background = backgroundContentRefreshRef.current;
+    if (background) void background.request(undefined, { reportError: false });
+  }, [previewAsset, previewRestoring]);
 
   useEffect(() => {
     if (!api) return;

@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
+import { computeDefaultMainWindowBounds } from "../../src/main/window-default-bounds";
+
 import {
   _electron as electron,
   expect,
@@ -195,12 +197,14 @@ test("restores the last window placement and honors the opt-out", async () => {
     window = await application.firstWindow();
     const defaultPlacement = await readWindowState(application);
     const workArea = await application.evaluate(
-      ({ screen }) => screen.getPrimaryDisplay().workAreaSize,
+      ({ screen }) => screen.getPrimaryDisplay().workArea,
     );
+    // 2.5.7：默认尺寸按主显示器工作区自适应（约 92% 宽 × 90% 高）。
+    const expectedDefault = computeDefaultMainWindowBounds(workArea);
     expect(defaultPlacement.maximized).toBe(false);
     expect(defaultPlacement.fullscreen).toBe(false);
-    expect(defaultPlacement.bounds.width).toBe(Math.min(1440, workArea.width));
-    expect(defaultPlacement.bounds.height).toBe(Math.min(900, workArea.height));
+    expect(defaultPlacement.bounds.width).toBe(expectedDefault.width);
+    expect(defaultPlacement.bounds.height).toBe(expectedDefault.height);
     expect(await preferences(window)).toEqual({ rememberWindowState: false });
   } finally {
     if (application !== undefined) await forceClose(application);

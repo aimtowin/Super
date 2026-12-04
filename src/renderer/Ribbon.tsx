@@ -9,6 +9,9 @@ import {
 
 import appIcon from "../../assets/icons/app.png";
 import type { SuperShellApi } from "../shared/external-url";
+// 2.5.7：紧凑布局（默认窗口下三个页签命令带完整可见）。必须在 styles.css 之后生效，
+// 文件内部用 `.app-shell` 前缀提高特异性，不受 CSS 注入顺序影响。
+import "./ribbon-257.css";
 import {
   APP_SETTINGS_CATEGORIES,
   type AppSettingsCategoryId,
@@ -331,7 +334,7 @@ function HomePanel(props: RibbonHomePanelProps): ReactNode {
   return (
     <>
       {!props.libraryOpen ? (
-        <RibbonGroup label={t("ribbon.groupStart")}>
+        <RibbonGroup className="ribbon-group-start" label={t("ribbon.groupStart")}>
           <RibbonBigButton
             accent
             disabled={props.busy}
@@ -829,6 +832,7 @@ export function Ribbon({ chrome, home, library, window: windowPanel }: RibbonPro
   return (
     <div
       className={`ribbon-shell${chrome.collapsed ? " is-collapsed" : ""}`}
+      data-library-open={chrome.libraryOpen ? "true" : "false"}
       data-ribbon-collapsed={chrome.collapsed ? "true" : "false"}
       ref={ribbonRef}
     >

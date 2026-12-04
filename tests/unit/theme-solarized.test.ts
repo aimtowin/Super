@@ -16,15 +16,24 @@ import {
 } from '../../src/renderer/theme/theme-profiles';
 
 /**
- * 2.5.5 regression: Solarized dark used to derive its surfaces from the
- * generic seed factory, which tinted the interactive layers with the blue
- * accent. The result was a saturated "ghost blue" selection (#084058 family)
- * that washed the whole workspace blue instead of the classic Solarized
- * deep-teal + warm-gray look.
+ * 2.5.7 regression: Solarized (日光) dark after two failed attempts.
  *
- * Solarized dark is now authored from the classic Solarized ramp; these tests
- * lock the ramp, the no-blue-cast constraint and the fact that the other 12
- * presets are still seed-derived and untouched.
+ * 2.5.4 tinted the interactive layers with the blue accent (#084058 family) —
+ * the "ghost blue" selection bug. 2.5.5 restored the classic base03/base02 ramp
+ * (#002B36 canvas / #073642 pane), but that chromatic deep teal still washed
+ * the entire workspace cyan-blue, which the user rejected: "classic Solarized
+ * is teal" is not a valid reason to keep a chromatic surface mass.
+ *
+ * 2.5.7 keeps the preset's identity in its *accent family* (Solarized blue
+ * #268BD2) and its cream-derived warm ink, while the surface ladder becomes
+ * warm-neutral charcoal. These tests lock:
+ *   · canvas in the neutral charcoal band, chroma <= 4;
+ *   · every surface/border token low-chroma and warm/neutral (r >= g >= b), so
+ *     no cyan, blue or purple large surface can be composed from them;
+ *   · Solarized blue still present and identifiable for emphasis;
+ *   · readable warm-gray ink;
+ *   · light Solarized (cream paper) and the other 12 presets unchanged;
+ *   · 13 presets x 45 tokens and the strict v3 schema intact.
  */
 
 const SOLARIZED_DARK = THEME_PROFILE_PRESETS.solarized.tokens.dark;
@@ -32,6 +41,7 @@ const SOLARIZED_LIGHT = THEME_PROFILE_PRESETS.solarized.tokens.light;
 const SOLARIZED_SEED = THEME_PROFILE_SEEDS.solarized;
 
 const SURFACE_TOKENS = [
+  '--ui-surface-canvas',
   '--ui-surface-pane',
   '--ui-surface-raised',
   '--ui-surface-raised-subtle',
@@ -47,6 +57,16 @@ const BORDER_TOKENS = [
   '--ui-border-subtle',
   '--ui-border-control',
 ] as const;
+
+const INK_TOKENS = [
+  '--ui-content-primary',
+  '--ui-content-secondary',
+  '--ui-content-tertiary',
+  '--ui-content-disabled',
+] as const;
+
+/** Surface chroma ceiling: everything stays a low-chroma charcoal gray. */
+const MAX_SURFACE_CHROMA = 8;
 
 function rgbOf(hex: string): { r: number; g: number; b: number } {
   const value = hex.slice(1, 7).toLowerCase();
@@ -68,7 +88,13 @@ function blueCastOf(hex: string): number {
   return b - g;
 }
 
-/** HSV hue in degrees (0..360); Solarized teal sits around 192°. */
+/** Green cast: how far green runs ahead of red (cyan/teal direction). */
+function greenCastOf(hex: string): number {
+  const { r, g } = rgbOf(hex);
+  return g - r;
+}
+
+/** HSV hue in degrees (0..360). */
 function hueOf(hex: string): number {
   const { r, g, b } = rgbOf(hex);
   const max = Math.max(r, g, b);
@@ -82,67 +108,117 @@ function hueOf(hex: string): number {
   return hue * 60;
 }
 
-function hueDistance(first: string, second: string): number {
-  const raw = Math.abs(hueOf(first) - hueOf(second)) % 360;
-  return raw > 180 ? 360 - raw : raw;
-}
-
-/** Snap a Solarized token to the classic ramp for readable assertions. */
+/** Snap a token to its value for readable assertions. */
 function token(name: keyof typeof SOLARIZED_DARK): string {
   const value = SOLARIZED_DARK[name];
   if (value === undefined) throw new Error(`missing token ${name}`);
   return value;
 }
 
-describe('Solarized dark classic ramp (2.5.5)', () => {
-  it('uses the classic base03 canvas, warm-gray ink and Solarized blue accent', () => {
-    // base03 background, base1/base0/base00 ink ramp.
-    expect(token('--ui-surface-canvas')).toBe('#002b36');
-    expect(token('--ui-content-primary')).toBe('#93a1a1');
-    expect(token('--ui-content-secondary')).toBe('#839496');
-    expect(token('--ui-content-tertiary')).toBe('#657b83');
-    // The accent stays Solarized blue (emphasis / hover / focus / buttons).
-    expect(token('--ui-action-accent')).toBe('#268bd2');
-    expect(token('--ui-action-accent-hover')).toBe('#4da0da');
-    expect(token('--ui-action-accent-pressed')).toBe('#1f72ac');
-    // Warm-gray ink must stay low-chroma instead of a cream-white wash.
-    expect(chromaOf(token('--ui-content-primary'))).toBeLessThanOrEqual(24);
-    // Text on the accent button stays readable.
-    expect(
-      contrastRatio(token('--ui-content-on-accent'), token('--ui-action-accent')),
-    ).toBeGreaterThanOrEqual(4.5);
-    // The seed the appearance UI shows corresponds to the effective tokens.
-    expect(token('--ui-surface-canvas')).toBe(SOLARIZED_SEED.dark.background.toLowerCase());
-    expect(token('--ui-content-primary')).toBe(SOLARIZED_SEED.dark.foreground.toLowerCase());
-    expect(token('--ui-action-accent')).toBe(SOLARIZED_SEED.dark.accent.toLowerCase());
+describe('Solarized dark neutral charcoal (2.5.7)', () => {
+  it('uses a neutral charcoal canvas instead of the classic teal base03', () => {
+    const canvas = token('--ui-surface-canvas');
+    const { r, g, b } = rgbOf(canvas);
+    // The user-approved band is #1b1b1b–#202020: accept a channel window
+    // around it (0x18–0x24) as long as the colour stays near-neutral.
+    for (const [channel, value] of [['r', r], ['g', g], ['b', b]] as const) {
+      expect(value, `canvas ${channel} ${canvas}`).toBeGreaterThanOrEqual(0x18);
+      expect(value, `canvas ${channel} ${canvas}`).toBeLessThanOrEqual(0x24);
+    }
+    expect(chromaOf(canvas), `canvas chroma ${canvas}`).toBeLessThanOrEqual(4);
+    // No teal canvas: red is never behind the other channels.
+    expect(greenCastOf(canvas), `canvas green cast ${canvas}`).toBeLessThanOrEqual(0);
+    expect(blueCastOf(canvas), `canvas blue cast ${canvas}`).toBeLessThanOrEqual(0);
+    // The old classic-ramp surface values must be gone from the dark variant.
+    expect(canvas).not.toBe('#002b36');
+    expect(token('--ui-surface-pane')).not.toBe('#073642');
   });
 
-  it('keeps the dark surface ladder a neutral deep-teal ramp (no ghost blue)', () => {
-    const canvas = token('--ui-surface-canvas');
-    const maxSurfaceChroma = chromaOf(canvas) + 8;
-
+  it('keeps every dark surface and border a warm/neutral low-chroma gray', () => {
     for (const name of [...SURFACE_TOKENS, ...BORDER_TOKENS]) {
       const value = token(name);
-      // No blue-violet hue: everything stays on the teal ramp around base03.
-      expect(hueOf(value), `${name} hue ${value}`).toBeGreaterThanOrEqual(180);
-      expect(hueOf(value), `${name} hue ${value}`).toBeLessThanOrEqual(205);
-      // Surfaces never add chroma beyond the canvas ramp (the old accent-tinted
-      // selection was 80 units of chroma against the canvas' 54).
+      // Low chroma: no saturated teal/blue/purple blocks anywhere. The old
+      // accent-tinted selection was 80 units of chroma, the 2.5.5 teal ladder
+      // was ~40; the neutral charcoal ladder stays under 10.
       expect(chromaOf(value), `${name} chroma ${value}`).toBeLessThanOrEqual(
-        maxSurfaceChroma,
+        MAX_SURFACE_CHROMA,
       );
-      // Blue must not dominate green: a teal surface, not a blue one.
-      expect(blueCastOf(value), `${name} blue cast ${value}`).toBeLessThanOrEqual(16);
+      // Warm/neutral ordering r >= g >= b: the blue channel can never be the
+      // dominant one, so a cyan/blue/purple cast is impossible by construction.
+      const { r, g, b } = rgbOf(value);
+      expect(r, `${name} r>=g ${value}`).toBeGreaterThanOrEqual(g);
+      expect(g, `${name} g>=b ${value}`).toBeGreaterThanOrEqual(b);
+      expect(blueCastOf(value), `${name} blue cast ${value}`).toBeLessThanOrEqual(0);
+      expect(greenCastOf(value), `${name} green cast ${value}`).toBeLessThanOrEqual(0);
+      // Preserve the subtle Solarized-link hue: still in the warm half of the
+      // wheel rather than a cold blue-violet.
+      if (chromaOf(value) > 2) {
+        expect(hueOf(value), `${name} hue ${value}`).toBeLessThanOrEqual(90);
+      }
     }
 
-    // The selection is the old offender (accent-tinted #084058): it has to stay
-    // on the canvas hue and read as a separate step above `raised`.
+    // The old offender, the teal selection block, is replaced by a charcoal
+    // step that still reads as a separate layer above raised.
     const selected = token('--ui-surface-selected');
-    expect(hueDistance(selected, canvas), `selected ${selected}`).toBeLessThanOrEqual(3);
+    expect(chromaOf(selected), `selected chroma ${selected}`).toBeLessThanOrEqual(6);
     expect(
       contrastRatio(selected, token('--ui-surface-raised')),
       'selected vs raised',
     ).toBeGreaterThanOrEqual(1.1);
+  });
+
+  it('keeps the Solarized blue accent family so the preset stays recognisable', () => {
+    const accent = token('--ui-action-accent');
+    // The classic Solarized blue is the identity colour of the preset.
+    expect(accent).toBe('#268bd2');
+    expect(accent).toBe(SOLARIZED_SEED.dark.accent.toLowerCase());
+    expect(hueOf(accent), `accent hue ${accent}`).toBeGreaterThanOrEqual(195);
+    expect(hueOf(accent), `accent hue ${accent}`).toBeLessThanOrEqual(215);
+    expect(chromaOf(accent), `accent chroma ${accent}`).toBeGreaterThanOrEqual(120);
+
+    // Hover/pressed/content/focus stay in the same Solarized blue family.
+    for (const name of [
+      '--ui-action-accent-hover',
+      '--ui-action-accent-pressed',
+      '--ui-content-accent',
+      '--ui-border-focus',
+      '--ui-border-selection',
+    ] as const) {
+      const value = token(name);
+      expect(hueOf(value), `${name} hue ${value}`).toBeGreaterThanOrEqual(190);
+      expect(hueOf(value), `${name} hue ${value}`).toBeLessThanOrEqual(220);
+    }
+
+    // Emphasis text remains readable on the charcoal canvas.
+    expect(
+      contrastRatio(token('--ui-content-accent'), token('--ui-surface-canvas')),
+      'accent content vs canvas',
+    ).toBeGreaterThanOrEqual(4.5);
+    // Text on the accent button stays readable.
+    expect(
+      contrastRatio(token('--ui-content-on-accent'), accent),
+      'on-accent',
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps a readable warm-gray ink ladder on the charcoal canvas', () => {
+    const canvas = token('--ui-surface-canvas');
+    expect(token('--ui-content-primary')).toBe('#d6d2c6');
+    expect(token('--ui-content-primary')).toBe(SOLARIZED_SEED.dark.foreground.toLowerCase());
+
+    for (const name of INK_TOKENS) {
+      const value = token(name);
+      const { r, g, b } = rgbOf(value);
+      // Warm-gray / neutral ink, never cyan-tinted text.
+      expect(r, `${name} r>=g ${value}`).toBeGreaterThanOrEqual(g);
+      expect(g, `${name} g>=b ${value}`).toBeGreaterThanOrEqual(b);
+      expect(chromaOf(value), `${name} chroma ${value}`).toBeLessThanOrEqual(24);
+      expect(blueCastOf(value), `${name} blue cast ${value}`).toBeLessThanOrEqual(0);
+    }
+
+    expect(contrastRatio(token('--ui-content-primary'), canvas)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(token('--ui-content-secondary'), canvas)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(token('--ui-content-tertiary'), canvas)).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps every dark surface step visible against the canvas', () => {

@@ -825,80 +825,90 @@ const softDark = tokens({
 });
 
 /**
- * Classic Solarized ramp (Ethan Schoonover). Solarized dark is the one tone
- * variant that is *not* seed-derived:
+ * Solarized (日光) dark, 2.5.7 authoring. Solarized dark is the one tone
+ * variant that is *not* seed-derived.
  *
- * base03 (#002B36) is a strongly chromatic deep cyan, and the generic factory
- * tints every interactive surface with the blue accent (`mix(canvas, accent)`),
- * which produced the saturated "ghost blue" selection/hover family
- * (#084058 …) reported in 2.5.4. Solarized's own contrast model is a neutral
- * deep-cyan ladder anchored on base03/base02/base01 with warm-gray ink, so the
- * dark variant is authored explicitly from the official palette:
+ * History: the generic seed factory tinted every interactive surface with the
+ * blue accent (saturated #084058 selection family) — the 2.5.4 "ghost blue"
+ * bug. 2.5.5 replaced it with the classic base03/base02 ramp (#002B36 /
+ * #073642), but the classic deep-teal canvas itself still read as a cyan-blue
+ * wash across the whole workspace, which the user explicitly rejected in
+ * 2.5.7: "classic Solarized is teal" is no longer an accepted reason to keep a
+ * chromatic canvas.
  *
- *   base03 #002B36 canvas · base02 #073642 pane · base01 #586E75 border step
- *   base00 #657B83 tertiary · base0 #839496 secondary · base1 #93A1A1 primary
- *   blue   #268BD2 accent (kept: emphasis/hover/focus stay Solarized blue)
+ * 2.5.7 therefore keeps Solarized's *identity colours* while removing the
+ * chromatic surface mass:
  *
- * Surfaces only mix base03/base02/base01, never the accent, and both the ink
- * and the interactive states stay below a perceptible blue-cast threshold.
- * The light variant remains seed-derived (cream base3 paper look).
+ *   · surfaces: warm-neutral charcoal ladder (#1B1B19 canvas → #47453F
+ *     control). Every surface/border token stays at chroma <= 8 with the blue
+ *     channel at or below green, i.e. no cyan/blue/purple large area can be
+ *     built from them.
+ *   · ink: Solarized base2/base3 cream dimmed to a warm gray (#D6D2C6 primary
+ *     → #7F7A6E tertiary) so the Solarized paper feel survives in the text.
+ *   · accents: Solarized blue family unchanged — action #268BD2, hover
+ *     #4DA0DA, pressed #1F72AC, focus #51A2DB — so the preset is still
+ *     recognisably Solarized wherever UI needs emphasis.
+ *
+ * The light variant keeps the classic cream base3 paper look and remains
+ * seed-derived; every other preset is untouched.
  */
 const solarizedDark = tokens({
-  canvas: '#002b36',
-  pane: '#073642',
-  // base02 lifted toward base01 — a neutral deep-cyan ladder, not accent tint.
-  raised: '#143f4a',
-  raisedSubtle: '#1f4751',
-  overlay: '#1a434e',
+  canvas: '#1b1b19',
+  pane: '#20201e',
+  // Warm-neutral charcoal ladder: each step only lightens the seed-neutral
+  // base, never mixes the accent into a surface.
+  raised: '#262624',
+  raisedSubtle: '#2b2b28',
+  overlay: '#242422',
   scrim: '#000000a6',
-  hover: '#103741',
-  pressed: '#1c404a',
-  // Selection stays a calm teal step above raised (was the accent-tinted
-  // #084058 before): no high-chroma blue block anywhere in the workspace.
-  selected: '#264b55',
-  disabled: '#09323c',
-  primary: '#93a1a1',
-  secondary: '#839496',
-  tertiary: '#657b83',
-  contentDisabled: '#425f68',
-  inverse: '#002b36',
+  hover: '#252523',
+  pressed: '#2a2a27',
+  // Selection is a low-chroma warm-gray step above raised (was the accent
+  // tinted #084058, then the teal #264B55): no teal/blue selection block.
+  selected: '#33322e',
+  disabled: '#1f1f1d',
+  primary: '#d6d2c6',
+  secondary: '#a9a496',
+  tertiary: '#7f7a6e',
+  contentDisabled: '#5d594f',
+  inverse: '#1b1b19',
   onAccent: '#000000',
-  accent: '#3895d6',
-  divider: '#254750',
-  subtle: '#153b45',
-  control: '#33525b',
+  accent: '#5aa7e8',
+  divider: '#35332e',
+  subtle: '#262521',
+  control: '#47453f',
   focus: '#51a2db',
-  selection: '#207dbb',
-  dangerBorder: '#f36d6d',
+  selection: '#3f7fb0',
+  dangerBorder: '#e06c5a',
   action: '#268bd2',
   actionHover: '#4da0da',
   actionPressed: '#1f72ac',
   actionSoft: '#268bd233',
-  actionHoverSurface: '#103741',
-  actionPressedSurface: '#1c404a',
-  actionSelected: '#264b55',
-  actionDisabled: '#38525a',
-  actionDanger: '#f36d6d',
-  dangerHover: '#cf5d5d',
-  info: '#669ef8',
-  infoSurface: '#14425d',
-  infoContent: '#b3cffc',
-  success: '#53d281',
-  successSurface: '#114c45',
-  successContent: '#a9e9c0',
-  warning: '#f7b341',
-  warningSurface: '#314638',
-  warningContent: '#fbd9a0',
-  danger: '#f36d6d',
-  dangerSurface: '#313841',
-  dangerContent: '#f9b6b6',
+  actionHoverSurface: '#252523',
+  actionPressedSurface: '#2a2a27',
+  actionSelected: '#33322e',
+  actionDisabled: '#4a473f',
+  actionDanger: '#e06c5a',
+  dangerHover: '#c45a4a',
+  info: '#5aa7e8',
+  infoSurface: '#1f2830',
+  infoContent: '#c2d8ee',
+  success: '#9bbb3c',
+  successSurface: '#202818',
+  successContent: '#d3e4b0',
+  warning: '#d9a83c',
+  warningSurface: '#2d281a',
+  warningContent: '#f0d9a8',
+  danger: '#e06c5a',
+  dangerSurface: '#2f2020',
+  dangerContent: '#f0c0c0',
 });
 
 /**
  * Seeds for the expanded presets. Every variant is generated by the shared
  * `themeTokensFromSeed` factory (a preset is exactly three colours), with one
- * documented exception: Solarized dark is hand-authored above from the classic
- * Solarized ramp, so its seed only drives the appearance-UI preview dots. The
+ * documented exception: Solarized dark is hand-authored above (2.5.7 neutral
+ * charcoal), so its seed only drives the appearance-UI preview dots. The
  * three legacy presets keep hand-authored palettes (their tokens must not
  * change for existing users) but still publish a seed so the appearance UI can
  * render the same three-colour preview dots.
@@ -936,10 +946,11 @@ const neonNightfallSeed: ThemeProfileSeedSet = {
   light: { background: '#E6E7ED', foreground: '#343B58', accent: '#2E7DE9' },
 };
 const solarizedSeed: ThemeProfileSeedSet = {
-  // Dark ink is classic base1 (warm gray #93A1A1), not base2 cream: the cream
-  // seed made the dark variant read as a washed-out light theme. The dark
-  // token map itself is hand-authored above (surfaces must not be accent-tinted).
-  dark: { background: '#002B36', foreground: '#93A1A1', accent: '#268BD2' },
+  // 2.5.7: the dark seed mirrors the effective hand-authored tokens (neutral
+  // charcoal canvas, warm cream-gray primary ink, classic Solarized blue
+  // accent) so the appearance-UI seed dots are not a misleading teal swatch.
+  // The dark token map itself is hand-authored above.
+  dark: { background: '#1B1B19', foreground: '#D6D2C6', accent: '#268BD2' },
   light: { background: '#FDF6E3', foreground: '#586E75', accent: '#268BD2' },
 };
 const vesperSeed: ThemeProfileSeedSet = {
@@ -963,7 +974,7 @@ const oneDarkProDark = themeTokensFromSeed(oneDarkProSeed.dark, 'dark');
 const oneDarkProLight = themeTokensFromSeed(oneDarkProSeed.light, 'light');
 const neonNightfallDark = themeTokensFromSeed(neonNightfallSeed.dark, 'dark');
 const neonNightfallLight = themeTokensFromSeed(neonNightfallSeed.light, 'light');
-// Solarized dark is hand-authored above (classic ramp, no accent-tinted
+// Solarized dark is hand-authored above (2.5.7 neutral charcoal, no tinted
 // surfaces); the light (cream paper) variant stays seed-derived.
 const solarizedLight = themeTokensFromSeed(solarizedSeed.light, 'light');
 const vesperDark = themeTokensFromSeed(vesperSeed.dark, 'dark');

@@ -92,6 +92,12 @@ import {
   registerWindowControls,
 } from "./window-controls";
 import { WindowStateStore } from "./window-state";
+import {
+  computeDefaultMainWindowBounds,
+  MIN_MAIN_WINDOW_HEIGHT,
+  MIN_MAIN_WINDOW_WIDTH,
+  parseWorkAreaOverride,
+} from "./window-default-bounds";
 import type { WindowStateRequest } from "../shared/window-state";
 import { windowStateRequestSchema } from "../shared/window-state";
 import {
@@ -1454,11 +1460,16 @@ function attachRendererDiagnostics(window: BrowserWindow): void {
 }
 
 async function createMainWindow(): Promise<void> {
-  const defaultWidth = 1440;
-  const defaultHeight = 900;
+  // 2.5.7：默认窗口尺寸按主显示器工作区自适应（约 92% 宽 × 90% 高），
+  // 居中且绝不越界；用户已保存的 bounds 仍优先（见下方 restoredPlacement）。
+  // SUPER_WINDOW_WORK_AREA=1440x900 仅用于开发/隔离 E2E 复现不同工作区。
+  const primaryWorkArea = screen.getPrimaryDisplay().workArea;
+  const workArea =
+    parseWorkAreaOverride(process.env.SUPER_WINDOW_WORK_AREA) ?? primaryWorkArea;
+  const defaultBounds = computeDefaultMainWindowBounds(workArea);
   const isolatedPlacement = resolveE2eIsolatedPlacement({
-    width: defaultWidth,
-    height: defaultHeight,
+    width: defaultBounds.width,
+    height: defaultBounds.height,
   });
   const restoredPlacement = isolatedPlacement === undefined
     ? windowStateStore?.readPlacement(screen.getAllDisplays().map((display) => ({
@@ -1468,7 +1479,9 @@ async function createMainWindow(): Promise<void> {
         height: display.workArea.height,
       })))
     : undefined;
-  const initialBounds = isolatedPlacement ?? restoredPlacement?.bounds;
+  const initialBounds = isolatedPlacement ?? restoredPlacement?.bounds ?? defaultBounds;
+  const windowMinWidth = Math.min(MIN_MAIN_WINDOW_WIDTH, workArea.width);
+  const windowMinHeight = Math.min(MIN_MAIN_WINDOW_HEIGHT, workArea.height);
   const restoreMaximized = isolatedPlacement === undefined
     && restoredPlacement?.maximized === true;
   const restoreFullscreen = isolatedPlacement === undefined
@@ -1482,11 +1495,12 @@ async function createMainWindow(): Promise<void> {
   }
 
   const window = new BrowserWindow({
-    width: initialBounds?.width ?? defaultWidth,
-    height: initialBounds?.height ?? defaultHeight,
-    ...(initialBounds ? { x: initialBounds.x, y: initialBounds.y } : {}),
-    minWidth: 1040,
-    minHeight: 680,
+    width: initialBounds.width,
+    height: initialBounds.height,
+    x: initialBounds.x,
+    y: initialBounds.y,
+    minWidth: windowMinWidth,
+    minHeight: windowMinHeight,
     show: false,
     backgroundColor: "#111417",
     ...(devIcon ? { icon: devIcon } : {}),

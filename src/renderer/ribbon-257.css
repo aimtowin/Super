@@ -1,0 +1,185 @@
+/* ===========================================================================
+   Super Lib 2.5.7：Ribbon 紧凑布局（默认窗口下三个页签命令带完整可见）
+   ---------------------------------------------------------------------------
+   背景：2.5.4 将 Ribbon 整体放大后，「常用」命令带在默认窗口（主显示器工作区
+   92% 宽）下必然横向溢出：1440×900 工作区 → 窗口 1325，实测内容 2157px；
+   1920×1080 工作区 → 窗口 1766，仍需 2157px。本文件在**不整体回退放大**的
+   前提下，按窗口宽度启用紧凑度量，并让「编辑与选择」组在紧凑态图标化
+   （保留全部 7 个命令、tooltip 与无障碍名称）。
+
+   选择器统一加 `.app-shell` 前缀：styles.css 在 main.tsx 里后于 App/Ribbon
+   模块注入，提高一级特异性可保证本文件与注入顺序无关。
+   =========================================================================== */
+
+@media (max-width: 2120px) {
+  /* ---- 高度与品牌区：略收紧，但仍保持 2.5.4 放大后的整体观感 ---- */
+  .app-shell .ribbon-shell {
+    --ribbon-tier1-height: 46px;
+    --ribbon-tier2-height: 84px;
+    --ribbon-collapsed-height: 44px;
+    --ribbon-brand-width: 96px;
+  }
+
+  .app-shell .ribbon-tier2-scroll {
+    padding-left: 100px;
+  }
+
+  .app-shell .ribbon-tier2-aside {
+    width: 54px;
+  }
+
+  .app-shell .ribbon-library-square {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+  }
+
+  .app-shell .ribbon-library-initial {
+    font-size: calc(16px * var(--app-font-scale));
+  }
+
+  /* ---- 分组与命令按钮：收紧间距与字号，不隐藏任何命令 ---- */
+  .app-shell .ribbon-group {
+    padding: 5px 8px;
+  }
+
+  .app-shell .ribbon-group:first-child {
+    padding-left: 3px;
+  }
+
+  .app-shell .ribbon-group-body {
+    min-height: 50px;
+    gap: 3px;
+  }
+
+  .app-shell .ribbon-group-label {
+    font-size: calc(9px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-big-btn {
+    height: 46px;
+    min-width: 52px;
+    gap: 3px;
+    padding: 4px 6px 3px;
+    font-size: calc(11.6px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-big-btn .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .app-shell .ribbon-mini-btn {
+    height: 23px;
+    gap: 4px;
+    padding: 0 5.5px;
+    font-size: calc(11.4px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-mini-btn .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* 快捷键角标属于辅助信息：紧凑态让位给命令本身（tooltip 仍显示完整文案）。 */
+  .app-shell .ribbon-kbd {
+    display: none;
+  }
+
+  /* 计数属于非关键信息：紧凑态隐藏，避免挤压命令带（2.5.1 断点策略的延伸）。 */
+  .app-shell .ribbon-count {
+    display: none;
+  }
+
+  /* ---- 视图导航：收窄内边距与字号，保留图标 + 文案 ---- */
+  .app-shell .ribbon-scope-tab {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: calc(11.4px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-scope-tab .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .app-shell .ribbon-scope-dock {
+    gap: 2px;
+  }
+
+  /* ---- 「编辑与选择」：紧凑态图标化（分组收缩） ----
+     7 个命令（撤销/重做/复制/粘贴/全选/反选/清除选择）全部保留，
+     文字标签只做视觉隐藏（仍留在无障碍树里），悬停提示给出完整名称。 */
+  .app-shell .ribbon-group-edit .ribbon-stack {
+    /* styles.css 的三列 9em 固定列宽在图标化后必须让位，否则组宽不变。 */
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .app-shell .ribbon-group-edit .ribbon-mini-btn {
+    width: auto;
+    min-width: 26px;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .app-shell .ribbon-group-edit .ribbon-mini-btn > span:not(.ribbon-state-pip) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---- 无库时的「开始使用」组：紧凑态交给资源库索引/品牌空页承担 ----
+     两个页面已提供同样的创建/打开/导入入口，避免首启默认窗口下命令带溢出。 */
+  .app-shell .ribbon-shell[data-library-open="false"] .ribbon-group-start {
+    display: none;
+  }
+}
+
+/* ≤1500px：进一步压缩，保证 1440 工作区默认窗口（1325）也完整可见。 */
+@media (max-width: 1500px) {
+  .app-shell .ribbon-tier2-scroll {
+    padding-left: 94px;
+  }
+
+  .app-shell .ribbon-tier2-aside {
+    width: 48px;
+  }
+
+  .app-shell .ribbon-group {
+    padding: 5px 6px;
+  }
+
+  .app-shell .ribbon-group-body {
+    gap: 2px;
+  }
+
+  .app-shell .ribbon-big-btn {
+    min-width: 46px;
+    padding: 4px 5px 3px;
+    font-size: calc(10.8px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-mini-btn {
+    gap: 3px;
+    padding: 0 4.5px;
+    font-size: calc(10.8px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-scope-tab {
+    gap: 3px;
+    padding: 0 6px;
+    font-size: calc(10.8px * var(--app-font-scale));
+  }
+
+  .app-shell .ribbon-library-square {
+    width: 36px;
+    height: 36px;
+  }
+}
