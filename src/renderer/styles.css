@@ -14266,6 +14266,7 @@ select.ai-config-input.ai-config-languages {
 .ribbon-app-btn {
   position: relative;
   display: flex;
+  -webkit-app-region: no-drag;
   width: 96px;
   height: 96px;
   align-items: center;
@@ -14295,9 +14296,10 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-shell.is-collapsed .ribbon-app-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
+  /* 2.5.8：收起后仍保留足够点击面积，避免小图标难以命中。 */
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
 }
 
 .ribbon-app-btn::after {
@@ -15150,10 +15152,16 @@ select.ai-config-input.ai-config-languages {
 }
 
 .ribbon-brand-popover {
+  top: calc(var(--ribbon-tier1-height) + var(--ribbon-tier2-height) + 6px);
   left: 10px;
   min-width: 268px;
   transform-origin: top left;
   animation: ribbon-menu-expand 0.2s var(--ribbon-ease);
+}
+
+/* 2.5.8：收起后品牌菜单锚定在收起高度下方，不再受 48px 品牌区裁切/堆叠影响。 */
+.ribbon-shell.is-collapsed .ribbon-brand-popover {
+  top: calc(var(--ribbon-collapsed-height) + 6px);
 }
 
 @keyframes ribbon-menu-expand {

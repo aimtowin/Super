@@ -719,6 +719,9 @@ export function Ribbon({ chrome, home, library, window: windowPanel }: RibbonPro
   const tabsRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef(new Map<RibbonTabId, HTMLButtonElement>());
   const [canScroll, setCanScroll] = useState(false);
+  // 2.5.9：收起态点击可能被 Windows 窗口拖动区域/失焦首击吞掉；pointerdown 先开菜单，
+  // 随后的 click 不再二次切换（键盘 Enter/Space 仍走 click）。
+  const brandPointerToggleRef = useRef(false);
   const [scrollbarActive, setScrollbarActive] = useState(false);
   const scrollbarTimerRef = useRef<number | null>(null);
   const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number } | null>(null);
@@ -843,13 +846,26 @@ export function Ribbon({ chrome, home, library, window: windowPanel }: RibbonPro
           aria-label={t("ribbon.brandMenu")}
           className={`ribbon-app-btn${openPopover === "brand" ? " is-open" : ""}`}
           data-hover-tip={t("ribbon.brandMenu")}
-          onClick={() => togglePopover("brand")}
+          onClick={() => {
+            if (brandPointerToggleRef.current) {
+              brandPointerToggleRef.current = false;
+              return;
+            }
+            togglePopover("brand");
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            brandPointerToggleRef.current = true;
+            togglePopover("brand");
+          }}
           type="button"
         >
           <img alt="" aria-hidden="true" src={appIcon} />
         </button>
         <span aria-hidden="true" className="ribbon-brand-divider" />
-        {openPopover === "brand" ? (
+      </div>
+
+      {openPopover === "brand" ? (
           <div className="ribbon-popover ribbon-brand-popover" role="menu" aria-label={t("ribbon.brandMenu")}>
             <div className="ribbon-brand-popover-head">
               <img alt="" aria-hidden="true" src={appIcon} />
@@ -926,7 +942,6 @@ export function Ribbon({ chrome, home, library, window: windowPanel }: RibbonPro
             </button>
           </div>
         ) : null}
-      </div>
 
       <div className="ribbon-tier1">
         <div className="ribbon-tabs" role="tablist" aria-label={t("ribbon.tabsLabel")} ref={tabsRef}>
