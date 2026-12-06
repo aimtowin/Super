@@ -2,7 +2,7 @@
 
 Super Lib is free, and the published build targets Windows x64. This page covers three things: install once, let in-app updates keep it current, and uninstall cleanly when needed.
 
-> Applies to 2.5.6 · Images are 2.5.6 packaged-build captures
+> Applies to 2.5.9 · Images are 2.5.6 packaged-build captures (main layout unchanged)
 > **English** | [简体中文](installation.md) · [User guide](README.en.md) · [Feature map](features.en.md)
 
 ## Requirements
@@ -37,7 +37,7 @@ Super Lib is free, and the published build targets Windows x64. This page covers
 
 **What to do**: after checking, the UI moves through "Checking for updates…" and "Version x.y.z is available". Nothing downloads until you confirm **Download update**; when the download finishes the dialog shows "Update ready", then **Finish update and restart** or **Later**. A separate updater window shows real progress; on success it briefly shows completion, launches Super Lib automatically and closes.
 
-**Limits**: automatic checks never download or quit the app on their own — updates happen only after your confirmation. The update source is the server IP endpoint `https://43.142.93.106/downloads/super/latest.json`; the client still verifies over HTTPS and checks SHA-256. 2.5.4 was released on 2026-12-03.
+**Limits**: automatic checks never download or quit the app on their own — updates happen only after your confirmation. The update source is the server IP endpoint `https://43.142.93.106/downloads/super/latest.json`; the client still verifies over HTTPS and checks SHA-256. 2.5.9 was released on 2026-12-06.
 
 ![About Super Lib with the update entry](../assets/ui/live-2.5.6/2.5.6-about-update.png)
 
@@ -45,7 +45,7 @@ Super Lib is free, and the published build targets Windows x64. This page covers
 
 **Where**: chosen automatically by the update flow.
 
-**What to do**: 2.5.4 provides a direct delta for each of 2.5.0, 2.5.1, 2.5.2 and 2.5.3, roughly 3.3–4.4 MB; upgrading from those four versions downloads only the delta. Every other version falls back to the full package.
+**What to do**: 2.5.9 provides a direct delta for each version from 2.5.0 through 2.5.8, roughly 2.0–4.4 MB; upgrading from those versions downloads only the delta. Every other version falls back to the full package.
 
 **Limits**: a delta is matched exactly to "from version → to version". Skipping versions or crossing major versions legitimately downloads the full package — that is not a failure. SHA-256 guards the download; if the check fails, download again.
 
@@ -63,7 +63,7 @@ Super Lib is free, and the published build targets Windows x64. This page covers
 
 **What to do**: overwrite installation is the supported upgrade path — the installer removes the app archive left by older versions before writing new files. Before downgrading, fully quit the app and back up the whole library folder; point the older app at a pre-upgrade copy, never at your only upgraded library.
 
-**Limits**: 2.5.6 does not change the database schema, so upgrading needs no migration — but that is not a promise about future releases. After a cross-version downgrade, an older app may be unable to read a newer library; the pre-upgrade backup is then your only path.
+**Limits**: 2.5.9 does not change the database schema, so upgrading needs no migration — but that is not a promise about future releases. After a cross-version downgrade, an older app may be unable to read a newer library; the pre-upgrade backup is then your only path.
 
 ## Uninstall and what is kept
 

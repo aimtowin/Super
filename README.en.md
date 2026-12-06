@@ -4,7 +4,7 @@
 
 </div>
 
-# Super Lib v2.5.6
+# Super Lib v2.5.9
 
 <div align="center">
 
@@ -14,12 +14,12 @@
 
 Super Lib is a free local asset manager for creative work. Keep images, video, audio and models in one workspace, organize them with folders, tags, color filters and collections, and optionally add AI analysis and a custom appearance.
 
-2.5.6 makes **dark Vesper with Noto Sans SC the default appearance** for fresh installs (existing configurations keep theirs), turns the filter buttons into click-to-open popovers with a short expand animation, fixes the abnormal blue cast in Solarized dark, makes disk-sync actually reconcile and report when the window becomes visible again instead of silently disappearing, and shows the current library name as the sidebar section title.
+2.5.7–2.5.9 finish the follow-up polish: dark Vesper with Noto Sans SC is the default appearance; Solarized dark uses warm neutral charcoal instead of a ghost-cyan cast; disk changes no longer blank the workspace or close a fullscreen viewer; filter menus open on click; the window adapts to the display work area with a complete ribbon; the top-left menu works after collapsing the ribbon; floating previews support cursor-local wheel zoom, internal drag panning and double-click reset.
 
 > **[User guide](docs/user-guide/README.en.md)** · **[Interface tour](docs/user-guide/interface.en.md)** · **[Feature map](docs/user-guide/features.en.md)**
-> Every UI image is captured from the packaged Windows x64 **2.5.6** build inside an isolated demo library at 2x resolution, with no personal assets or local paths.
+> Every UI image is captured from the packaged Windows x64 **2.5.6** build inside an isolated demo library at 2x resolution; 2.5.7–2.5.9 did not change the main layout, and no personal assets or local paths are included.
 
-[Download for Windows](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [Releases and other downloads](https://github.com/aimtowin/Super/releases/latest) · [2.5.6 release notes](docs/releases/v2.5.6.md) · [Quick start](docs/user-guide/quick-start.en.md)
+[Download for Windows](https://github.com/aimtowin/Super/releases/latest/download/SuperSetup.exe) · [Releases and other downloads](https://github.com/aimtowin/Super/releases/latest) · [2.5.9 release notes](docs/releases/v2.5.9.md) · [Quick start](docs/user-guide/quick-start.en.md)
 
 ![Super Lib 2.5.6: top ribbon, demo library canvas and inspector](docs/assets/ui/live-2.5.6/2.5.6-workspace.png)
 
@@ -58,7 +58,7 @@ Super Lib itself is free. Optional third-party AI services may charge according 
 
 ## Install and use
 
-The current source version is `v2.5.6`; see the [2.5.6 validation record](docs/releases/v2.5.6-validation.md) for verification scope and the [2.5.6 release notes](docs/releases/v2.5.6.md) for the itemized changes. The update source is reached by server IP (`https://43.142.93.106`); clients on 2.5.0 through 2.5.5 can update incrementally to 2.5.6 (3.3–4.4 MB per delta), other versions fall back to the full package. Download `SuperSetup.exe` for a first installation; 2.3.21 and older must install one build manually. Availability on other platforms depends on the files attached to a release.
+The current source version is `v2.5.9`; see the [2.5.9 release notes](docs/releases/v2.5.9.md) for the itemized changes. The update source is reached by server IP (`https://43.142.93.106`); clients on 2.5.0 through 2.5.8 can update incrementally to 2.5.9 (about 2.0–4.4 MB per delta), other versions fall back to the full package. Download `SuperSetup.exe` for a first installation; 2.3.21 and older must install one build manually. Availability on other platforms depends on the files attached to a release.
 
 Libraries live at the location you choose. Importing copies assets into the library; linking references files at their existing location, which must remain accessible. See [Quick start](docs/user-guide/quick-start.en.md) and [Installation and updates](docs/user-guide/installation.en.md).
 
@@ -70,7 +70,7 @@ Libraries live at the location you choose. Importing copies assets into the libr
 | [Interface tour](docs/user-guide/interface.en.md) | Ribbon, brand menu, library capsule, library index, settings center, Esc and hover hints |
 | [Feature map](docs/user-guide/features.en.md) | All feature areas on one page, each linked to its chapter |
 | [Documentation index](docs/README.md) | Full navigation across usage, advanced, release evidence and history |
-| [2.5.6 release notes](docs/releases/v2.5.6.md) · [Validation](docs/releases/v2.5.6-validation.md) · [2.5.x announcement](docs/releases/2.5.x-announcement.md) | Changes, verification scope and the 2.5 line |
+| [2.5.9 release notes](docs/releases/v2.5.9.md) · [2.5.x announcement](docs/releases/2.5.x-announcement.md) | Changes, verification scope and the 2.5 line |
 | [Extension author manual](docs/manual/README.md) | Plugin, script and MCP development guides and API reference |
 | [Glossary](docs/glossary.md) | Library, workspace, plugin, automation and sync terms |
 
