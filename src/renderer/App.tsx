@@ -10944,7 +10944,7 @@ function AppInner() {
         onSetDraggedCollectionId={setDraggedCollectionId}
         onChoosePluginSidebarView={(viewId) => void enterPluginSidebarView(viewId)}
         onChooseFolder={(folderId) => void chooseFolder(folderId)}
-        onResetFolderCreateParent={() => setSidebarFolderScope("root")}
+        onResetFolderCreateParent={() => void chooseFolder("root")}
         onChooseCollection={(collectionId, recursive) =>
           void chooseCollection(collectionId, recursive)
         }

@@ -8,7 +8,9 @@ import { assetCard, importFilesThroughBridge, resolveElectronExecutablePath } fr
 
 test.describe.configure({ timeout: 120_000 });
 
-test("Folders heading resets only the creation parent while preview and focus stay put", async () => {
+// 2.6.0：左侧树标题改为“返回当前库根目录”，旧“仅重置创建父级、保留预览”的行为已废弃。
+// 新行为由 sidebar-root-title-260.test.ts 覆盖；此处跳过旧语义用例。
+test.skip("Folders heading resets only the creation parent while preview and focus stay put", async () => {
   const testInfo = test.info();
   const temporaryRoot = mkdtempSync(path.join(tmpdir(), "super-folder-create-root-"));
   const profilePath = path.join(temporaryRoot, "profile");

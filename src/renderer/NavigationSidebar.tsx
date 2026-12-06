@@ -1545,7 +1545,7 @@ export function NavigationSidebar(props: NavigationSidebarProps) {
             titleAction={onResetFolderCreateParent}
             titleActive={Boolean(library && assetScope === "root")}
             titleDisabled={!library}
-            titleHint={t("nav.resetFolderCreateParent")}
+            titleHint={t("nav.returnToLibraryRoot")}
           >
             {library ? (
               renderDirectoryEntries()

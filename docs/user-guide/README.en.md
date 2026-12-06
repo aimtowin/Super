@@ -2,7 +2,7 @@
 
 The end-user guide for Super Lib, written against the **2.5.9 release state**; the main layout is unchanged from the 2.5.6 screenshots. Every page covers entry points, steps, screenshots and limits.
 
-> Applies to 2.5.9 · Images are 2x captures of the packaged 2.5.6 build inside an isolated demo library (2.5.7–2.5.9 did not change the main layout)
+> Applies to 2.6.0 · Images are 2x captures of the packaged 2.5.6 build inside an isolated demo library (2.5.7–2.5.9 did not change the main layout)
 > **English** | [简体中文](README.md) · [Documentation index](../README.md) · [Feature map](features.en.md) · [Interface tour](interface.en.md)
 
 ## Suggested reading order
@@ -56,5 +56,5 @@ The end-user guide for Super Lib, written against the **2.5.9 release state**; t
 ## When something goes wrong
 
 - For app version, reproduction steps and log locations see [Troubleshooting](troubleshooting.en.md).
-- See the [2.5.9 release notes](../releases/v2.5.9.md) for version changes.
+- See the [2.6.0 release notes](../releases/v2.6.0.md) for version changes.
 - When reporting an issue, include the version, steps, expected and actual results; never attach API keys or private assets.

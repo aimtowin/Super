@@ -491,6 +491,7 @@ export const en = {
   nav: {
     folders: "Folders",
     resetFolderCreateParent: "Create the next folder at library root without changing the current view",
+    returnToLibraryRoot: "Click to return to the current library root",
     showIgnored: "Show hidden items",
     collections: "Collections",
     smartCollections: "Smart collections",
